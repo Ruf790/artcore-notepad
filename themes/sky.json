@@ -1,0 +1,23 @@
+{
+  "ru": "Небо",
+  "en": "Sky",
+  "dark": false,
+  "order": 7,
+  "colors": {
+    "accent": "#1971c2",
+    "window": "#eef5fc",
+    "chrome": "#dae8f7",
+    "panel": "#eef5fc",
+    "editor": "#ffffff",
+    "field": "#ffffff",
+    "text": "#14263d",
+    "muted": "#4e6283",
+    "border": "#cddcef",
+    "hover": "#dae8f7",
+    "selected": "#bfdaf4",
+    "lineNumber": "#8399b5",
+    "caretLine": "#f0f6fd",
+    "selection": "#b9d8f6",
+    "indentGuide": "#dae8f7"
+  }
+}

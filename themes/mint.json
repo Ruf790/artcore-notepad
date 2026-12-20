@@ -1,0 +1,23 @@
+{
+  "ru": "Мята",
+  "en": "Mint",
+  "dark": false,
+  "order": 5,
+  "colors": {
+    "accent": "#0e9272",
+    "window": "#eaf5f1",
+    "chrome": "#d6ebe3",
+    "panel": "#eaf5f1",
+    "editor": "#ffffff",
+    "field": "#ffffff",
+    "text": "#12302a",
+    "muted": "#4f6e65",
+    "border": "#c8e0d6",
+    "hover": "#d6ebe3",
+    "selected": "#bfe5d8",
+    "lineNumber": "#7f9d93",
+    "caretLine": "#eef8f4",
+    "selection": "#b3e0d2",
+    "indentGuide": "#d6ebe3"
+  }
+}

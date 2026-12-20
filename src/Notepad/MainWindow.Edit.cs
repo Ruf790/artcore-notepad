@@ -1,0 +1,483 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using ArtCore.Notepad.Core;
+
+namespace ArtCore.Notepad
+{
+    // What happens while typing; operations on the text; the minimap; the status bar.
+    sealed partial class MainWindow
+    {
+        void OnNotify(EditorView v, ref SCNotification n)
+        {
+            var d = v.Doc;
+            if (d == null) return;
+            switch (n.code)
+            {
+                case C.SCN_SAVEPOINTREACHED: d.Dirty = false; UpdateTab(d); break;
+                case C.SCN_SAVEPOINTLEFT: d.Dirty = true; UpdateTab(d); break;
+                case C.SCN_FOCUSIN: _editorFocus = true; if (v != _view) UseView(v); break;
+                case C.SCN_MODIFIED:
+                    d.Version++;
+                    _backupTimer.Stop(); _backupTimer.Start();
+                    _analyseTimer.Stop(); _analyseTimer.Start();
+                    if ((long)n.linesAdded != 0) EditorStyle.LineNumberWidth(v.Sci, S);
+                    break;
+                case C.SCN_CHARADDED: if (v == _view) OnChar(v.Sci, d, n.ch); break;
+                case C.SCN_UPDATEUI:
+                    if (v != _view) break;
+                    if ((n.updated & (C.SC_UPDATE_SELECTION | C.SC_UPDATE_CONTENT)) != 0)
+                    {
+                        Braces(v.Sci);
+                        UpdatePosition();
+                        _wordTimer.Stop(); _wordTimer.Start();
+                    }
+                    UpdateMap();
+                    break;
+                case C.SCN_ZOOM:
+                    S.Zoom = v.Sci.Int(M.GetZoom);
+                    EditorStyle.LineNumberWidth(v.Sci, S);
+                    var o = v == _ed1 ? _ed2 : _ed1;
+                    if (o.Doc != null && o.Sci.Int(M.GetZoom) != S.Zoom) o.Sci.Call(M.SetZoom, S.Zoom);
+                    UpdateStatus();
+                    break;
+                case C.SCN_MARGINCLICK:
+                    if (n.margin == EditorStyle.MarginMarks) ToggleMark(v.Sci.LineOf((int)(long)n.position));
+                    break;
+                case C.SCN_MODIFYATTEMPTRO: Say(Loc.T("edit.readonly")); break;
+            }
+        }
+
+        // ------------------------------------------------------------------ typing
+
+        static int Indent(SciWindow s, int line) => s.Int(M.GetLineIndentation, line);
+
+        void OnChar(SciWindow s, Doc d, int ch)
+        {
+            if (s.Int(M.GetSelections) > 1) return;
+            if (ch == '\n' || ch == '\r' && d.Eol == Eol.Cr)
+            {
+                if (S.AutoIndent) NewLine(s, d);
+                return;
+            }
+            if (ch == '}' && S.AutoIndent) CloseBlock(s);
+            if (S.AutoBrackets && d.Lang.Lexer.Length > 0) Pair(s, (char)ch);
+            if (S.AutoComplete && d.Lang.Lexer.Length > 0 && (ch == '_' || ch > 127 || char.IsLetterOrDigit((char)ch))) Complete(false);
+        }
+
+        static void NewLine(SciWindow s, Doc d)
+        {
+            int line = s.CaretLine;
+            if (line == 0) return;
+            int ind = Indent(s, line - 1);
+            var prev = s.LineText(line - 1).TrimEnd();
+            char last = prev.Length > 0 ? prev[prev.Length - 1] : ' ';
+            bool open = d.Lang.Lexer.Length > 0 && (last == '{' || last == '(' || last == '[' || last == ':' && d.Lang.IndentAfterColon);
+            if (open)
+            {
+                byte next = s.ByteAt(s.Caret);
+                if (next == '}' || next == ')' || next == ']')
+                {
+                    // the cursor between two brackets: the closing one goes to its own line
+                    int pos = s.Caret;
+                    s.Str(M.InsertText, pos, TextFile.EolString(d.Eol));
+                    s.Call(M.SetLineIndentation, line + 1, ind);
+                }
+                ind += d.TabSize;
+            }
+            if (ind <= 0) return;
+            s.Call(M.SetLineIndentation, line, ind);
+            s.Call(M.GotoPos, s.Int(M.GetLineIndentPosition, line));
+        }
+
+        /// <summary>A "}" typed first on its line goes under the line of its "{".</summary>
+        static void CloseBlock(SciWindow s)
+        {
+            int pos = s.Caret - 1, line = s.CaretLine;
+            if (s.Range(s.LineStart(line), pos).Trim().Length > 0) return;
+            int m = s.Int(M.BraceMatch, pos);
+            if (m < 0) return;
+            s.Call(M.SetLineIndentation, line, Indent(s, s.LineOf(m)));
+            s.Call(M.GotoPos, s.Int(M.GetLineIndentPosition, line) + 1);
+        }
+
+        static void Pair(SciWindow s, char ch)
+        {
+            int pos = s.Caret;
+            char next = (char)s.ByteAt(pos), before = pos >= 2 ? (char)s.ByteAt(pos - 2) : ' ';
+            int i = "([{".IndexOf(ch);
+            if (i >= 0)
+            {
+                if (next == 0 || next <= ' ' || ")]};,".IndexOf(next) >= 0) s.Str(M.InsertText, pos, ")]}"[i].ToString());
+                return;
+            }
+            i = ")]}".IndexOf(ch);
+            if (i >= 0)
+            {
+                // typed over the bracket that was added by itself: only when the line has one too many
+                if (next != ch) return;
+                var t = s.LineText(s.CaretLine);
+                if (t.Count(c => c == ch) > t.Count(c => c == "([{"[i])) s.Call(M.DeleteRange, pos, 1);
+                return;
+            }
+            if (ch != '"' && ch != '\'') return;
+            if (next == ch && before != '\\')
+            {
+                var t = s.LineText(s.CaretLine);
+                if (t.Count(c => c == ch) % 2 == 1) { s.Call(M.DeleteRange, pos, 1); return; }
+            }
+            if ((next == 0 || next <= ' ' || ")]};,>".IndexOf(next) >= 0) && !char.IsLetterOrDigit(before) && before < 128 && before != '\\' && before != ch
+                && s.LineText(s.CaretLine).Count(c => c == ch) % 2 == 1)
+                s.Str(M.InsertText, pos, ch.ToString());
+        }
+
+        /// <summary>Words of the text and of the language that begin like the one being typed.</summary>
+        void Complete(bool asked)
+        {
+            var s = Sci;
+            var d = Cur!;
+            int pos = s.Caret, start = s.Int(M.WordStartPosition, pos, 1);
+            var pre = s.Range(start, pos);
+            if (!asked && (pre.Length < 2 || char.IsDigit(pre[0])) || pos < s.Length && (char.IsLetterOrDigit((char)s.ByteAt(pos)) || s.ByteAt(pos) == '_')) { if (!asked && s.Int(M.AutoCActive) != 0) s.Call(M.AutoCCancel); return; }
+            if (!asked)
+            {
+                int st = s.Int(M.GetStyleIndexAt, Math.Max(0, start - 1));
+                if (d.Lang.Styles.TryGetValue(st, out var tok) && tok == Tok.Comment) return;
+            }
+            var words = d.Words.Concat(KeywordsOf(d.Lang)).Where(w => w.Length > pre.Length && w.StartsWith(pre, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.Ordinal).Take(200).ToList();
+            if (words.Count == 0) { if (s.Int(M.AutoCActive) != 0) s.Call(M.AutoCCancel); return; }
+            s.Str(M.AutoCShow, Encoding.UTF8.GetByteCount(pre), string.Join(" ", words));
+        }
+
+        static readonly Dictionary<string, string[]> KeywordCache = new Dictionary<string, string[]>();
+
+        static string[] KeywordsOf(Language l)
+        {
+            if (!KeywordCache.TryGetValue(l.Id, out var w))
+                KeywordCache[l.Id] = w = l.Keywords.SelectMany(k => k.Split(' ')).Where(x => x.Length > 2).Distinct().ToArray();
+            return w;
+        }
+
+        /// <summary>Half a second after the last change: the words for completion and the list of functions.</summary>
+        void Analyse()
+        {
+            var d = Cur;
+            if (d == null || !_ready || d.AnalysedVersion == d.Version) return;
+            d.AnalysedVersion = d.Version;
+            if (_view.Sci.Length > 3 << 20) { d.Words = new string[0]; d.Outline = new List<OutlineItem>(); }
+            else
+            {
+                var t = TextOf(d);
+                d.Words = d.Lang.Lexer.Length == 0 ? new string[0] : Regex.Matches(t, @"[\p{L}_][\p{L}\p{N}_]{3,60}").Cast<Match>().Select(m => m.Value).Distinct().Take(20000).ToArray();
+                d.Outline = Languages.Outline(d.Lang, t);
+            }
+            ShowOutline();
+            UpdateCrumbs();
+            if (_findRow.Visibility == Visibility.Visible) MarkAll();
+        }
+
+        static void Braces(SciWindow s)
+        {
+            int pos = s.Caret, at = -1;
+            if ("()[]{}".IndexOf((char)s.ByteAt(pos - 1)) >= 0 && pos > 0) at = pos - 1;
+            else if (s.ByteAt(pos) != 0 && "()[]{}".IndexOf((char)s.ByteAt(pos)) >= 0) at = pos;
+            if (at < 0) { s.Call(M.BraceHighlight, -1, -1); return; }
+            int m = s.Int(M.BraceMatch, at);
+            if (m < 0) s.Call(M.BraceBadLight, at); else s.Call(M.BraceHighlight, at, m);
+        }
+
+        string _wordHits = "";
+
+        /// <summary>The selected word is marked everywhere on the screen.</summary>
+        void HighlightWord()
+        {
+            if (!_ready || Cur == null) return;
+            var s = Sci;
+            string w = "";
+            if (S.HighlightWord && s.HasSelection && s.SelEnd - s.SelStart < 200 && s.Int(M.GetSelections) == 1)
+            {
+                int a = s.SelStart, b = s.SelEnd;
+                if (s.Int(M.IsRangeWord, a, b) != 0) w = s.Range(a, b);
+            }
+            int first = s.LineStart(s.Int(M.DocLineFromVisible, s.Int(M.GetFirstVisibleLine)));
+            int lastLine = s.Int(M.DocLineFromVisible, s.Int(M.GetFirstVisibleLine) + s.Int(M.LinesOnScreen) + 1);
+            int end = lastLine + 1 >= s.LineCount ? s.Length : s.LineStart(lastLine + 1);
+            if (w.Length == 0 && _wordHits.Length == 0) return;
+            _wordHits = w;
+            s.Call(M.SetIndicatorCurrent, EditorStyle.IndWord);
+            s.Call(M.IndicatorClearRange, 0, s.Length);
+            if (w.Trim().Length == 0) return;
+            s.Call(M.SetSearchFlags, C.SCFIND_WHOLEWORD | C.SCFIND_MATCHCASE);
+            int pos = first;
+            for (int k = 0; k < 1000; k++)
+            {
+                s.Call(M.SetTargetRange, pos, end);
+                int at = (int)s.StrLen(M.SearchInTarget, w);
+                if (at < 0) break;
+                int to = s.Int(M.GetTargetEnd);
+                s.Call(M.IndicatorFillRange, at, to - at);
+                pos = Math.Max(to, at + 1);
+            }
+        }
+
+        // ------------------------------------------------------------------ operations
+
+        bool Editable()
+        {
+            if (Cur == null || Cur.ReadOnly) { Say(Loc.T("edit.readonly")); return false; }
+            return true;
+        }
+
+        /// <summary>Changes the selected text; a rectangular selection is left alone.</summary>
+        void OnSelection(Func<string, string> f, bool allWhenEmpty = false)
+        {
+            if (!Editable()) return;
+            var s = Sci;
+            if (!s.HasSelection)
+            {
+                if (!allWhenEmpty) { Say(Loc.T("edit.select")); return; }
+                s.ReplaceAllText(f(s.Text));
+                return;
+            }
+            int n = s.Int(M.GetSelections);
+            s.Call(M.BeginUndoAction);
+            // from the last one to the first: the positions of the others do not move
+            var sel = Enumerable.Range(0, n).Select(i => (a: s.Int(M.GetSelectionNStart, i), b: s.Int(M.GetSelectionNEnd, i))).OrderByDescending(x => x.a).ToList();
+            foreach (var r in sel)
+            {
+                var t = f(s.Range(r.a, r.b));
+                s.Replace(r.a, r.b, t);
+                if (n == 1) s.Call(M.SetSel, r.a, r.a + Encoding.UTF8.GetByteCount(t));
+            }
+            s.Call(M.EndUndoAction);
+        }
+
+        /// <summary>The lines that the selection touches; all = the whole text when nothing is selected.</summary>
+        void OnLines(Func<string, string> f, bool all)
+        {
+            if (!Editable()) return;
+            var s = Sci;
+            if (!s.HasSelection && all) { int line = s.CaretLine; s.ReplaceAllText(f(s.Text)); s.Call(M.GotoLine, Math.Min(line, s.LineCount - 1)); return; }
+            bool had = s.HasSelection;
+            int a = s.LineOf(s.SelStart), b = s.LineOf(s.SelEnd);
+            if (b > a && s.SelEnd == s.LineStart(b)) b--;
+            int from = s.LineStart(a), to = s.LineEnd(b);
+            int line0 = s.CaretLine, col = s.Caret - s.LineStart(line0), len0 = s.LineEnd(line0) - s.LineStart(line0);
+            var t = f(s.Range(from, to));
+            s.Call(M.BeginUndoAction);
+            s.Replace(from, to, t);
+            s.Call(M.EndUndoAction);
+            if (had) s.Call(M.SetSel, from, from + Encoding.UTF8.GetByteCount(t));
+            else
+            {
+                int grown = s.LineEnd(line0) - s.LineStart(line0) - len0;
+                s.Call(M.GotoPos, s.LineStart(line0) + Math.Max(0, Math.Min(s.LineEnd(line0) - s.LineStart(line0), col + grown)));
+            }
+        }
+
+        void Comment()
+        {
+            var l = Cur!.Lang;
+            // inside PHP and HTML pages the comment depends on the place
+            string line = l.LineComment, open = l.BlockOpen, close = l.BlockClose;
+            if (l.Lexer == "hypertext")
+            {
+                int st = Sci.Int(M.GetStyleIndexAt, Sci.Int(M.GetLineIndentPosition, Sci.LineOf(Sci.SelStart)));
+                bool code = st >= 40 && st < 54 || st >= 104;
+                line = code ? "//" : "";
+                open = code ? "/*" : "<!--";
+                close = code ? "*/" : "-->";
+            }
+            if (line.Length > 0) OnLines(t => LineOps.ToggleComment(t, line), false);
+            else if (open.Length > 0) BlockComment();
+            else Say(Loc.T("edit.noComment"));
+        }
+
+        void BlockComment()
+        {
+            var l = Cur!.Lang;
+            string open = l.BlockOpen, close = l.BlockClose;
+            if (l.Lexer == "hypertext")
+            {
+                int st = Sci.Int(M.GetStyleIndexAt, Sci.Int(M.GetLineIndentPosition, Sci.LineOf(Sci.SelStart)));
+                bool code = st >= 40 && st < 54 || st >= 104;
+                open = code ? "/*" : "<!--";
+                close = code ? "*/" : "-->";
+            }
+            if (open.Length == 0) { Say(Loc.T("edit.noComment")); return; }
+            if (Sci.HasSelection) OnSelection(t => LineOps.ToggleBlockComment(t, open, close));
+            else OnLines(t => LineOps.ToggleBlockComment(t, open, close), false);
+        }
+
+        void Tool(Func<string, string> f, bool whole = false)
+        {
+            try { OnSelection(f, whole); }
+            catch (Exception ex) when (ex is FormatException || ex is ArgumentException) { Sci.Call(M.EndUndoAction); Info(Loc.T("tool.failed", ex.Message)); }
+        }
+
+        void Hash(string name, Func<string, string> f)
+        {
+            var h = f(Sci.HasSelection ? Sci.Selected : Sci.Text);
+            Copy(h);
+            Info(name + ": " + h + "  (" + Loc.T("tool.copied") + ")");
+        }
+
+        /// <summary>One more cursor at the next place with the same text.</summary>
+        void AddNext()
+        {
+            var s = Sci;
+            s.Call(M.SetSearchFlags, C.SCFIND_MATCHCASE);
+            s.Call(M.TargetWholeDocument);
+            s.Call(M.MultipleSelectAddNext);
+            s.Call(M.ScrollCaret);
+        }
+
+        void MatchingBrace(bool select)
+        {
+            var s = Sci;
+            int pos = s.Caret, m = s.Int(M.BraceMatch, pos);
+            int from = pos;
+            if (m < 0 && pos > 0) { from = pos - 1; m = s.Int(M.BraceMatch, from); }
+            if (m < 0) { Say(Loc.T("edit.noBrace")); return; }
+            if (select) s.Select(Math.Min(from, m), Math.Max(from, m) + 1);
+            else s.Select(m, m);
+        }
+
+        // ------------------------------------------------------------------ bookmarks
+
+        void ToggleMark(int line)
+        {
+            int bit = 1 << EditorStyle.MarkBookmark;
+            if ((Sci.Int(M.MarkerGet, line) & bit) != 0) Sci.Call(M.MarkerDelete, line, EditorStyle.MarkBookmark);
+            else Sci.Call(M.MarkerAdd, line, EditorStyle.MarkBookmark);
+            ShowMarks();
+            _backupTimer.Start();
+        }
+
+        void NextMark(int dir)
+        {
+            int bit = 1 << EditorStyle.MarkBookmark, l = Sci.CaretLine;
+            int n = dir > 0 ? Sci.Int(M.MarkerNext, l + 1, bit) : l > 0 ? Sci.Int(M.MarkerPrevious, l - 1, bit) : -1;
+            if (n < 0) n = dir > 0 ? Sci.Int(M.MarkerNext, 0, bit) : Sci.Int(M.MarkerPrevious, Sci.LineCount - 1, bit);
+            if (n >= 0) Sci.GoToLine(n); else Say(Loc.T("marks.none"));
+        }
+
+        // ------------------------------------------------------------------ minimap
+
+        bool _mapBusy;
+
+        void UpdateMap()
+        {
+            if (!S.MiniMap || _map.Doc == null || _mapBusy || _map.Doc != Cur) return;
+            _mapBusy = true;
+            try
+            {
+                var s = Sci;
+                var m = _map.Sci;
+                int a = s.Int(M.DocLineFromVisible, s.Int(M.GetFirstVisibleLine));
+                int b = s.Int(M.DocLineFromVisible, s.Int(M.GetFirstVisibleLine) + s.Int(M.LinesOnScreen) - 1);
+                int total = s.LineCount, page = Math.Max(1, m.Int(M.LinesOnScreen));
+                b = Math.Min(b, total - 1);
+                if (a != _mapA || b != _mapB || _mapDoc != _map.Doc)
+                {
+                    m.Call(M.MarkerDeleteAll, EditorStyle.MarkView);
+                    for (int l = a; l <= b && l < a + 400; l++) m.Call(M.MarkerAdd, l, EditorStyle.MarkView);
+                    _mapA = a; _mapB = b; _mapDoc = _map.Doc;
+                }
+                int top = total <= page ? 0 : (int)((long)a * (total - page) / Math.Max(1, total - (b - a + 1)));
+                m.Call(M.SetFirstVisibleLine, Math.Max(0, Math.Min(total - page, top)));
+                m.Call(M.SetXOffset, 0);
+            }
+            finally { _mapBusy = false; }
+        }
+
+        int _mapA = -1, _mapB = -1;
+        Doc? _mapDoc;
+
+        void MapDrag(int y)
+        {
+            if (Cur == null) return;
+            int h = Math.Max(1, _map.Sci.Int(M.TextHeight, 0));
+            int line = _map.Sci.Int(M.DocLineFromVisible, _map.Sci.Int(M.GetFirstVisibleLine) + y / h);
+            int vis = Sci.Int(M.VisibleFromDocLine, Math.Min(line, Sci.LineCount - 1));
+            Sci.Call(M.SetFirstVisibleLine, Math.Max(0, vis - Sci.Int(M.LinesOnScreen) / 2));
+        }
+
+        // ------------------------------------------------------------------ status bar and the path above the text
+
+        void UpdatePosition()
+        {
+            if (Cur == null) return;
+            var s = Sci;
+            int line = s.CaretLine, col = s.Int(M.GetColumn, s.Caret) + 1;
+            string t = Loc.T("st.lineCol", line + 1, col);
+            int sels = s.Int(M.GetSelections);
+            if (sels > 1) t += "  ·  " + Loc.T("st.cursors", sels);
+            else if (s.HasSelection)
+            {
+                int a = s.SelStart, b = s.SelEnd;
+                t += "  ·  " + (b - a <= 4 << 20 ? Loc.T("st.sel", s.Int(M.CountCharacters, a, b), s.LineOf(b) - s.LineOf(a) + 1) : "…");
+            }
+            _stPos.Text = t;
+            _stLines.Text = Loc.Plural("st.lineCount", s.LineCount);
+            UpdateCrumbs();
+        }
+
+        void UpdateStatus()
+        {
+            var d = Cur;
+            if (d == null || !_ready) return;
+            _stLang.Text = d.Lang.Title + (d.ReadOnly ? "  ·  " + Loc.T("tab.readonly") : "") + (d.Huge ? "  ·  " + Loc.T("st.huge") : "");
+            _stTab.Text = Loc.T(d.UseTabs ? "st.tabs" : "st.spaces", d.TabSize);
+            _stEol.Text = TextFile.EolTitle(d.Eol);
+            _stEnc.Text = d.Encoding.Title;
+            _stZoom.Text = Math.Round(100.0 * (S.FontSize + S.Zoom) / S.FontSize) + "%";
+            UpdatePosition();
+        }
+
+        string _crumbKey = "";
+
+        void UpdateCrumbs()
+        {
+            var d = Cur;
+            if (d == null) return;
+            int line = Sci.CaretLine + 1;
+            OutlineItem? fn = null;
+            foreach (var o in d.Outline) { if (o.Line > line) break; fn = o; }
+            var key = d.Path + "|" + d.Name + "|" + fn?.Name;
+            if (key == _crumbKey && _crumbs.Children.Count > 0) return;
+            _crumbKey = key;
+            _crumbs.Children.Clear();
+            void sep() { var a = Ui.Icon(Fa.AngleRight, "muted", 9); a.Margin = new Thickness(8, 0, 8, 0); _crumbs.Children.Add(a); }
+            void part(string text, string color, Action? click, string? tip = null)
+            {
+                var l = Ui.Label(text, color, 12.5);
+                l.ToolTip = tip;
+                if (click != null) { l.Cursor = System.Windows.Input.Cursors.Hand; l.MouseLeftButtonUp += (s, e) => click(); }
+                _crumbs.Children.Add(l);
+            }
+            _crumbs.Children.Add(Ui.Icon(Fa.Folder, "muted", 12));
+            if (d.Path.Length > 0)
+            {
+                var dir = System.IO.Path.GetDirectoryName(d.Path) ?? "";
+                var parts = dir.Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
+                var last = parts.Skip(Math.Max(0, parts.Length - 2)).ToList();
+                for (int i = 0; i < last.Count; i++)
+                {
+                    if (i > 0) sep(); else ((FrameworkElement)_crumbs.Children[0]).Margin = new Thickness(0, 0, 8, 0);
+                    var full = dir;
+                    for (int k = last.Count - 1; k > i; k--) full = System.IO.Path.GetDirectoryName(full) ?? full;
+                    part(last[i], "muted", () => SetFolder(full), full);
+                }
+                sep();
+            }
+            else ((FrameworkElement)_crumbs.Children[0]).Margin = new Thickness(0, 0, 8, 0);
+            part(d.Name, fn == null ? "text" : "muted", null, d.Path.Length > 0 ? d.Path : null);
+            if (fn != null) { sep(); var f = fn; part(f.Name, "text", () => Sci.GoToLine(f.Line - 1)); }
+        }
+    }
+}

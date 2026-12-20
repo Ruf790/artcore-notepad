@@ -1,0 +1,23 @@
+{
+  "ru": "Сакура",
+  "en": "Sakura",
+  "dark": false,
+  "order": 6,
+  "colors": {
+    "accent": "#d6336c",
+    "window": "#fbeff4",
+    "chrome": "#f3dae4",
+    "panel": "#fbeff4",
+    "editor": "#ffffff",
+    "field": "#ffffff",
+    "text": "#33202a",
+    "muted": "#7b5d6d",
+    "border": "#ebcdd9",
+    "hover": "#f3dae4",
+    "selected": "#f7c9da",
+    "lineNumber": "#ae8c9c",
+    "caretLine": "#fdf1f6",
+    "selection": "#f6c6d8",
+    "indentGuide": "#f3dae4"
+  }
+}
