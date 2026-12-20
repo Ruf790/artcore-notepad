@@ -28,11 +28,11 @@ namespace ArtCore.Notepad
 
         public static void Eq(string name, string expected, string got) => Check(name, expected == got, expected == got ? null : "expected <" + expected + "> got <" + got + ">");
 
-        public static async void Run(MainWindow w, string? shots)
+        public static async void Run(MainWindow w, string? shots, bool quick)
         {
             var file = Path.Combine(Path.GetTempPath(), "artcore_notepad_selftest.txt");
             var dog = new System.Threading.Timer(_ => { File.WriteAllText(file, Log + "FAIL  not finished in time"); Environment.Exit(3); }, null, 180000, -1);
-            try { await w.TestAll(shots); }
+            try { if (quick) await w.TestStart(); else await w.TestAll(shots); }
             catch (Exception ex) { Check("no exception", false, ex); }
             File.WriteAllText(file, Log.ToString());
             GC.KeepAlive(dog);
@@ -81,9 +81,26 @@ namespace ArtCore.Notepad
             await Idle(80);
         }
 
+        public async Task TestStart()
+        {
+            for (int i = 0; i < 200 && !_started; i++) await Task.Delay(50);
+            SelfTest.Check("started again", _started, StartMs + " ms");
+        }
+
+        [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, int flags, IntPtr extra);
+
+        /// <summary>The real keyboard: "Ctrl+D" as a person presses it.</summary>
+        static async Task Keys(params byte[] vk)
+        {
+            foreach (var k in vk) keybd_event(k, 0, 0, IntPtr.Zero);
+            foreach (var k in vk.Reverse()) keybd_event(k, 0, 2, IntPtr.Zero);
+            await Idle(200);
+        }
+
         public async Task TestAll(string? shots)
         {
             _shots = shots;
+            SetTheme("dark");
             var t = new Action<string, bool, object?>(SelfTest.Check);
             void ok(string n, bool c, object? d = null) => t(n, c, d);
             void eq(string n, string a, string b) => SelfTest.Eq(n, a, b);
@@ -183,6 +200,31 @@ namespace ArtCore.Notepad
             Sci.Call(M.GotoPos, 0);
             Run("duplicate"); Run("lineDown");
             eq("duplicate, move", "а\r\nа\r\nб\r\nв", Sci.Text);
+            Activate();
+            Native.SetForegroundWindow(Hwnd);
+            _view.FocusEditor();
+            await Idle();
+            Sci.ReplaceAllText("ab\r\ncd");
+            Sci.Call(M.GotoPos, 0);
+            await Keys(0x11, 0x44);
+            eq("Ctrl+D from the keyboard", "ab\r\nab\r\ncd", Sci.Text);
+            await Keys(0x11, 0x10, 0x4C);
+            eq("Ctrl+Shift+L from the keyboard", "ab\r\ncd", Sci.Text);
+            await Keys(0x09);
+            eq("Tab from the keyboard", "    ab\r\ncd", Sci.Text);
+            await Keys(0x11, 0x5A);
+            eq("Ctrl+Z from the keyboard", "ab\r\ncd", Sci.Text);
+            await Keys(0x11, 0x46);
+            ok("Ctrl+F opens the search", _findRow.Visibility == Visibility.Visible && _find.IsKeyboardFocused);
+            await Keys(0x43); await Keys(0x44);
+            await Idle(300);
+            ok("typing goes to the search field", _find.Text == "cd" && Sci.Selected == "cd", _find.Text + " / " + Sci.Selected);
+            await Keys(0x1B);
+            ok("Esc closes it, back to the text", _findRow.Visibility == Visibility.Collapsed && _view.Focused);
+            await Keys(0x11, 0x09);
+            ok("Ctrl+Tab", Cur != n1);
+            await Keys(0x11, 0x09);
+            Show(n1);
             SetLanguage(n1, Languages.Get("js"), true);
             Sci.ReplaceAllText("let a = 1;\r\nlet b = 2;");
             Sci.Call(M.SelectAll);

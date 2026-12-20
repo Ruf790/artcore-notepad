@@ -160,7 +160,7 @@ namespace ArtCore.Notepad
             s.Call(M.SetIndentationGuides, o.IndentGuides ? C.SC_IV_LOOKBOTH : C.SC_IV_NONE);
             s.Call(M.SetMarginWidthN, MarginMarks, 16);
             s.Call(M.SetMarginWidthN, MarginChanges, 4);
-            s.Call(M.SetMarginWidthN, MarginFold, lang.Lexer.Length > 0 ? 16 : 0);
+            s.Call(M.SetMarginWidthN, MarginFold, lang.Lexer.Length > 0 ? 13 : 0);
             s.Call(M.SetMarginLeft, 0, 6);
             s.Call(M.SetZoom, o.Zoom);
             LineNumberWidth(s, o);

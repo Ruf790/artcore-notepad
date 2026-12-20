@@ -52,10 +52,11 @@ namespace ArtCore.Notepad
             };
             var args = argv.ToList();
             bool self = args.Remove("--selftest");
+            bool quick = args.Remove("--starttest");
             string? shots = null;
             int si = args.IndexOf("--screenshot");
             if (si >= 0 && si + 1 < args.Count) { shots = args[si + 1]; args.RemoveRange(si, 2); }
-            SelfTestMode = self || shots != null;
+            SelfTestMode = self || quick || shots != null;
             if (SelfTestMode)
             {
                 var dir = Path.Combine(Path.GetTempPath(), "artcore_notepad_selftest_data");
@@ -76,7 +77,7 @@ namespace ArtCore.Notepad
             _window = new MainWindow();
             MainWindow = _window;
             _window.Show();
-            if (SelfTestMode) Dispatcher.BeginInvoke(new Action(() => SelfTest.Run(_window, shots)));
+            if (SelfTestMode) Dispatcher.BeginInvoke(new Action(() => SelfTest.Run(_window, shots, quick)));
             else _window.Started(args);
             return Run();
         }

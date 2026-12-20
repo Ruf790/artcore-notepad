@@ -301,6 +301,7 @@ namespace ArtCore.Notepad
         public const string ClockRotateLeft = "\uf1da";
         public const string Clone = "\uf24d";
         public const string Code = "\uf121";
+        public const string Comment = "\uf075";
         public const string Copy = "\uf0c5";
         public const string Database = "\uf1c0";
         public const string Desktop = "\uf390";
@@ -340,7 +341,6 @@ namespace ArtCore.Notepad
         public const string RotateLeft = "\uf2ea";
         public const string RotateRight = "\uf2f9";
         public const string Scissors = "\uf0c4";
-        public const string Slash = "\uf715";
         public const string Square = "\uf0c8";
         public const string TableColumns = "\uf0db";
         public const string Terminal = "\uf120";

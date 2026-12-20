@@ -65,6 +65,9 @@ jobs:
           Get-Content "$env:TEMP\artcore_notepad_crash.txt" -ErrorAction SilentlyContinue
           Get-Content "$env:TEMP\artcore_notepad_selftest.txt" -Encoding utf8 -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { Write-Error "self-test failed"; exit 1 }
+          $all = Get-Content "$env:TEMP\artcore_notepad_selftest.txt" -Encoding utf8
+          1..2 | ForEach-Object { Start-Process -FilePath "dist\ArtCoreNotepad\ArtCoreNotepad.exe" -ArgumentList "--starttest" -Wait }
+          ($all + (Get-Content "$env:TEMP\artcore_notepad_selftest.txt" -Encoding utf8)) | Set-Content "$env:TEMP\artcore_notepad_selftest.txt" -Encoding utf8
 
       - name: Screenshots to the "screenshots" branch
         if: always() && github.event_name == 'push'

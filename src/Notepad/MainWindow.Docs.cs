@@ -78,7 +78,7 @@ namespace ArtCore.Notepad
             _scratch.Call(M.SetUndoCollection, 1);
             _scratch.Call(M.EmptyUndoBuffer);
             _scratch.Call(M.SetSavePoint);
-            _scratch.Call(M.SetChangeHistory, C.SC_CHANGE_HISTORY_ENABLED | C.SC_CHANGE_HISTORY_MARKERS);
+            _scratch.Call(M.SetChangeHistory, d.Huge ? 0 : C.SC_CHANGE_HISTORY_ENABLED | C.SC_CHANGE_HISTORY_MARKERS);
             foreach (var m in d.Marks) _scratch.Call(M.MarkerAdd, m, EditorStyle.MarkBookmark);
             d.Version++;
             d.SavedVersion = forced ? -1 : d.Version;
@@ -114,6 +114,8 @@ namespace ArtCore.Notepad
             if (_scratchDoc == d) { _scratch.Call(M.SetDocPointer, 0, 0); _scratchDoc = null; }
             v.Doc = d;
             v.Sci.Call(M.SetDocPointer, 0, d.Ptr.ToInt64());
+            // the window has a switch of its own for the history of changes; the history itself is in the document and stays
+            v.Sci.Call(M.SetChangeHistory, d.Huge ? 0 : C.SC_CHANGE_HISTORY_ENABLED | C.SC_CHANGE_HISTORY_MARKERS);
             EditorStyle.Apply(v.Sci, Ui.Theme, d.Lang, S, false);
             v.Sci.Call(M.SetReadOnly, d.ReadOnly ? 1 : 0);
             // a window remembers how wide the widest line was: start again for the new text

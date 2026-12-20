@@ -98,7 +98,7 @@ namespace ArtCore.Notepad
             ed("lower", "", "Ctrl+U", () => OnSelection(t => t.ToLower()));
             ed("title", "", "", () => OnSelection(LineOps.TitleCase));
             ed("invert", "", "", () => OnSelection(LineOps.InvertCase));
-            ed("comment", Fa.Slash, "Ctrl+Q", () => { if (Editable()) Comment(); });
+            ed("comment", Fa.Comment, "Ctrl+Q", () => { if (Editable()) Comment(); });
             ed("blockComment", "", "Ctrl+Shift+Q", () => { if (Editable()) BlockComment(); });
             ed("complete", "", "Ctrl+Space", () => Complete(true));
             ed("addNext", "", "Ctrl+Alt+D", AddNext);
