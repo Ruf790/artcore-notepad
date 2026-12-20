@@ -848,6 +848,172 @@ namespace ArtCore.Notepad.Tests
             A.Throws<DbException>(() => new MySqlClient().Connect("127.0.0.1", 1, "a", "", "", false, 3000));
         }
 
+        // ------------------------------------------------------------------ 3.2: security, EXPLAIN, requests, keys
+
+        /// <summary>tests/security.php: a line with "// 1 sql" must be found, the others must not.</summary>
+        [Test] static void Security()
+        {
+            var text = File.ReadAllText(Path.Combine(Root, "tests/security.php")).Replace("\r", "");
+            var sum = new SecuritySummary();
+            PhpSecurity.Learn(text, sum);
+            var two = new SecuritySummary();
+            PhpSecurity.Learn(text, two, sum);
+            var hits = PhpSecurity.Check(text, two);
+            var lines = text.Split('\n');
+            int line(int pos) => text.Take(pos).Count(c => c == '\n') + 1;
+            var want = lines.Select((l, i) => (n: i + 1, m: Regex.Match(l, @"// \d+ (\w+)"))).Where(x => x.m.Success && !x.m.Value.Contains("14")).Select(x => x.n + " " + x.m.Groups[1].Value).Concat(new[] { "42 sql", "46 html", "47 html", "48 html" }).OrderBy(x => x).ToList();
+            A.Eq(string.Join(", ", want), string.Join(", ", hits.Select(h => line(h.Start) + " " + h.Kind).OrderBy(x => x)));
+            var one = hits.First(h => h.Kind == "quote");
+            A.Eq("$_POST['name'] 5", one.From + " " + line(one.FromPos));
+            A.True(one.Message.Contains("без кавычек"), one.Message);
+            // MyBB: numbers by $clean_variables, templates, an array made safe in a loop
+            string kinds(string php) => string.Join(" ", PhpSecurity.Check("<?php\n" + php, null).Select(h => h.Kind));
+            A.Eq("", kinds("$db->simple_select('threads', '*', \"tid='{$mybb->input['tid']}'\");"));
+            A.Eq("sql", kinds("$db->simple_select('threads', '*', \"subject='{$mybb->input['subject']}'\");"));
+            A.Eq("", kinds("$a = $mybb->get_input('x', MyBB::INPUT_INT); $db->query(\"SELECT $a\");"));
+            A.Eq("", kinds("$n = array('name' => $_POST['n'], 'b' => $_POST['b']); foreach ($n as $k => $v) { $n[$k] = $db->escape_string($v); } $db->insert_query('t', $n);"));
+            A.Eq("", kinds("switch ($s = $_GET['s']) { } $o = $_GET['o']; switch ($o) { case 'a': $f = 1; break; default: $o = 'b'; } $db->query(\"SELECT * ORDER BY $o\");"));
+            A.Eq("sql", kinds("$o = $_GET['o']; if ($x) { $o = 'b'; } $db->query(\"SELECT * ORDER BY $o\");"));
+            A.Eq("", kinds("$u = $_POST; $row = $db->fetch_array($q); $row['x'] = $_GET['x']; $db->query(\"SELECT {$row['id']}\");"));
+            foreach (var x in new[] { "<?php", "<?php if (", "<?php $a = [", "<?php function f($x) { return", "<?= ", "<?php foreach ($a as", "<?php \"{$a[\"", "<?php switch ($x) { default", "x" }) PhpSecurity.Check(x, null);
+            for (int i = 0; i < text.Length; i += 7) PhpSecurity.Check(text.Substring(0, i), null);
+        }
+
+        [Test] static void ExplainText()
+        {
+            var p = SqlExplain.Parse("SELECT a.x FROM db.`t 1` AS a LEFT JOIN u ON u.id = a.uid AND u.z = 1, w WHERE (a.cat = 5 AND visible=1) AND a.name LIKE 'x%' AND (a.k = 1 OR a.l = 2) AND a.size BETWEEN 1 AND 2 AND a.id IN (SELECT tid FROM inner1 WHERE q = 'a and b') GROUP BY a.x ORDER BY a.added DESC, a.id DESC LIMIT 5");
+            A.Eq(2, p.Count);
+            A.Eq("inner1 q=", p[0].Tables.Values.Single() + " " + p[0].Conds[0].Column + p[0].Conds[0].Kind);
+            A.Eq("a:t 1 u:u w:w", string.Join(" ", p[1].Tables.Select(x => x.Key + ":" + x.Value)));
+            A.Eq("id= uid= z= cat= visible= name< size< idin", string.Join(" ", p[1].Conds.Select(c => c.Column + c.Kind)));
+            A.Eq("added True,id True", string.Join(",", p[1].Order.Select(o => o.column + " " + o.desc)));
+            A.True(p[1].Or && p[1].Grouped);
+            A.Eq("users email= usergroup", string.Join(" ", SqlExplain.Parse("UPDATE users SET usergroup = 2 WHERE email = 'x' ORDER BY usergroup").Select(s => s.Tables.Values.Single() + " " + s.Conds[0].Column + "= " + s.Order[0].column)));
+            A.Eq("SELECT '?:a' , 1, 1, `a?`", SqlExplain.Fill("SELECT '?:a' , ?, :name_1, `a?`"));
+            string php(string s) => SqlExplain.FromPhp("<?php\n" + s, 6 + s.IndexOf('^') );
+            A.Eq("SELECT * FROM users WHERE uid='1' AND a=1", php("$q = $db->query(\"SELECT *^ FROM \".TABLE_PREFIX.\"users WHERE uid='{$mybb->user['uid']}' AND a=\" . intval($x));").Replace("^", ""));
+            A.Eq("SELECT id FROM t LIMIT 1, 1", php("$s = 'SELECT id^ FROM t LIMIT ' . $a . ', ' . PER;").Replace("^", ""));
+            A.Eq("", php("echo 'hel^lo';"));
+        }
+
+        [Test] static void ExplainServer()
+        {
+            foreach (var port in Servers())
+                using (var c = Sql(port))
+                {
+                    c.Query("DROP DATABASE IF EXISTS acn_ex; CREATE DATABASE acn_ex; USE acn_ex; CREATE TABLE u (id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(50), cat INT, added INT, KEY (name)); INSERT INTO u (name, cat, added) VALUES ('a', 1, 5), ('b', 2, 6), ('c', 3, 7), ('d', 4, 8)", 0);
+                    for (int i = 0; i < 11; i++) c.Query("INSERT INTO u (name, cat, added) SELECT CONCAT(name, id), (cat * 7 + id) % 90, added + id FROM u", 0);
+                    c.Query("ANALYZE TABLE u", 9);
+                    var r = SqlExplain.Run(c, "SELECT * FROM u WHERE cat = ? ORDER BY added DESC LIMIT 20;");
+                    A.Eq("2 cat,added", r.Level + " " + string.Join(",", r.Tips.Single().Columns));
+                    c.Query(r.Tips[0].Sql, 0);
+                    r = SqlExplain.Run(c, "SELECT * FROM u WHERE cat = 5 ORDER BY added DESC LIMIT 20");
+                    A.Eq("0 0", r.Level + " " + r.Tips.Count);
+                    r = SqlExplain.Run(c, "SELECT * FROM u WHERE name = 5");
+                    A.True(r.Level == 2 && r.Tips.Count == 0 && r.Remarks.Single().Contains("текстовая"), string.Join("|", r.Remarks));
+                    A.Eq(Loc.T("ex.const"), SqlExplain.Run(c, "SELECT * FROM u WHERE id = 5").Steps.Single().Text);
+                    A.Throws<DbException>(() => SqlExplain.Run(c, "SELECT * FROM nothing"));
+                    c.Query("DROP DATABASE acn_ex", 0);
+                }
+        }
+
+        // ------------------------------------------------------------------ a copy of a database
+
+        static IEnumerable<string> Servers() => (Environment.GetEnvironmentVariable("ACN_MYSQL") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+        static MySqlClient Sql(string port) { var c = new MySqlClient(); c.Connect("127.0.0.1", int.Parse(port), "acn", "па роль\"1", "", false); return c; }
+        static string Cell(MySqlClient c, string q) => c.Query(q, 1)[0].Rows[0][0] as string ?? "NULL";
+
+        [Test] static void SqlStreamCuts()
+        {
+            string cut(string s) { var q = new SqlStream(new MemoryStream(Encoding.UTF8.GetBytes(s))); var r = new List<string>(); for (byte[]? b; (b = q.Next()) != null;) r.Add(q.Line + ":" + Encoding.UTF8.GetString(b)); return string.Join("|", r); }
+            A.Eq("2:SELECT 1|3:SELECT ';' -- x;\n, \"a;\\\"b\"|6:/*!40101 SET x=1 */", cut("-- hello; world\nSELECT 1;\n SELECT ';' -- x;\n, \"a;\\\"b\";\n# y;\n/*!40101 SET x=1 */;;"));
+            A.Eq("2:CREATE TRIGGER a BEGIN x; y; END|4:SELECT `a;b`", cut("DELIMITER ;;\r\nCREATE TRIGGER a BEGIN x; y; END ;;\r\ndelimiter ;\r\nSELECT `a;b`"));
+            A.Eq("1:'it''s;' x|1:b", cut("'it''s;' x;b;"));
+            var big = new string('x', 300000);
+            A.Eq("1:'" + big + "'|2:a", cut("'" + big + "';\na"));
+            A.Eq("", cut(" \n-- nothing\n"));
+        }
+
+        [Test] static void DumpAndLoad()
+        {
+            foreach (var port in Servers())
+                using (var c = Sql(port))
+                {
+                    c.Query("DROP DATABASE IF EXISTS `acn d``1`; DROP DATABASE IF EXISTS acn_d2; CREATE DATABASE `acn d``1` CHARACTER SET utf8mb4; CREATE DATABASE acn_d2 CHARACTER SET utf8mb4; USE `acn d``1`", 0);
+                    c.Query("SET sql_mode = '', time_zone = '+03:00'", 0);
+                    c.Query("CREATE TABLE a_peers (id INT AUTO_INCREMENT PRIMARY KEY, torrent INT NOT NULL, hash BINARY(20), raw BLOB, f FLOAT, d DOUBLE, p DECIMAL(20,6), flags BIT(10), at TIMESTAMP NULL, zero DATETIME NOT NULL DEFAULT '0000-00-00 00:00:00', e ENUM('да','нет'), s SET('a','b'), y YEAR, j JSON, g POINT, twice INT AS (torrent * 2) STORED, t1 LONGTEXT, FOREIGN KEY (torrent) REFERENCES `t 2` (id)) COMMENT 'Пиры; \\'x\\''".Replace(", FOREIGN KEY (torrent) REFERENCES `t 2` (id)", ""), 0);
+                    c.Query("CREATE TABLE `t 2` (id INT PRIMARY KEY AUTO_INCREMENT, n VARCHAR(50) CHARACTER SET cp1251, KEY (n)); CREATE TABLE t3 (id INT, t INT, FOREIGN KEY (t) REFERENCES `t 2` (id)) ENGINE=InnoDB; CREATE TABLE cache (k INT)", 0);
+                    c.Query("SET sql_mode = 'NO_AUTO_VALUE_ON_ZERO'", 0);
+                    c.Query("INSERT INTO `t 2` VALUES (0, 'ноль'), (5, 'пять\\\\ \\'')", 0);
+                    c.Query("INSERT INTO t3 VALUES (1, 5), (2, 0), (NULL, NULL); INSERT INTO cache VALUES (1), (2)", 0);
+                    var bin = SqlText.Value(Enumerable.Range(0, 256).Select(i => (byte)i).ToArray());
+                    c.Query("INSERT INTO a_peers (torrent, hash, raw, f, d, p, flags, at, zero, e, s, y, j, g, t1) VALUES (7, UNHEX('00010203040506070809FFFEFD27225C0A0D1A00'), " + bin + ", 1234567.891, 0.1, -12.5, b'1000000001', '2026-03-29 02:30:00', '0000-00-00', 'нет', 'a,b', 2026, '{\"x\": \"ж\\\\\\\"\"}', ST_GeomFromText('POINT(1.5 2)'), " + SqlText.Value("😀; -- не комментарий\n'\"\\\0\x1A") + "), (1, NULL, '', NULL, 1e300, NULL, NULL, NULL, '2026-01-01', NULL, '', NULL, NULL, NULL, '')", 0);
+                    for (int i = 0; i < 3; i++) c.Query("INSERT INTO a_peers (torrent, raw, t1, d) SELECT torrent, RPAD('x', 40000, 'ab'), REPEAT('я', 9000), RAND() FROM a_peers", 0);
+                    c.Query("CREATE VIEW a_view AS SELECT v.id, v.n FROM `t 2` v; CREATE VIEW `0 first` AS SELECT id AS `и``мя`, plus_one(id) AS x FROM a_view".Split(';')[0], 0);
+                    c.Query("CREATE FUNCTION plus_one(a INT) RETURNS INT DETERMINISTIC NO SQL RETURN a + 1", 0);
+                    c.Query("CREATE VIEW `0 first` AS SELECT id AS `и``мя`, plus_one(id) AS x FROM a_view", 0);
+                    c.Query("CREATE PROCEDURE clean(IN d INT) BEGIN DELETE FROM cache WHERE k < d; /* ; */ SELECT 'a;b'; END", 0);
+                    c.Query("CREATE TRIGGER t3_in BEFORE INSERT ON t3 FOR EACH ROW BEGIN IF NEW.id IS NULL THEN SET NEW.id = -1; END IF; END", 0);
+                    c.Query("CREATE EVENT tidy ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO DELETE FROM cache", 0);
+                    foreach (var name in new[] { "copy.sql", "copy.sql.gz" })
+                    {
+                        var f = Path.Combine(_tmp, name);
+                        var d = new DbDump();
+                        using (var o = Sql(port))
+                        {
+                            var l = DbDump.Tables(o, "acn d`1");
+                            A.Eq("0 first a_peers a_view cache t 2 t3", string.Join(" ", l.Select(x => x.Name).OrderBy(x => x, StringComparer.Ordinal)));
+                            l.First(x => x.Name == "cache").Data = false;
+                            d.ToFile(o, "acn d`1", l, true, f, CancellationToken.None);
+                        }
+                        A.Eq("", string.Join(" ", d.Left));
+                        A.Eq("6 21", d.TablesDone + " " + d.RowsDone);
+                        c.Query("DROP DATABASE acn_d2; CREATE DATABASE acn_d2 CHARACTER SET utf8mb4", 0);
+                        var r = new DbLoad(f);
+                        r.Scan(CancellationToken.None);
+                        A.Eq("True 0", r.Names + " " + r.Databases.Count);
+                        A.True(r.Tables.Contains("t 2") && r.Tables.Contains("a_peers"), string.Join(" ", r.Tables));
+                        using (var o = Sql(port)) r.Run(o, "acn_d2", true, false, CancellationToken.None);
+                        c.Query("SET sql_mode = ''", 0);
+                        foreach (var t in new[] { "a_peers", "t 2", "t3", "cache" })
+                        {
+                            A.Eq(Cell2(c, "SHOW CREATE TABLE `acn d``1`.`" + t + "`"), Cell2(c, "SHOW CREATE TABLE acn_d2.`" + t + "`"));
+                            if (t != "cache") A.Eq(Digest(c, "`acn d``1`.`" + t + "`"), Digest(c, "acn_d2.`" + t + "`"), t);
+                        }
+                        A.Eq("0", Cell(c, "SELECT COUNT(*) FROM acn_d2.cache"));
+                        A.Eq("6", Cell(c, "SELECT MAX(x) FROM acn_d2.`0 first`"));
+                        A.Eq("1 2", Cell(c, "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'acn_d2'") + " " + Cell(c, "SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'acn_d2'"));
+                        A.Eq("1", Cell(c, "SELECT COUNT(*) FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'acn_d2'"));
+                        A.True(!File.Exists(f + ".part"));
+                    }
+                    // stopped in the middle: no file that looks whole
+                    using (var o = Sql(port))
+                    {
+                        var stop = new CancellationTokenSource();
+                        stop.Cancel();
+                        A.Throws<OperationCanceledException>(() => new DbDump().ToFile(o, "acn d`1", DbDump.Tables(o, "acn d`1"), true, Path.Combine(_tmp, "half.sql"), stop.Token));
+                        A.Eq(0, Directory.GetFiles(_tmp, "half*").Length);
+                    }
+                    // a file that chooses another database, has raw bytes, Windows letters, an error
+                    File.WriteAllBytes(Path.Combine(_tmp, "old.sql"), new TextEncBytes().Add("CREATE DATABASE IF NOT EXISTS `acn_other`;\nUSE `acn_other`;\nDROP TABLE IF EXISTS old;\nCREATE TABLE old (n VARCHAR(50) CHARACTER SET utf8mb4, b VARBINARY(9));\nINSERT INTO old VALUES ('").Add(new byte[] { 0xCF, 0xF0, 0xE8, 0xE2, 0xE5, 0xF2, 0x2C, 0x20, 0xEC, 0xE8, 0xF0 }).Add("', _binary '").Add(new byte[] { 0xFF, 1, 0xC0, 0x5C, 0x27 }).Add("');\nINSERT INTO nothing VALUES (1);\nINSERT INTO old VALUES ('x', 'y');\n").Bytes);
+                    var b = new DbLoad(Path.Combine(_tmp, "old.sql"));
+                    b.Scan(CancellationToken.None);
+                    A.Eq("acn_other|old|cp1251", string.Join(",", b.Databases) + "|" + string.Join(",", b.Tables) + "|" + b.Charset);
+                    using (var o = Sql(port)) A.True(A.Throws<DbException>(() => b.Run(o, "acn_d2", true, false, CancellationToken.None)).Message.Contains("6"));
+                    b = new DbLoad(b.Path); b.Scan(CancellationToken.None);
+                    using (var o = Sql(port)) b.Run(o, "acn_d2", true, true, CancellationToken.None);
+                    A.Eq("1", b.Errors.Count.ToString());
+                    A.Eq("Привет, мир FF01C027", Cell(c, "SELECT CONCAT(n, ' ', HEX(b)) FROM acn_d2.old LIMIT 1"));
+                    A.Eq("2", Cell(c, "SELECT COUNT(*) FROM acn_d2.old"));
+                    A.Eq("0", Cell(c, "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'acn_other'"));
+                    c.Query("DROP DATABASE `acn d``1`; DROP DATABASE acn_d2", 0);
+                }
+        }
+
+        sealed class TextEncBytes { public byte[] Bytes = new byte[0]; public TextEncBytes Add(string s) => Add(Encoding.ASCII.GetBytes(s)); public TextEncBytes Add(byte[] b) { Bytes = Bytes.Concat(b).ToArray(); return this; } }
+        static string Cell2(MySqlClient c, string q) => Regex.Replace((string)c.Query(q, 1)[0].Rows[0][1]!, @" AUTO_INCREMENT=\d+", "");
+        static string Digest(MySqlClient c, string t) { var r = c.Query("SELECT * FROM " + t, 100000)[0]; return r.Rows.Count + " " + TextTools.Md5(string.Join("\n", r.Rows.Select(x => string.Join("|", x.Select(v => SqlText.Value(v)))))); }
+
         [Test] static void SqlParts()
         {
             string p(string s) => string.Join("|", SqlText.Split(s).Select(x => s.Substring(x.from, x.to - x.from)));
