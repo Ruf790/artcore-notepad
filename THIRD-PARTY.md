@@ -5,6 +5,18 @@
 | [Scintilla 5.6.7 and Lexilla](https://www.scintilla.org) © Neil Hodgson | editor engine, highlighting (`Scintilla.dll`, `Lexilla.dll`) | Historical Permission Notice and Disclaimer, below |
 | [Scintilla.NET](https://github.com/desjarlais/Scintilla.NET) © Jacob Slusser, VPKSoft, desjarlais | the x64 builds of these two files (its wrapper code is not used) | MIT, `third_party/scintilla/LICENSE-Scintilla.NET.txt` |
 | [Font Awesome Free 6.7.2](https://fontawesome.com) © Fonticons, Inc. | icons | fonts: SIL OFL 1.1, `fonts/LICENSE-FontAwesome.txt` |
+| [SSH.NET 2026.0.1](https://github.com/sshnet/SSH.NET) © Renci and contributors | SFTP (`Renci.SshNet.dll`) | MIT |
+| [BouncyCastle.Cryptography](https://www.bouncycastle.org/csharp/) © The Legion of the Bouncy Castle Inc. | cryptography for SSH.NET | MIT |
+| Microsoft.Extensions.*, Microsoft.Bcl.*, System.* libraries © .NET Foundation | needed by SSH.NET | MIT |
+
+The MIT licence: permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files
+(the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions: the above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
 
 ## License for Lexilla, Scintilla, and SciTE
 

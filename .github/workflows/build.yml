@@ -22,7 +22,24 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
-      - run: dotnet run -c Release --project tests/Core.Tests
+      - name: Core tests, with real FTP, PHP, Node and Git
+        run: |
+          pip install --break-system-packages -q pyftpdlib pyopenssl
+          python3 tests/ftp_server.py ftp 2121 &
+          python3 tests/ftp_server.py ftps 2122 & sleep 5
+          ACN_FTP=2121 ACN_FTPS=2122 dotnet run -c Release --project tests/Core.Tests
+
+      - name: SFTP against a real sshd
+        run: |
+          sudo apt-get install -y -q openssh-server > /dev/null
+          sudo useradd -m -s /bin/bash acntest && echo 'acntest:pa ss1' | sudo chpasswd
+          ssh-keygen -q -t ed25519 -N '' -f /tmp/acnkey
+          sudo mkdir -p /home/acntest/.ssh /run/sshd && sudo cp /tmp/acnkey.pub /home/acntest/.ssh/authorized_keys
+          sudo chown -R acntest /home/acntest/.ssh && sudo chmod 700 /home/acntest/.ssh
+          sudo ssh-keygen -A
+          sudo /usr/sbin/sshd -p 2223 -o PasswordAuthentication=yes -o KbdInteractiveAuthentication=no -o MaxStartups=100
+          sleep 1
+          ACN_SSH_PORT=2223 ACN_SSH_USER=acntest ACN_SSH_PASS='pa ss1' ACN_SSH_KEY=/tmp/acnkey dotnet run -c Release --project tests/Sftp.Tests
 
   windows:
     needs: tests
@@ -55,13 +72,42 @@ jobs:
           Get-ChildItem dist/ArtCoreNotepad -Include *.pdb,*.xml -Recurse | Remove-Item
           Get-ChildItem dist/ArtCoreNotepad -Recurse -File | Select-Object Name, Length | Format-Table -AutoSize
 
+      - name: Servers for the self-test
+        shell: bash
+        run: |
+          pip install -q pyftpdlib pyopenssl
+          echo "ACN_FTP=2121" >> $GITHUB_ENV; echo "ACN_FTPS=2122" >> $GITHUB_ENV
+
+      - name: OpenSSH of Windows for the self-test
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $d = "C:\acnssh"; New-Item $d, "$d\files" -ItemType Directory -Force | Out-Null
+          $bin = @("C:\Windows\System32\OpenSSH", "C:\Program Files\OpenSSH") | Where-Object { Test-Path "$_\sshd.exe" } | Select-Object -First 1
+          if (-not $bin) { Write-Host "no sshd here"; exit 0 }
+          cmd /c "ssh-keygen -q -t ed25519 -N `"`" -f $d\host"; cmd /c "ssh-keygen -q -t ed25519 -N `"`" -f $d\client"
+          Copy-Item "$d\client.pub" "$d\keys"
+          foreach ($f in "host", "client", "keys") { icacls "$d\$f" /inheritance:r /grant "$($env:USERNAME):F" /grant "SYSTEM:F" | Out-Null }
+          "Port 2223`nListenAddress 127.0.0.1`nHostKey $d/host`nAuthorizedKeysFile $d/keys`nStrictModes no`nPasswordAuthentication no`nSubsystem sftp sftp-server.exe`nPidFile $d/pid`n" -replace "\\", "/" | Set-Content "$d\config" -Encoding ascii
+          Start-Process "$bin\sshd.exe" -ArgumentList "-D", "-E", "$d\log.txt", "-f", "$d\config" -WindowStyle Hidden
+          Start-Sleep 3
+          if (Get-NetTCPConnection -LocalPort 2223 -State Listen -ErrorAction SilentlyContinue) {
+            "ACN_SFTP=2223", "ACN_SFTP_USER=$env:USERNAME", "ACN_SFTP_KEY=$d\client", "ACN_SFTP_DIR=/C:/acnssh/files" | Add-Content $env:GITHUB_ENV
+          } else { Get-Content "$d\log.txt" }
+
       - name: Self-test of the built exe + screenshots
         shell: pwsh
         run: |
+          $srv = @()
+          $srv += Start-Process python -ArgumentList "tests/ftp_server.py", "ftp", "2121" -PassThru -WindowStyle Hidden
+          $srv += Start-Process python -ArgumentList "tests/ftp_server.py", "ftps", "2122" -PassThru -WindowStyle Hidden
+          Start-Sleep 5
           Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
           Remove-Item "$env:TEMP\artcore_notepad_*.txt" -ErrorAction SilentlyContinue
           $p = Start-Process -FilePath "dist\ArtCoreNotepad\ArtCoreNotepad.exe" -ArgumentList "--screenshot", "$pwd\shots" -Wait -PassThru
           Write-Host "exit code: $($p.ExitCode)"
+          $srv | Stop-Process -Force -ErrorAction SilentlyContinue
+          Copy-Item "C:\acnssh\log.txt" "$env:TEMP\artcore_notepad_sshd.txt" -ErrorAction SilentlyContinue
           Get-Content "$env:TEMP\artcore_notepad_crash.txt" -ErrorAction SilentlyContinue
           Get-Content "$env:TEMP\artcore_notepad_selftest.txt" -Encoding utf8 -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { Write-Error "self-test failed"; exit 1 }

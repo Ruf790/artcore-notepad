@@ -94,6 +94,38 @@ namespace ArtCore.Notepad.Core
             }
         }
 
+        public static Problem At(string text, int pos, int length, string message, bool warning) => new Lines(text).At(pos, length, message, warning);
+
+        // ------------------------------------------------------------------ JavaScript inside of pages
+
+        /// <summary>The scripts of a page, each as the whole text with everything else blank: the places stay the same.
+        /// A value printed by PHP becomes a name; a script that is put together by PHP blocks is left out.</summary>
+        public static List<(string text, bool module)> Scripts(string s)
+        {
+            var r = new List<(string, bool)>();
+            // tags inside of PHP code (echo '<script>…') are not tags of the page
+            var page = Regex.Replace(s, @"<\?[\s\S]*?(?:\?>|\z)", x => new string('\x01', x.Length));
+            foreach (Match m in Regex.Matches(page, @"<script\b([^>]*)>([\s\S]*?)</script\s*>", RegexOptions.IgnoreCase))
+            {
+                if (Regex.IsMatch(m.Groups[1].Value, @"\bsrc\s*=", RegexOptions.IgnoreCase) || m.Groups[2].Value.Trim().Length == 0) continue;
+                var type = Regex.Match(m.Groups[1].Value, @"\btype\s*=\s*[""']?([^""'\s>]*)", RegexOptions.IgnoreCase).Groups[1].Value.ToLowerInvariant();
+                if (type != "" && type != "module" && !type.EndsWith("/javascript") && !type.EndsWith("/ecmascript")) continue;
+                var code = Regex.Replace(s.Substring(m.Groups[2].Index, m.Groups[2].Length), @"<\?(?:=|php\s+echo\b)[\s\S]*?\?>", x => "_" + Regex.Replace(x.Value.Substring(1), @"[^\r\n]", "_"));
+                if (code.Contains("<?") || Regex.IsMatch(code, @"_[\r\n]+_")) continue;
+                var b = new StringBuilder(Regex.Replace(s.Substring(0, m.Groups[2].Index), @"[^\r\n]", " "));
+                r.Add((b.Append(code).ToString(), type == "module"));
+                if (r.Count >= 12) break;
+            }
+            return r;
+        }
+
+        public static List<Problem> PageScripts(string text, string node)
+        {
+            var r = new List<Problem>();
+            if (text.Length <= MaxLength) foreach (var x in Scripts(text)) r.AddRange(Node(x.text, node, x.module));
+            return r;
+        }
+
         // ------------------------------------------------------------------ PHP
 
         static List<Problem> Php(string text, string exe) =>
@@ -136,10 +168,10 @@ namespace ArtCore.Notepad.Core
 
         // ------------------------------------------------------------------ JavaScript
 
-        static List<Problem> Node(string text, string exe)
+        static List<Problem> Node(string text, string exe, bool module = false)
         {
             // node tells modules from scripts by the extension
-            var file = Path.Combine(Path.GetTempPath(), "acn-" + Guid.NewGuid().ToString("N") + (Regex.IsMatch(text, @"^\s*(import\b(?!\s*\()|export\b)", RegexOptions.Multiline) ? ".mjs" : ".cjs"));
+            var file = Path.Combine(Path.GetTempPath(), "acn-" + Guid.NewGuid().ToString("N") + (module || Regex.IsMatch(text, @"^\s*(import\b(?!\s*\()|export\b)", RegexOptions.Multiline) ? ".mjs" : ".cjs"));
             try
             {
                 File.WriteAllText(file, text, new UTF8Encoding(false));

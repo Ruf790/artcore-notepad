@@ -1,0 +1,342 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using ArtCore.Notepad.Core;
+
+namespace ArtCore.Notepad
+{
+    static class Git
+    {
+        public sealed class Answer { public int Code; public string Out = "", Err = ""; public byte[] Raw = new byte[0]; public string Text => (Err + "\n" + Out).Trim(); }
+
+        static string? _exe;
+        public static string Exe => _exe ??= Find();
+        static string Find()
+        {
+            var e = Checks.Find("git", "");
+            if (e.Length > 0) return e;
+            foreach (var v in new[] { "ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA" })
+                foreach (var d in new[] { @"Git\cmd\git.exe", @"Programs\Git\cmd\git.exe" })
+                {
+                    var b = Environment.GetEnvironmentVariable(v);
+                    if (!string.IsNullOrEmpty(b) && File.Exists(Path.Combine(b, d))) return Path.Combine(b, d);
+                }
+            return "";
+        }
+
+        static string Quote(string a) => a.Length > 0 && a.IndexOfAny(new[] { ' ', '\t', '"' }) < 0 ? a : "\"" + System.Text.RegularExpressions.Regex.Replace(a, "(\\\\*)(\"|$)", m => new string('\\', m.Groups[1].Length * 2) + (m.Groups[2].Length > 0 ? "\\\"" : "")) + "\"";
+
+        public static Task<Answer> Run(string dir, string input, params string[] args) => Task.Run(() =>
+        {
+            var psi = new ProcessStartInfo(Exe, string.Join(" ", new[] { "-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "-c", "i18n.logOutputEncoding=utf-8" }.Concat(args).Select(Quote)))
+            {
+                WorkingDirectory = dir, UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardErrorEncoding = Encoding.UTF8,
+            };
+            // a question in a window that nobody sees would hang for ever; the window of Git Credential Manager still works
+            psi.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
+            psi.EnvironmentVariables["GIT_OPTIONAL_LOCKS"] = "0";
+            using (var p = Process.Start(psi)!)
+            {
+                var err = p.StandardError.ReadToEndAsync();
+                var feed = Task.Run(() => { try { var b = new UTF8Encoding(false).GetBytes(input); p.StandardInput.BaseStream.Write(b, 0, b.Length); p.StandardInput.Close(); } catch (IOException) { } });
+                var m = new MemoryStream();
+                p.StandardOutput.BaseStream.CopyTo(m);
+                p.WaitForExit();
+                return new Answer { Code = p.ExitCode, Raw = m.ToArray(), Out = new UTF8Encoding(false).GetString(m.ToArray()), Err = err.Result };
+            }
+        });
+    }
+
+    // Changes since the last commit, commit, push, pull; the history of a file.
+    sealed partial class MainWindow
+    {
+        string _repo = "";
+        GitStatus _git = new GitStatus();
+        ListBox _gitList = null!, _history = null!;
+        TextBlock _gitBranch = null!, _gitNote = null!;
+        TextBox _gitMessage = null!;
+        FrameworkElement _gitPanel = null!;
+        StackPanel _gitForm = null!;
+        readonly HashSet<string> _gitOff = new HashSet<string>();
+
+        UIElement BuildGit()
+        {
+            var p = new DockPanel();
+            var top = new DockPanel { Margin = new Thickness(10, 0, 6, 4) };
+            void tool(string icon, string key, Action a) => top.Children.Add(Ui.IconButton(icon, Loc.T(key), a, 12, 28, 26).DockTo(Dock.Right));
+            tool(Fa.Upload, "git.push", () => { var _ = GitNet("push"); });
+            tool(Fa.Download, "git.pull", () => { var _ = GitNet("pull"); });
+            var bi = Ui.Icon(Fa.CodeBranch, "muted", 12);
+            bi.Margin = new Thickness(4, 0, 7, 0);
+            top.Children.Add(bi.DockTo(Dock.Left));
+            _gitBranch = Ui.Label("");
+            _gitBranch.Cursor = Cursors.Hand;
+            _gitBranch.ToolTip = Loc.T("git.branches");
+            _gitBranch.MouseLeftButtonUp += (s, e) => Branches();
+            top.Children.Add(_gitBranch);
+            p.Children.Add(top.DockTo(Dock.Top));
+            _gitForm = new StackPanel { Margin = new Thickness(10, 4, 10, 10) };
+            _gitMessage = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 66, VerticalContentAlignment = VerticalAlignment.Top, Padding = new Thickness(6, 5, 6, 5), ToolTip = Loc.T("git.message"), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            _gitMessage.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Control) != 0) { e.Handled = true; var _ = Commit(); } };
+            _gitForm.Children.Add(Ui.Label(Loc.T("git.message"), "muted", 11.5));
+            _gitForm.Children.Add(_gitMessage);
+            var b = Ui.TextButton(Loc.T("git.commit"), () => { var _ = Commit(); }, true);
+            b.Margin = new Thickness(0, 8, 0, 0);
+            _gitForm.Children.Add(b);
+            p.Children.Add(_gitForm.DockTo(Dock.Bottom));
+            _gitNote = Ui.Label("", "muted");
+            _gitNote.TextWrapping = TextWrapping.Wrap;
+            _gitNote.Margin = new Thickness(14, 6, 12, 6);
+            p.Children.Add(_gitNote.DockTo(Dock.Top));
+            _gitList = new ListBox();
+            _gitList.PreviewMouseLeftButtonUp += (s, e) => { if (!(e.OriginalSource is DependencyObject o) || Up<CheckBox>(o) != null) return; if (Up<ListBoxItem>(o)?.Tag is GitFile f) CompareGit(f); };
+            _gitList.PreviewMouseRightButtonUp += (s, e) => { if (Up<ListBoxItem>(e.OriginalSource as DependencyObject) is ListBoxItem i && i.Tag is GitFile f) { OpenMenu(GitMenu(f), i, PlacementMode.MousePoint); e.Handled = true; } };
+            p.Children.Add(_gitList);
+            return p;
+        }
+
+        static T? Up<T>(DependencyObject? d) where T : DependencyObject
+        {
+            while (d != null && !(d is T)) d = d is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            return d as T;
+        }
+
+        string GitDir => S.Folder.Length > 0 ? S.Folder : Cur?.Path.Length > 0 && Cur.Remote == null ? Path.GetDirectoryName(Cur.Path)! : "";
+
+        /// <summary>The folder with .git above this one, without asking git.</summary>
+        static string RepoOf(string dir)
+        {
+            for (var d = dir; !string.IsNullOrEmpty(d); d = Path.GetDirectoryName(d))
+                if (Directory.Exists(Path.Combine(d, ".git")) || File.Exists(Path.Combine(d, ".git"))) return d;
+            return "";
+        }
+
+        public async Task LoadGit()
+        {
+            _repo = GitDir.Length > 0 ? RepoOf(GitDir) : "";
+            var no = Git.Exe.Length == 0 ? "git.noGit" : _repo.Length == 0 ? "git.noRepo" : "";
+            _gitForm.Visibility = no.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (no.Length > 0) { _gitNote.Text = Loc.T(no); _gitNote.Visibility = Visibility.Visible; _gitBranch.Text = ""; _gitList.Items.Clear(); return; }
+            var a = await Git.Run(_repo, "", "status", "--porcelain=v1", "-b", "-z", "--untracked-files=all");
+            if (a.Code != 0) { _gitNote.Text = a.Text; _gitNote.Visibility = Visibility.Visible; return; }
+            _git = GitStatus.Parse(a.Out);
+            _gitBranch.Text = _git.Branch + (_git.Ahead > 0 ? "  ↑" + _git.Ahead : "") + (_git.Behind > 0 ? "  ↓" + _git.Behind : "");
+            _gitNote.Text = Loc.T("git.clean");
+            _gitNote.Visibility = _git.Files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _gitList.Items.Clear();
+            foreach (var f in _git.Files.Take(2000))
+            {
+                var row = new DockPanel();
+                var c = new CheckBox { IsChecked = !_gitOff.Contains(f.Path), VerticalAlignment = VerticalAlignment.Center, Focusable = false };
+                c.Click += (s, e) => { if (c.IsChecked == true) _gitOff.Remove(f.Path); else _gitOff.Add(f.Path); };
+                row.Children.Add(c.DockTo(Dock.Left));
+                var st = Ui.Label(f.State == '?' ? "+" : f.State.ToString(), f.State == 'D' || f.State == 'U' ? "error" : f.State == 'M' ? "changed" : "saved", 12);
+                st.FontWeight = FontWeights.Bold;
+                st.Width = 16;
+                st.TextAlignment = TextAlignment.Center;
+                row.Children.Add(st.DockTo(Dock.Right));
+                var t = Ui.Label(Path.GetFileName(f.Path));
+                t.Margin = new Thickness(2, 0, 6, 0);
+                row.Children.Add(t.DockTo(Dock.Left));
+                row.Children.Add(Ui.Label(Path.GetDirectoryName(f.Path) ?? "", "muted", 11.5));
+                _gitList.Items.Add(new ListBoxItem { Content = row, Tag = f, ToolTip = f.Path + "\n" + Loc.T("git.state" + (f.State == '?' ? "N" : f.State.ToString())) });
+            }
+        }
+
+        string Full(string path) => Path.Combine(_repo, path.Replace('/', '\\'));
+
+        async void CompareGit(GitFile f)
+        {
+            var lang = Languages.Detect(f.Path);
+            var old = f.State == '?' || f.State == 'A' ? new byte[0] : (await Git.Run(_repo, "", "show", "HEAD:" + (f.From.Length > 0 ? f.From : f.Path))).Raw;
+            var left = new CompareSide(Loc.T("cmp.commit", Path.GetFileName(f.Path)), TextFile.FromBytes(old).Text, lang);
+            if (!File.Exists(Full(f.Path))) { Compare(left, new CompareSide(Loc.T("cmp.deleted"), "", lang)); return; }
+            var d = Open(Full(f.Path));
+            if (d != null) Compare(left, SideOf(d));
+        }
+
+        ContextMenu GitMenu(GitFile f)
+        {
+            var l = new List<object> { Item(Loc.T("cmp.compare"), Fa.CodeCompare, () => CompareGit(f)) };
+            if (File.Exists(Full(f.Path))) { l.Add(Item(Loc.T("tree.open"), Fa.FileLines, () => Open(Full(f.Path)))); l.Add(Item(Loc.T("tab.explorer"), Fa.FolderOpen, () => ShowInExplorer(Full(f.Path)))); }
+            l.Add(new Separator());
+            l.Add(Item(Loc.T(f.State == '?' ? "tree.delete" : "git.discard"), Fa.RotateLeft, async () =>
+            {
+                if (f.State == '?') { DeletePath(Full(f.Path)); await LoadGit(); return; }
+                if (Msg.Ask(this, Loc.T("git.discardAsk", f.Path), Loc.T("git.discard"), Loc.T("cancel")) != 0) return;
+                try { if (File.Exists(Full(f.Path))) FileHistory.Add(Full(f.Path), TextFile.ReadShared(Full(f.Path))); } catch (IOException) { }
+                var a = f.State == 'A' || f.State == 'R' ? await Git.Run(_repo, "", "reset", "-q", "--", f.Path) : await Git.Run(_repo, "", "checkout", "-q", "HEAD", "--", f.Path);
+                if (a.Code != 0) Info(a.Text);
+                CheckDisk();
+                await LoadGit();
+            }));
+            return MenuOf(l);
+        }
+
+        async Task Commit()
+        {
+            var msg = _gitMessage.Text.Trim();
+            if (msg.Length == 0) { Say(Loc.T("git.needMessage")); _gitMessage.Focus(); return; }
+            if (_docs.Any(d => d.IsDirty && d.Path.StartsWith(_repo, StringComparison.OrdinalIgnoreCase)))
+            {
+                int q = Msg.Ask(this, Loc.T("git.unsaved"), Loc.T("cmd.saveAll"), Loc.T("git.asIs"), Loc.T("cancel"));
+                if (q < 0 || q == 2) return;
+                if (q == 0) SaveAll();
+                await LoadGit();
+            }
+            var files = _git.Files.Where(f => !_gitOff.Contains(f.Path)).SelectMany(f => f.From.Length > 0 ? new[] { f.Path, f.From } : new[] { f.Path }).ToList();
+            if (files.Count == 0) { Say(Loc.T("git.noFiles")); return; }
+            var list = string.Join("\0", files);
+            var file = Path.Combine(Path.GetTempPath(), "acn-commit-" + Guid.NewGuid().ToString("N") + ".txt");
+            try
+            {
+                File.WriteAllText(file, msg, new UTF8Encoding(false));
+                var a = await Git.Run(_repo, list, "--literal-pathspecs", "add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul");
+                if (a.Code == 0) a = await Git.Run(_repo, list, "--literal-pathspecs", "commit", "-F", file, "--pathspec-from-file=-", "--pathspec-file-nul");
+                if (a.Code != 0) { Info(Loc.T("git.failed", a.Text)); return; }
+                _gitMessage.Text = "";
+                Info(Loc.T("git.done", msg.Split('\n')[0].Trim()), (Loc.T("git.push"), () => { var _ = GitNet("push"); }));
+            }
+            finally { try { File.Delete(file); } catch (IOException) { } }
+            await LoadGit();
+        }
+
+        async Task GitNet(string what)
+        {
+            if (_repo.Length == 0) return;
+            Say(Loc.T("git.working"));
+            var a = what == "pull" ? await Git.Run(_repo, "", "pull", "--ff-only") : _git.Upstream.Length > 0 ? await Git.Run(_repo, "", "push") : await Git.Run(_repo, "", "push", "-u", "origin", "HEAD");
+            _stMsg.Text = "";
+            Info(a.Code == 0 ? Loc.T(what == "pull" ? "git.pulled" : "git.pushed") + (a.Out.Contains("Already up to date") ? " " + Loc.T("git.upToDate") : "") : Loc.T("git.failed", a.Text));
+            if (what == "pull") { CheckDisk(); LoadTree(); }
+            await LoadGit();
+        }
+
+        async void Branches()
+        {
+            if (_repo.Length == 0) return;
+            var a = await Git.Run(_repo, "", "for-each-ref", "--sort=-committerdate", "--format=%(refname:short)", "refs/heads");
+            var l = a.Out.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Take(40).Select(b => (object)Item(b, "", async () => await Switch("switch", b), null, true, b == _git.Branch)).ToList();
+            l.Add(new Separator());
+            l.Add(Item(Loc.T("git.newBranch"), Fa.Plus, async () => { var n = InputWindow.Ask(this, Loc.T("git.newBranch"), ""); if (n != null) await Switch("switch", "-c", n); }));
+            OpenMenu(MenuOf(l), _gitBranch, PlacementMode.Bottom);
+        }
+
+        async Task Switch(params string[] args)
+        {
+            if (args[args.Length - 1].StartsWith("-")) return;
+            var a = await Git.Run(_repo, "", args);
+            if (a.Code != 0) Info(Loc.T("git.failed", a.Text));
+            CheckDisk();
+            LoadTree();
+            await LoadGit();
+        }
+
+        // ------------------------------------------------------------------ versions of this file: saved copies and commits
+
+        UIElement BuildHistory()
+        {
+            _history = new ListBox();
+            _history.PreviewMouseLeftButtonUp += (s, e) => { if (Up<ListBoxItem>(e.OriginalSource as DependencyObject)?.Tag is Action a) a(); };
+            return _history;
+        }
+
+        int _historyRun;
+
+        async void ShowHistory()
+        {
+            if (_history == null || S.SideView != "history" || !S.SidePanel || Cur == null) return;
+            var d = Cur;
+            int run = ++_historyRun;
+            _history.Items.Clear();
+            void head(string key) { var t = Ui.Label(Loc.T(key), "accent", 12); t.FontWeight = FontWeights.SemiBold; t.Margin = new Thickness(4, _history.Items.Count == 0 ? 0 : 10, 0, 2); _history.Items.Add(new ListBoxItem { Content = t, IsHitTestVisible = false, Focusable = false }); }
+            void row(string a, string b, Action go, string? tip = null)
+            {
+                var p = new StackPanel();
+                p.Children.Add(Ui.Label(a));
+                p.Children.Add(Ui.Label(b, "muted", 11.5));
+                _history.Items.Add(new ListBoxItem { Content = p, Tag = go, ToolTip = tip });
+            }
+            if (d.Path.Length == 0) { _history.Items.Add(new ListBoxItem { Content = Ui.Label(Loc.T("hist.unsaved"), "muted"), IsHitTestVisible = false }); return; }
+            var copies = await Task.Run(() => FileHistory.List(d.Path));
+            if (run != _historyRun) return;
+            head("hist.copies");
+            foreach (var v in copies)
+                row(v.Time.ToLocalTime().ToString("g", Loc.Culture), v.Size.ToString("N0", Loc.Culture) + " B", () =>
+                {
+                    try { Compare(new CompareSide(Loc.T("cmp.copy", v.Time.ToLocalTime().ToString("g", Loc.Culture)), TextFile.FromBytes(FileHistory.Read(v)).Text, d.Lang), SideOf(d)); }
+                    catch (Exception ex) when (ex is IOException || ex is InvalidDataException) { Info(ex.Message); }
+                });
+            if (copies.Count == 0) _history.Items.Add(new ListBoxItem { Content = Ui.Label(Loc.T("hist.none"), "muted"), IsHitTestVisible = false });
+            var repo = d.Remote == null ? RepoOf(Path.GetDirectoryName(d.Path)!) : "";
+            if (repo.Length == 0 || Git.Exe.Length == 0) return;
+            var rel = d.Path.Substring(repo.Length).TrimStart('\\').Replace('\\', '/');
+            var a1 = await Git.Run(repo, "", "log", "-n", "200", "--follow", "--name-only", "-z", "--format=" + GitCommit.Format, "--", rel);
+            if (run != _historyRun || a1.Code != 0) return;
+            head("hist.commits");
+            foreach (var c in GitCommit.Parse(a1.Out))
+                row(c.Subject, c.Author + "  ·  " + c.Time.ToLocalTime().ToString("g", Loc.Culture), async () =>
+                {
+                    var x = await Git.Run(repo, "", "show", c.Id + ":" + (c.Path.Length > 0 ? c.Path : rel));
+                    if (x.Code != 0) { Info(x.Text); return; }
+                    Compare(new CompareSide(c.Id.Substring(0, 7) + "  " + c.Subject, TextFile.FromBytes(x.Raw).Text, d.Lang), SideOf(d));
+                }, c.Id.Substring(0, 10) + "\n" + c.Subject);
+        }
+
+        // ------------------------------------------------------------------ comparing
+
+        CompareSide SideOf(Doc d) => new CompareSide(d.Remote != null ? d.Remote.Path : d.Path.Length > 0 ? d.Path : d.Title, TextOf(d), d.Lang, d.ReadOnly ? null : new Action<string>(t =>
+        {
+            if (!_docs.Contains(d)) return;
+            With(d, s => s.ReplaceAllText(t));
+            if (_scratchDoc == d) { d.Version++; d.Dirty = true; }
+            UpdateTab(d);
+            _analyseTimer.Start();
+            _backupTimer.Start();
+        }));
+
+        CompareWindow? _compare;
+
+        void Compare(CompareSide a, CompareSide b)
+        {
+            _compare = new CompareWindow(this, a, b);
+            _compare.Show();
+        }
+
+        IEnumerable<object> CompareItems()
+        {
+            var d = Cur!;
+            foreach (var x in _mru.Where(x => x != d).Take(12)) yield return Item(Loc.T("cmp.with", x.Name), "", () => Compare(SideOf(x), SideOf(d)));
+            if (_docs.Count > 1) yield return new Separator();
+            yield return Item(Loc.T("cmp.file"), Fa.FolderOpen, () =>
+            {
+                var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.T("files.all") + "|*.*" };
+                if (dlg.ShowDialog(this) != true) return;
+                try { Compare(new CompareSide(dlg.FileName, TextFile.Load(dlg.FileName).Text, Languages.Detect(dlg.FileName)), SideOf(d)); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Info(Loc.T("open.failed", dlg.FileName, ex.Message)); }
+            });
+            yield return Item(Loc.T("cmp.disk"), Fa.FloppyDisk, () =>
+            {
+                try { Compare(new CompareSide(Loc.T("cmp.saved", d.Name), TextFile.Load(d.Path, d.Encoding).Text, d.Lang), SideOf(d)); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Info(Loc.T("open.failed", d.Path, ex.Message)); }
+            }, null, d.Path.Length > 0);
+            if (d.Remote != null) yield return Item(Loc.T("cmp.remote"), Fa.Server, () => CompareRemote(d));
+            var repo = d.Path.Length > 0 && d.Remote == null ? RepoOf(Path.GetDirectoryName(d.Path)!) : "";
+            if (repo.Length > 0 && Git.Exe.Length > 0)
+                yield return Item(Loc.T("cmp.head"), Fa.CodeBranch, async () =>
+                {
+                    var a = await Git.Run(repo, "", "show", "HEAD:" + d.Path.Substring(repo.Length).TrimStart('\\').Replace('\\', '/'));
+                    if (a.Code != 0) Info(a.Text); else Compare(new CompareSide(Loc.T("cmp.commit", d.Name), TextFile.FromBytes(a.Raw).Text, d.Lang), SideOf(d));
+                });
+            yield return Item(Loc.T("cmp.history"), Fa.ClockRotateLeft, () => { S.SidePanel = true; S.SideView = "history"; ShowSide(); });
+        }
+    }
+}

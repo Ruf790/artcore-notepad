@@ -21,21 +21,26 @@ namespace ArtCore.Notepad
                 case C.SCN_SAVEPOINTREACHED: d.Dirty = false; UpdateTab(d); break;
                 case C.SCN_SAVEPOINTLEFT: d.Dirty = true; UpdateTab(d); break;
                 case C.SCN_FOCUSIN: _editorFocus = true; if (v != _view) UseView(v); break;
+                case C.SCN_MACRORECORD: OnMacro(ref n); break;
                 case C.SCN_MODIFIED:
                     d.Version++;
+                    if (v == _view) MoveFields((int)(long)n.position, (int)(long)n.length, (n.modificationType & C.SC_MOD_INSERTTEXT) != 0);
                     _backupTimer.Stop(); _backupTimer.Start();
                     _analyseTimer.Stop(); _analyseTimer.Start();
                     if ((long)n.linesAdded != 0) EditorStyle.LineNumberWidth(v.Sci, S);
                     break;
-                case C.SCN_CHARADDED: if (v == _view) OnChar(v.Sci, d, n.ch); break;
+                case C.SCN_CHARADDED: { int ch = n.ch; if (v == _view) Muted(() => OnChar(v.Sci, d, ch)); break; }
                 case C.SCN_UPDATEUI:
                     if (v != _view) break;
                     if ((n.updated & (C.SC_UPDATE_SELECTION | C.SC_UPDATE_CONTENT)) != 0)
                     {
                         Braces(v.Sci);
                         UpdatePosition();
+                        CheckFields();
+                        if (_tip) Signature();
                         _wordTimer.Stop(); _wordTimer.Start();
                     }
+                    if (_md != null && (n.updated & C.SC_UPDATE_V_SCROLL) != 0) SyncPreview();
                     UpdateMap();
                     break;
                 case C.SCN_ZOOM:
@@ -48,8 +53,8 @@ namespace ArtCore.Notepad
                 case C.SCN_MARGINCLICK:
                     if (n.margin == EditorStyle.MarginMarks) ToggleMark(v.Sci.LineOf((int)(long)n.position));
                     break;
-                case C.SCN_DWELLSTART: ProblemTip(v, (int)(long)n.position); break;
-                case C.SCN_DWELLEND: v.Sci.Call(M.CallTipCancel); break;
+                case C.SCN_DWELLSTART: if (!_tip && v.Sci.Int(M.CallTipActive) == 0 && !ProblemTip(v, (int)(long)n.position) && (long)n.position >= 0) NameTip(v, (int)(long)n.position); break;
+                case C.SCN_DWELLEND: if (!_tip) v.Sci.Call(M.CallTipCancel); break;
                 case C.SCN_MODIFYATTEMPTRO: Say(Loc.T("edit.readonly")); break;
             }
         }
@@ -61,6 +66,7 @@ namespace ArtCore.Notepad
         void OnChar(SciWindow s, Doc d, int ch)
         {
             if (s.Int(M.GetSelections) > 1) return;
+            if (ch == '(' || ch == ',') { if (S.AutoBrackets && d.Lang.Lexer.Length > 0) Pair(s, (char)ch); Signature(); return; }
             if (ch == '\n' || ch == '\r' && d.Eol == Eol.Cr)
             {
                 if (S.AutoIndent) NewLine(s, d);
@@ -150,7 +156,8 @@ namespace ArtCore.Notepad
                 int st = s.Int(M.GetStyleIndexAt, Math.Max(0, start - 1));
                 if (d.Lang.Styles.TryGetValue(st, out var tok) && tok == Tok.Comment) return;
             }
-            var words = d.Words.Concat(KeywordsOf(d.Lang)).Where(w => w.Length > pre.Length && w.StartsWith(pre, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.Ordinal).Take(200).ToList();
+            var more = d.Lang.Id == "php" && pre.Length > 2 ? Php.Names.Concat(_index.Names) : Enumerable.Empty<string>();
+            var words = d.Words.Concat(KeywordsOf(d.Lang)).Concat(more).Where(w => w.Length > pre.Length && w.StartsWith(pre, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.Ordinal).Take(200).ToList();
             if (words.Count == 0) { if (s.Int(M.AutoCActive) != 0) s.Call(M.AutoCCancel); return; }
             s.Str(M.AutoCShow, Encoding.UTF8.GetByteCount(pre), string.Join(" ", words));
         }
@@ -179,6 +186,8 @@ namespace ArtCore.Notepad
             }
             ShowOutline();
             UpdateCrumbs();
+            MarkColors(d);
+            UpdatePreview();
             StartCheck();
             if (_findRow.Visibility == Visibility.Visible) MarkAll();
         }
@@ -434,6 +443,9 @@ namespace ArtCore.Notepad
         {
             var d = Cur;
             if (d == null || !_ready) return;
+            // the toolbar has a button that is only for some languages
+            bool see = d.Lang.Id == "markdown" || d.Lang.Id == "html";
+            if (see != _barPreview) { _barPreview = see; BuildBars(); }
             _stLang.Text = d.Lang.Title + (d.ReadOnly ? "  ·  " + Loc.T("tab.readonly") : "") + (d.Huge ? "  ·  " + Loc.T("st.huge") : "");
             _stTab.Text = Loc.T(d.UseTabs ? "st.tabs" : "st.spaces", d.TabSize);
             _stEol.Text = TextFile.EolTitle(d.Eol);
@@ -443,12 +455,14 @@ namespace ArtCore.Notepad
             ShowProblems();
         }
 
+        bool _barPreview;
         string _crumbKey = "";
 
-        void UpdateCrumbs()
+        void UpdateCrumbs(bool again = false)
         {
             var d = Cur;
             if (d == null) return;
+            if (again) _crumbKey = "";
             int line = Sci.CaretLine + 1;
             OutlineItem? fn = null;
             foreach (var o in d.Outline) { if (o.Line > line) break; fn = o; }
@@ -465,7 +479,16 @@ namespace ArtCore.Notepad
                 _crumbs.Children.Add(l);
             }
             _crumbs.Children.Add(Ui.Icon(Fa.Folder, "muted", 12));
-            if (d.Path.Length > 0)
+            if (d.Remote != null)
+            {
+                ((TextBlock)_crumbs.Children[0]).Text = Fa.Server;
+                ((FrameworkElement)_crumbs.Children[0]).Margin = new Thickness(0, 0, 8, 0);
+                part(Sites.FirstOrDefault(x => x.Id == d.Remote.Site)?.Title ?? "?", "muted", () => { S.SidePanel = true; S.SideView = "server"; ShowSide(); });
+                sep();
+                part(RemoteSite.Parent(d.Remote.Path), "muted", null);
+                sep();
+            }
+            else if (d.Path.Length > 0)
             {
                 var dir = System.IO.Path.GetDirectoryName(d.Path) ?? "";
                 var parts = dir.Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
@@ -480,7 +503,7 @@ namespace ArtCore.Notepad
                 sep();
             }
             else ((FrameworkElement)_crumbs.Children[0]).Margin = new Thickness(0, 0, 8, 0);
-            part(d.Name, fn == null ? "text" : "muted", null, d.Path.Length > 0 ? d.Path : null);
+            part(d.Name, fn == null ? "text" : "muted", null, d.Remote?.Path ?? (d.Path.Length > 0 ? d.Path : null));
             if (fn != null) { sep(); var f = fn; part(f.Name, "text", () => Sci.GoToLine(f.Line - 1)); }
         }
     }

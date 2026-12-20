@@ -1,0 +1,2880 @@
+_(string $message): string
+abs(int|float $num): int|float
+acos(float $num): float
+acosh(float $num): float
+addcslashes(string $string, string $characters): string
+addslashes(string $string): string
+array_change_key_case(array $array, int $case = CASE_LOWER): array
+array_chunk(array $array, int $length, bool $preserve_keys = false): array
+array_column(array $array, string|int|null $column_key, string|int|null $index_key = null): array
+array_combine(array $keys, array $values): array
+array_count_values(array $array): array
+array_diff(array $array, array ...$arrays): array
+array_diff_assoc(array $array, array ...$arrays): array
+array_diff_key(array $array, array ...$arrays): array
+array_diff_uassoc(array $array, ...$rest): array
+array_diff_ukey(array $array, ...$rest): array
+array_fill(int $start_index, int $count, mixed $value): array
+array_fill_keys(array $keys, mixed $value): array
+array_filter(array $array, ?callable $callback = null, int $mode = 0): array
+array_flip(array $array): array
+array_intersect(array $array, array ...$arrays): array
+array_intersect_assoc(array $array, array ...$arrays): array
+array_intersect_key(array $array, array ...$arrays): array
+array_intersect_uassoc(array $array, ...$rest): array
+array_intersect_ukey(array $array, ...$rest): array
+array_is_list(array $array): bool
+array_key_exists($key, array $array): bool
+array_key_first(array $array): string|int|null
+array_key_last(array $array): string|int|null
+array_keys(array $array, mixed $filter_value = ?, bool $strict = false): array
+array_map(?callable $callback, array $array, array ...$arrays): array
+array_merge(array ...$arrays): array
+array_merge_recursive(array ...$arrays): array
+array_multisort(&$array, &...$rest): bool
+array_pad(array $array, int $length, mixed $value): array
+array_pop(array &$array): mixed
+array_product(array $array): int|float
+array_push(array &$array, mixed ...$values): int
+array_rand(array $array, int $num = 1): array|string|int
+array_reduce(array $array, callable $callback, mixed $initial = null): mixed
+array_replace(array $array, array ...$replacements): array
+array_replace_recursive(array $array, array ...$replacements): array
+array_reverse(array $array, bool $preserve_keys = false): array
+array_search(mixed $needle, array $haystack, bool $strict = false): string|int|false
+array_shift(array &$array): mixed
+array_slice(array $array, int $offset, ?int $length = null, bool $preserve_keys = false): array
+array_splice(array &$array, int $offset, ?int $length = null, mixed $replacement = []): array
+array_sum(array $array): int|float
+array_udiff(array $array, ...$rest): array
+array_udiff_assoc(array $array, ...$rest): array
+array_udiff_uassoc(array $array, ...$rest): array
+array_uintersect(array $array, ...$rest): array
+array_uintersect_assoc(array $array, ...$rest): array
+array_uintersect_uassoc(array $array, ...$rest): array
+array_unique(array $array, int $flags = SORT_STRING): array
+array_unshift(array &$array, mixed ...$values): int
+array_values(array $array): array
+array_walk(object|array &$array, callable $callback, mixed $arg = ?): true
+array_walk_recursive(object|array &$array, callable $callback, mixed $arg = ?): true
+arsort(array &$array, int $flags = SORT_REGULAR): true
+asin(float $num): float
+asinh(float $num): float
+asort(array &$array, int $flags = SORT_REGULAR): true
+assert(mixed $assertion, Throwable|string|null $description = null): bool
+assert_options(int $option, mixed $value = ?): mixed
+atan(float $num): float
+atan2(float $y, float $x): float
+atanh(float $num): float
+base64_decode(string $string, bool $strict = false): string|false
+base64_encode(string $string): string
+base_convert(string $num, int $from_base, int $to_base): string
+basename(string $path, string $suffix = ""): string
+bcadd(string $num1, string $num2, ?int $scale = null): string
+bccomp(string $num1, string $num2, ?int $scale = null): int
+bcdiv(string $num1, string $num2, ?int $scale = null): string
+bcmod(string $num1, string $num2, ?int $scale = null): string
+bcmul(string $num1, string $num2, ?int $scale = null): string
+bcpow(string $num, string $exponent, ?int $scale = null): string
+bcpowmod(string $num, string $exponent, string $modulus, ?int $scale = null): string
+bcscale(?int $scale = null): int
+bcsqrt(string $num, ?int $scale = null): string
+bcsub(string $num1, string $num2, ?int $scale = null): string
+bin2hex(string $string): string
+bind_textdomain_codeset(string $domain, ?string $codeset): string|false
+bindec(string $binary_string): int|float
+bindtextdomain(string $domain, ?string $directory): string|false
+boolval(mixed $value): bool
+cal_days_in_month(int $calendar, int $month, int $year): int
+cal_from_jd(int $julian_day, int $calendar): array
+cal_info(int $calendar = -1): array
+cal_to_jd(int $calendar, int $month, int $day, int $year): int
+call_user_func(callable $callback, mixed ...$args): mixed
+call_user_func_array(callable $callback, array $args): mixed
+ceil(int|float $num): float
+chdir(string $directory): bool
+checkdate(int $month, int $day, int $year): bool
+checkdnsrr(string $hostname, string $type = "MX"): bool
+chgrp(string $filename, string|int $group): bool
+chmod(string $filename, int $permissions): bool
+chop(string $string, string $characters = " \n\r\t\u000b\u0000"): string
+chown(string $filename, string|int $user): bool
+chr(int $codepoint): string
+chroot(string $directory): bool
+chunk_split(string $string, int $length = 76, string $separator = "\r\n"): string
+class_alias(string $class, string $alias, bool $autoload = true): bool
+class_exists(string $class, bool $autoload = true): bool
+class_implements($object_or_class, bool $autoload = true): array|false
+class_parents($object_or_class, bool $autoload = true): array|false
+class_uses($object_or_class, bool $autoload = true): array|false
+clearstatcache(bool $clear_realpath_cache = false, string $filename = ""): void
+closedir($dir_handle = null): void
+closelog(): true
+collator_asort(Collator $object, array &$array, int $flags = Collator::SORT_REGULAR): bool
+collator_compare(Collator $object, string $string1, string $string2): int|false
+collator_create(string $locale): ?Collator
+collator_get_attribute(Collator $object, int $attribute): int|false
+collator_get_error_code(Collator $object): int|false
+collator_get_error_message(Collator $object): string|false
+collator_get_locale(Collator $object, int $type): string|false
+collator_get_sort_key(Collator $object, string $string): string|false
+collator_get_strength(Collator $object): int
+collator_set_attribute(Collator $object, int $attribute, int $value): bool
+collator_set_strength(Collator $object, int $strength): bool
+collator_sort(Collator $object, array &$array, int $flags = Collator::SORT_REGULAR): bool
+collator_sort_with_sort_keys(Collator $object, array &$array): bool
+compact($var_name, ...$var_names): array
+connection_aborted(): int
+connection_status(): int
+constant(string $name): mixed
+convert_uudecode(string $string): string|false
+convert_uuencode(string $string): string
+copy(string $from, string $to, $context = null): bool
+cos(float $num): float
+cosh(float $num): float
+count(Countable|array $value, int $mode = COUNT_NORMAL): int
+count_chars(string $string, int $mode = 0): array|string
+crc32(string $string): int
+crypt(string $string, string $salt): string
+ctype_alnum(mixed $text): bool
+ctype_alpha(mixed $text): bool
+ctype_cntrl(mixed $text): bool
+ctype_digit(mixed $text): bool
+ctype_graph(mixed $text): bool
+ctype_lower(mixed $text): bool
+ctype_print(mixed $text): bool
+ctype_punct(mixed $text): bool
+ctype_space(mixed $text): bool
+ctype_upper(mixed $text): bool
+ctype_xdigit(mixed $text): bool
+curl_close(CurlHandle $handle): void
+curl_copy_handle(CurlHandle $handle): CurlHandle|false
+curl_errno(CurlHandle $handle): int
+curl_error(CurlHandle $handle): string
+curl_escape(CurlHandle $handle, string $string): string|false
+curl_exec(CurlHandle $handle): string|bool
+curl_file_create(string $filename, ?string $mime_type = null, ?string $posted_filename = null): CURLFile
+curl_getinfo(CurlHandle $handle, ?int $option = null): mixed
+curl_init(?string $url = null): CurlHandle|false
+curl_multi_add_handle(CurlMultiHandle $multi_handle, CurlHandle $handle): int
+curl_multi_close(CurlMultiHandle $multi_handle): void
+curl_multi_errno(CurlMultiHandle $multi_handle): int
+curl_multi_exec(CurlMultiHandle $multi_handle, &$still_running): int
+curl_multi_getcontent(CurlHandle $handle): ?string
+curl_multi_info_read(CurlMultiHandle $multi_handle, &$queued_messages = null): array|false
+curl_multi_init(): CurlMultiHandle
+curl_multi_remove_handle(CurlMultiHandle $multi_handle, CurlHandle $handle): int
+curl_multi_select(CurlMultiHandle $multi_handle, float $timeout = 1): int
+curl_multi_setopt(CurlMultiHandle $multi_handle, int $option, mixed $value): bool
+curl_multi_strerror(int $error_code): ?string
+curl_pause(CurlHandle $handle, int $flags): int
+curl_reset(CurlHandle $handle): void
+curl_setopt(CurlHandle $handle, int $option, mixed $value): bool
+curl_setopt_array(CurlHandle $handle, array $options): bool
+curl_share_close(CurlShareHandle $share_handle): void
+curl_share_errno(CurlShareHandle $share_handle): int
+curl_share_init(): CurlShareHandle
+curl_share_setopt(CurlShareHandle $share_handle, int $option, mixed $value): bool
+curl_share_strerror(int $error_code): ?string
+curl_strerror(int $error_code): ?string
+curl_unescape(CurlHandle $handle, string $string): string|false
+curl_upkeep(CurlHandle $handle): bool
+curl_version(): array|false
+current(object|array $array): mixed
+date(string $format, ?int $timestamp = null): string
+date_add(DateTime $object, DateInterval $interval): DateTime
+date_create(string $datetime = "now", ?DateTimeZone $timezone = null): DateTime|false
+date_create_from_format(string $format, string $datetime, ?DateTimeZone $timezone = null): DateTime|false
+date_create_immutable(string $datetime = "now", ?DateTimeZone $timezone = null): DateTimeImmutable|false
+date_create_immutable_from_format(string $format, string $datetime, ?DateTimeZone $timezone = null): DateTimeImmutable|false
+date_date_set(DateTime $object, int $year, int $month, int $day): DateTime
+date_default_timezone_get(): string
+date_default_timezone_set(string $timezoneId): bool
+date_diff(DateTimeInterface $baseObject, DateTimeInterface $targetObject, bool $absolute = false): DateInterval
+date_format(DateTimeInterface $object, string $format): string
+date_get_last_errors(): array|false
+date_interval_create_from_date_string(string $datetime): DateInterval|false
+date_interval_format(DateInterval $object, string $format): string
+date_isodate_set(DateTime $object, int $year, int $week, int $dayOfWeek = 1): DateTime
+date_modify(DateTime $object, string $modifier): DateTime|false
+date_offset_get(DateTimeInterface $object): int
+date_parse(string $datetime): array
+date_parse_from_format(string $format, string $datetime): array
+date_sub(DateTime $object, DateInterval $interval): DateTime
+date_sun_info(int $timestamp, float $latitude, float $longitude): array
+date_sunrise(int $timestamp, int $returnFormat = SUNFUNCS_RET_STRING, ?float $latitude = null, ?float $longitude = null, ?float $zenith = null, ?float $utcOffset = null): string|int|float|false
+date_sunset(int $timestamp, int $returnFormat = SUNFUNCS_RET_STRING, ?float $latitude = null, ?float $longitude = null, ?float $zenith = null, ?float $utcOffset = null): string|int|float|false
+date_time_set(DateTime $object, int $hour, int $minute, int $second = 0, int $microsecond = 0): DateTime
+date_timestamp_get(DateTimeInterface $object): int
+date_timestamp_set(DateTime $object, int $timestamp): DateTime
+date_timezone_get(DateTimeInterface $object): DateTimeZone|false
+date_timezone_set(DateTime $object, DateTimeZone $timezone): DateTime
+datefmt_create(?string $locale, int $dateType = IntlDateFormatter::FULL, int $timeType = IntlDateFormatter::FULL, $timezone = null, IntlCalendar|int|null $calendar = null, ?string $pattern = null): ?IntlDateFormatter
+datefmt_format(IntlDateFormatter $formatter, $datetime): string|false
+datefmt_format_object($datetime, $format = null, ?string $locale = null): string|false
+datefmt_get_calendar(IntlDateFormatter $formatter): int|false
+datefmt_get_calendar_object(IntlDateFormatter $formatter): IntlCalendar|false|null
+datefmt_get_datetype(IntlDateFormatter $formatter): int|false
+datefmt_get_error_code(IntlDateFormatter $formatter): int
+datefmt_get_error_message(IntlDateFormatter $formatter): string
+datefmt_get_locale(IntlDateFormatter $formatter, int $type = ULOC_ACTUAL_LOCALE): string|false
+datefmt_get_pattern(IntlDateFormatter $formatter): string|false
+datefmt_get_timetype(IntlDateFormatter $formatter): int|false
+datefmt_get_timezone(IntlDateFormatter $formatter): IntlTimeZone|false
+datefmt_get_timezone_id(IntlDateFormatter $formatter): string|false
+datefmt_is_lenient(IntlDateFormatter $formatter): bool
+datefmt_localtime(IntlDateFormatter $formatter, string $string, &$offset = null): array|false
+datefmt_parse(IntlDateFormatter $formatter, string $string, &$offset = null): int|float|false
+datefmt_set_calendar(IntlDateFormatter $formatter, IntlCalendar|int|null $calendar): bool
+datefmt_set_lenient(IntlDateFormatter $formatter, bool $lenient): void
+datefmt_set_pattern(IntlDateFormatter $formatter, string $pattern): bool
+datefmt_set_timezone(IntlDateFormatter $formatter, $timezone): bool
+dcgettext(string $domain, string $message, int $category): string
+dcngettext(string $domain, string $singular, string $plural, int $count, int $category): string
+debug_backtrace(int $options = DEBUG_BACKTRACE_PROVIDE_OBJECT, int $limit = 0): array
+debug_print_backtrace(int $options = 0, int $limit = 0): void
+debug_zval_dump(mixed $value, mixed ...$values): void
+decbin(int $num): string
+dechex(int $num): string
+decoct(int $num): string
+define(string $constant_name, mixed $value, bool $case_insensitive = false): bool
+defined(string $constant_name): bool
+deflate_add(DeflateContext $context, string $data, int $flush_mode = ZLIB_SYNC_FLUSH): string|false
+deflate_init(int $encoding, array $options = []): DeflateContext|false
+deg2rad(float $num): float
+dgettext(string $domain, string $message): string
+dir(string $directory, $context = null): Directory|false
+dirname(string $path, int $levels = 1): string
+disk_free_space(string $directory): float|false
+disk_total_space(string $directory): float|false
+diskfreespace(string $directory): float|false
+dngettext(string $domain, string $singular, string $plural, int $count): string
+dns_check_record(string $hostname, string $type = "MX"): bool
+dns_get_mx(string $hostname, &$hosts, &$weights = null): bool
+dns_get_record(string $hostname, int $type = DNS_ANY, &$authoritative_name_servers = null, &$additional_records = null, bool $raw = false): array|false
+dom_import_simplexml(object $node): DOMElement
+doubleval(mixed $value): float
+easter_date(?int $year = null, int $mode = CAL_EASTER_DEFAULT): int
+easter_days(?int $year = null, int $mode = CAL_EASTER_DEFAULT): int
+end(object|array &$array): mixed
+enum_exists(string $enum, bool $autoload = true): bool
+error_clear_last(): void
+error_get_last(): ?array
+error_log(string $message, int $message_type = 0, ?string $destination = null, ?string $additional_headers = null): bool
+error_reporting(?int $error_level = null): int
+escapeshellarg(string $arg): string
+escapeshellcmd(string $command): string
+exec(string $command, &$output = null, &$result_code = null): string|false
+exif_imagetype(string $filename): int|false
+exif_read_data($file, ?string $required_sections = null, bool $as_arrays = false, bool $read_thumbnail = false): array|false
+exif_tagname(int $index): string|false
+exif_thumbnail($file, &$width = null, &$height = null, &$image_type = null): string|false
+exp(float $num): float
+explode(string $separator, string $string, int $limit = PHP_INT_MAX): array
+expm1(float $num): float
+extension_loaded(string $extension): bool
+extract(array &$array, int $flags = EXTR_OVERWRITE, string $prefix = ""): int
+fclose($stream): bool
+fdatasync($stream): bool
+fdiv(float $num1, float $num2): float
+feof($stream): bool
+fflush($stream): bool
+fgetc($stream): string|false
+fgetcsv($stream, ?int $length = null, string $separator = ",", string $enclosure = "\"", string $escape = "\\"): array|false
+fgets($stream, ?int $length = null): string|false
+file(string $filename, int $flags = 0, $context = null): array|false
+file_exists(string $filename): bool
+file_get_contents(string $filename, bool $use_include_path = false, $context = null, int $offset = 0, ?int $length = null): string|false
+file_put_contents(string $filename, mixed $data, int $flags = 0, $context = null): int|false
+fileatime(string $filename): int|false
+filectime(string $filename): int|false
+filegroup(string $filename): int|false
+fileinode(string $filename): int|false
+filemtime(string $filename): int|false
+fileowner(string $filename): int|false
+fileperms(string $filename): int|false
+filesize(string $filename): int|false
+filetype(string $filename): string|false
+filter_has_var(int $input_type, string $var_name): bool
+filter_id(string $name): int|false
+filter_input(int $type, string $var_name, int $filter = FILTER_DEFAULT, array|int $options = 0): mixed
+filter_input_array(int $type, array|int $options = FILTER_DEFAULT, bool $add_empty = true): array|false|null
+filter_list(): array
+filter_var(mixed $value, int $filter = FILTER_DEFAULT, array|int $options = 0): mixed
+filter_var_array(array $array, array|int $options = FILTER_DEFAULT, bool $add_empty = true): array|false|null
+finfo_buffer(finfo $finfo, string $string, int $flags = FILEINFO_NONE, $context = null): string|false
+finfo_close(finfo $finfo): bool
+finfo_file(finfo $finfo, string $filename, int $flags = FILEINFO_NONE, $context = null): string|false
+finfo_open(int $flags = FILEINFO_NONE, ?string $magic_database = null): finfo|false
+finfo_set_flags(finfo $finfo, int $flags): bool
+floatval(mixed $value): float
+flock($stream, int $operation, &$would_block = null): bool
+floor(int|float $num): float
+flush(): void
+fmod(float $num1, float $num2): float
+fnmatch(string $pattern, string $filename, int $flags = 0): bool
+fopen(string $filename, string $mode, bool $use_include_path = false, $context = null)
+forward_static_call(callable $callback, mixed ...$args): mixed
+forward_static_call_array(callable $callback, array $args): mixed
+fpassthru($stream): int
+fprintf($stream, string $format, mixed ...$values): int
+fputcsv($stream, array $fields, string $separator = ",", string $enclosure = "\"", string $escape = "\\", string $eol = "\n"): int|false
+fputs($stream, string $data, ?int $length = null): int|false
+fread($stream, int $length): string|false
+frenchtojd(int $month, int $day, int $year): int
+fscanf($stream, string $format, mixed &...$vars): array|int|false|null
+fseek($stream, int $offset, int $whence = SEEK_SET): int
+fsockopen(string $hostname, int $port = -1, &$error_code = null, &$error_message = null, ?float $timeout = null)
+fstat($stream): array|false
+fsync($stream): bool
+ftell($stream): int|false
+ftok(string $filename, string $project_id): int
+ftp_alloc(FTP\Connection $ftp, int $size, &$response = null): bool
+ftp_append(FTP\Connection $ftp, string $remote_filename, string $local_filename, int $mode = FTP_BINARY): bool
+ftp_cdup(FTP\Connection $ftp): bool
+ftp_chdir(FTP\Connection $ftp, string $directory): bool
+ftp_chmod(FTP\Connection $ftp, int $permissions, string $filename): int|false
+ftp_close(FTP\Connection $ftp): bool
+ftp_connect(string $hostname, int $port = 21, int $timeout = 90): FTP\Connection|false
+ftp_delete(FTP\Connection $ftp, string $filename): bool
+ftp_exec(FTP\Connection $ftp, string $command): bool
+ftp_fget(FTP\Connection $ftp, $stream, string $remote_filename, int $mode = FTP_BINARY, int $offset = 0): bool
+ftp_fput(FTP\Connection $ftp, string $remote_filename, $stream, int $mode = FTP_BINARY, int $offset = 0): bool
+ftp_get(FTP\Connection $ftp, string $local_filename, string $remote_filename, int $mode = FTP_BINARY, int $offset = 0): bool
+ftp_get_option(FTP\Connection $ftp, int $option): int|bool
+ftp_login(FTP\Connection $ftp, string $username, string $password): bool
+ftp_mdtm(FTP\Connection $ftp, string $filename): int
+ftp_mkdir(FTP\Connection $ftp, string $directory): string|false
+ftp_mlsd(FTP\Connection $ftp, string $directory): array|false
+ftp_nb_continue(FTP\Connection $ftp): int
+ftp_nb_fget(FTP\Connection $ftp, $stream, string $remote_filename, int $mode = FTP_BINARY, int $offset = 0): int
+ftp_nb_fput(FTP\Connection $ftp, string $remote_filename, $stream, int $mode = FTP_BINARY, int $offset = 0): int
+ftp_nb_get(FTP\Connection $ftp, string $local_filename, string $remote_filename, int $mode = FTP_BINARY, int $offset = 0): int|false
+ftp_nb_put(FTP\Connection $ftp, string $remote_filename, string $local_filename, int $mode = FTP_BINARY, int $offset = 0): int|false
+ftp_nlist(FTP\Connection $ftp, string $directory): array|false
+ftp_pasv(FTP\Connection $ftp, bool $enable): bool
+ftp_put(FTP\Connection $ftp, string $remote_filename, string $local_filename, int $mode = FTP_BINARY, int $offset = 0): bool
+ftp_pwd(FTP\Connection $ftp): string|false
+ftp_quit(FTP\Connection $ftp): bool
+ftp_raw(FTP\Connection $ftp, string $command): ?array
+ftp_rawlist(FTP\Connection $ftp, string $directory, bool $recursive = false): array|false
+ftp_rename(FTP\Connection $ftp, string $from, string $to): bool
+ftp_rmdir(FTP\Connection $ftp, string $directory): bool
+ftp_set_option(FTP\Connection $ftp, int $option, $value): bool
+ftp_site(FTP\Connection $ftp, string $command): bool
+ftp_size(FTP\Connection $ftp, string $filename): int
+ftp_ssl_connect(string $hostname, int $port = 21, int $timeout = 90): FTP\Connection|false
+ftp_systype(FTP\Connection $ftp): string|false
+ftruncate($stream, int $size): bool
+func_get_arg(int $position): mixed
+func_get_args(): array
+func_num_args(): int
+function_exists(string $function): bool
+fwrite($stream, string $data, ?int $length = null): int|false
+gc_collect_cycles(): int
+gc_disable(): void
+gc_enable(): void
+gc_enabled(): bool
+gc_mem_caches(): int
+gc_status(): array
+gd_info(): array
+get_browser(?string $user_agent = null, bool $return_array = false): object|array|false
+get_called_class(): string
+get_cfg_var(string $option): array|string|false
+get_class(object $object = ?): string
+get_class_methods(object|string $object_or_class): array
+get_class_vars(string $class): array
+get_current_user(): string
+get_debug_type(mixed $value): string
+get_declared_classes(): array
+get_declared_interfaces(): array
+get_declared_traits(): array
+get_defined_constants(bool $categorize = false): array
+get_defined_functions(bool $exclude_disabled = true): array
+get_defined_vars(): array
+get_extension_funcs(string $extension): array|false
+get_headers(string $url, bool $associative = false, $context = null): array|false
+get_html_translation_table(int $table = HTML_SPECIALCHARS, int $flags = 11, string $encoding = "UTF-8"): array
+get_include_path(): string|false
+get_included_files(): array
+get_loaded_extensions(bool $zend_extensions = false): array
+get_mangled_object_vars(object $object): array
+get_meta_tags(string $filename, bool $use_include_path = false): array|false
+get_object_vars(object $object): array
+get_parent_class(object|string $object_or_class = ?): string|false
+get_required_files(): array
+get_resource_id($resource): int
+get_resource_type($resource): string
+get_resources(?string $type = null): array
+getcwd(): string|false
+getdate(?int $timestamp = null): array
+getenv(?string $name = null, bool $local_only = false): array|string|false
+gethostbyaddr(string $ip): string|false
+gethostbyname(string $hostname): string
+gethostbynamel(string $hostname): array|false
+gethostname(): string|false
+getimagesize(string $filename, &$image_info = null): array|false
+getimagesizefromstring(string $string, &$image_info = null): array|false
+getlastmod(): int|false
+getmxrr(string $hostname, &$hosts, &$weights = null): bool
+getmygid(): int|false
+getmyinode(): int|false
+getmypid(): int|false
+getmyuid(): int|false
+getopt(string $short_options, array $long_options = [], &$rest_index = null): array|false
+getprotobyname(string $protocol): int|false
+getprotobynumber(int $protocol): string|false
+getrandmax(): int
+getrusage(int $mode = 0): array|false
+getservbyname(string $service, string $protocol): int|false
+getservbyport(int $port, string $protocol): string|false
+gettext(string $message): string
+gettimeofday(bool $as_float = false): array|float
+gettype(mixed $value): string
+glob(string $pattern, int $flags = 0): array|false
+gmdate(string $format, ?int $timestamp = null): string
+gmmktime(int $hour, ?int $minute = null, ?int $second = null, ?int $month = null, ?int $day = null, ?int $year = null): int|false
+gmp_abs(GMP|string|int $num): GMP
+gmp_add(GMP|string|int $num1, GMP|string|int $num2): GMP
+gmp_and(GMP|string|int $num1, GMP|string|int $num2): GMP
+gmp_binomial(GMP|string|int $n, int $k): GMP
+gmp_clrbit(GMP $num, int $index): void
+gmp_cmp(GMP|string|int $num1, GMP|string|int $num2): int
+gmp_com(GMP|string|int $num): GMP
+gmp_div(GMP|string|int $num1, GMP|string|int $num2, int $rounding_mode = GMP_ROUND_ZERO): GMP
+gmp_div_q(GMP|string|int $num1, GMP|string|int $num2, int $rounding_mode = GMP_ROUND_ZERO): GMP
+gmp_div_qr(GMP|string|int $num1, GMP|string|int $num2, int $rounding_mode = GMP_ROUND_ZERO): array
+gmp_div_r(GMP|string|int $num1, GMP|string|int $num2, int $rounding_mode = GMP_ROUND_ZERO): GMP
+gmp_divexact(GMP|string|int $num1, GMP|string|int $num2): GMP
+gmp_export(GMP|string|int $num, int $word_size = 1, int $flags = 17): string
+gmp_fact(GMP|string|int $num): GMP
+gmp_gcd(GMP|string|int $num1, GMP|string|int $num2): GMP
+gmp_gcdext(GMP|string|int $num1, GMP|string|int $num2): array
+gmp_hamdist(GMP|string|int $num1, GMP|string|int $num2): int
+gmp_import(string $data, int $word_size = 1, int $flags = 17): GMP
+gmp_init(string|int $num, int $base = 0): GMP
+gmp_intval(GMP|string|int $num): int
+gmp_invert(GMP|string|int $num1, GMP|string|int $num2): GMP|false
+gmp_jacobi(GMP|string|int $num1, GMP|string|int $num2): int
+gmp_kronecker(GMP|string|int $num1, GMP|string|int $num2): int
+gmp_lcm(GMP|string|int $num1, GMP|string|int $num2): GMP
+gmp_legendre(GMP|string|int $num1, GMP|string|int $num2): int
+gmp_mod(GMP|string|int $num1, GMP|string|int $num2): GMP
+gmp_mul(GMP|string|int $num1, GMP|string|int $num2): GMP
+gmp_neg(GMP|string|int $num): GMP
+gmp_nextprime(GMP|string|int $num): GMP
+gmp_or(GMP|string|int $num1, GMP|string|int $num2): GMP
+gmp_perfect_power(GMP|string|int $num): bool
+gmp_perfect_square(GMP|string|int $num): bool
+gmp_popcount(GMP|string|int $num): int
+gmp_pow(GMP|string|int $num, int $exponent): GMP
+gmp_powm(GMP|string|int $num, GMP|string|int $exponent, GMP|string|int $modulus): GMP
+gmp_prob_prime(GMP|string|int $num, int $repetitions = 10): int
+gmp_random_bits(int $bits): GMP
+gmp_random_range(GMP|string|int $min, GMP|string|int $max): GMP
+gmp_random_seed(GMP|string|int $seed): void
+gmp_root(GMP|string|int $num, int $nth): GMP
+gmp_rootrem(GMP|string|int $num, int $nth): array
+gmp_scan0(GMP|string|int $num1, int $start): int
+gmp_scan1(GMP|string|int $num1, int $start): int
+gmp_setbit(GMP $num, int $index, bool $value = true): void
+gmp_sign(GMP|string|int $num): int
+gmp_sqrt(GMP|string|int $num): GMP
+gmp_sqrtrem(GMP|string|int $num): array
+gmp_strval(GMP|string|int $num, int $base = 10): string
+gmp_sub(GMP|string|int $num1, GMP|string|int $num2): GMP
+gmp_testbit(GMP|string|int $num, int $index): bool
+gmp_xor(GMP|string|int $num1, GMP|string|int $num2): GMP
+gmstrftime(string $format, ?int $timestamp = null): string|false
+grapheme_extract(string $haystack, int $size, int $type = GRAPHEME_EXTR_COUNT, int $offset = 0, &$next = null): string|false
+grapheme_stripos(string $haystack, string $needle, int $offset = 0): int|false
+grapheme_stristr(string $haystack, string $needle, bool $beforeNeedle = false): string|false
+grapheme_strlen(string $string): int|false|null
+grapheme_strpos(string $haystack, string $needle, int $offset = 0): int|false
+grapheme_strripos(string $haystack, string $needle, int $offset = 0): int|false
+grapheme_strrpos(string $haystack, string $needle, int $offset = 0): int|false
+grapheme_strstr(string $haystack, string $needle, bool $beforeNeedle = false): string|false
+grapheme_substr(string $string, int $offset, ?int $length = null): string|false
+gregoriantojd(int $month, int $day, int $year): int
+gzclose($stream): bool
+gzcompress(string $data, int $level = -1, int $encoding = ZLIB_ENCODING_DEFLATE): string|false
+gzdecode(string $data, int $max_length = 0): string|false
+gzdeflate(string $data, int $level = -1, int $encoding = ZLIB_ENCODING_RAW): string|false
+gzencode(string $data, int $level = -1, int $encoding = ZLIB_ENCODING_GZIP): string|false
+gzeof($stream): bool
+gzfile(string $filename, int $use_include_path = 0): array|false
+gzgetc($stream): string|false
+gzgets($stream, ?int $length = null): string|false
+gzinflate(string $data, int $max_length = 0): string|false
+gzopen(string $filename, string $mode, int $use_include_path = 0)
+gzpassthru($stream): int
+gzputs($stream, string $data, ?int $length = null): int|false
+gzread($stream, int $length): string|false
+gzrewind($stream): bool
+gzseek($stream, int $offset, int $whence = SEEK_SET): int
+gztell($stream): int|false
+gzuncompress(string $data, int $max_length = 0): string|false
+gzwrite($stream, string $data, ?int $length = null): int|false
+hash(string $algo, string $data, bool $binary = false, array $options = []): string
+hash_algos(): array
+hash_copy(HashContext $context): HashContext
+hash_equals(string $known_string, string $user_string): bool
+hash_file(string $algo, string $filename, bool $binary = false, array $options = []): string|false
+hash_final(HashContext $context, bool $binary = false): string
+hash_hkdf(string $algo, string $key, int $length = 0, string $info = "", string $salt = ""): string
+hash_hmac(string $algo, string $data, string $key, bool $binary = false): string
+hash_hmac_algos(): array
+hash_hmac_file(string $algo, string $filename, string $key, bool $binary = false): string|false
+hash_init(string $algo, int $flags = 0, string $key = "", array $options = []): HashContext
+hash_pbkdf2(string $algo, string $password, string $salt, int $iterations, int $length = 0, bool $binary = false, array $options = []): string
+hash_update(HashContext $context, string $data): bool
+hash_update_file(HashContext $context, string $filename, $stream_context = null): bool
+hash_update_stream(HashContext $context, $stream, int $length = -1): int
+header(string $header, bool $replace = true, int $response_code = 0): void
+header_register_callback(callable $callback): bool
+header_remove(?string $name = null): void
+headers_list(): array
+headers_sent(&$filename = null, &$line = null): bool
+hebrev(string $string, int $max_chars_per_line = 0): string
+hex2bin(string $string): string|false
+hexdec(string $hex_string): int|float
+highlight_file(string $filename, bool $return = false): string|bool
+highlight_string(string $string, bool $return = false): string|bool
+hrtime(bool $as_number = false): array|int|float|false
+html_entity_decode(string $string, int $flags = 11, ?string $encoding = null): string
+htmlentities(string $string, int $flags = 11, ?string $encoding = null, bool $double_encode = true): string
+htmlspecialchars(string $string, int $flags = 11, ?string $encoding = null, bool $double_encode = true): string
+htmlspecialchars_decode(string $string, int $flags = 11): string
+http_build_query(object|array $data, string $numeric_prefix = "", ?string $arg_separator = null, int $encoding_type = PHP_QUERY_RFC1738): string
+http_response_code(int $response_code = 0): int|bool
+hypot(float $x, float $y): float
+iconv(string $from_encoding, string $to_encoding, string $string): string|false
+iconv_get_encoding(string $type = "all"): array|string|false
+iconv_mime_decode(string $string, int $mode = 0, ?string $encoding = null): string|false
+iconv_mime_decode_headers(string $headers, int $mode = 0, ?string $encoding = null): array|false
+iconv_mime_encode(string $field_name, string $field_value, array $options = []): string|false
+iconv_set_encoding(string $type, string $encoding): bool
+iconv_strlen(string $string, ?string $encoding = null): int|false
+iconv_strpos(string $haystack, string $needle, int $offset = 0, ?string $encoding = null): int|false
+iconv_strrpos(string $haystack, string $needle, ?string $encoding = null): int|false
+iconv_substr(string $string, int $offset, ?int $length = null, ?string $encoding = null): string|false
+idate(string $format, ?int $timestamp = null): int|false
+idn_to_ascii(string $domain, int $flags = IDNA_DEFAULT, int $variant = INTL_IDNA_VARIANT_UTS46, &$idna_info = null): string|false
+idn_to_utf8(string $domain, int $flags = IDNA_DEFAULT, int $variant = INTL_IDNA_VARIANT_UTS46, &$idna_info = null): string|false
+igbinary_serialize($value)
+igbinary_unserialize($str)
+ignore_user_abort(?bool $enable = null): int
+image_type_to_extension(int $image_type, bool $include_dot = true): string|false
+image_type_to_mime_type(int $image_type): string
+imageaffine(GdImage $image, array $affine, ?array $clip = null): GdImage|false
+imageaffinematrixconcat(array $matrix1, array $matrix2): array|false
+imageaffinematrixget(int $type, $options): array|false
+imagealphablending(GdImage $image, bool $enable): bool
+imageantialias(GdImage $image, bool $enable): bool
+imagearc(GdImage $image, int $center_x, int $center_y, int $width, int $height, int $start_angle, int $end_angle, int $color): bool
+imagebmp(GdImage $image, $file = null, bool $compressed = true): bool
+imagechar(GdImage $image, GdFont|int $font, int $x, int $y, string $char, int $color): bool
+imagecharup(GdImage $image, GdFont|int $font, int $x, int $y, string $char, int $color): bool
+imagecolorallocate(GdImage $image, int $red, int $green, int $blue): int|false
+imagecolorallocatealpha(GdImage $image, int $red, int $green, int $blue, int $alpha): int|false
+imagecolorat(GdImage $image, int $x, int $y): int|false
+imagecolorclosest(GdImage $image, int $red, int $green, int $blue): int
+imagecolorclosestalpha(GdImage $image, int $red, int $green, int $blue, int $alpha): int
+imagecolorclosesthwb(GdImage $image, int $red, int $green, int $blue): int
+imagecolordeallocate(GdImage $image, int $color): bool
+imagecolorexact(GdImage $image, int $red, int $green, int $blue): int
+imagecolorexactalpha(GdImage $image, int $red, int $green, int $blue, int $alpha): int
+imagecolormatch(GdImage $image1, GdImage $image2): bool
+imagecolorresolve(GdImage $image, int $red, int $green, int $blue): int
+imagecolorresolvealpha(GdImage $image, int $red, int $green, int $blue, int $alpha): int
+imagecolorset(GdImage $image, int $color, int $red, int $green, int $blue, int $alpha = 0): ?false
+imagecolorsforindex(GdImage $image, int $color): array
+imagecolorstotal(GdImage $image): int
+imagecolortransparent(GdImage $image, ?int $color = null): int
+imageconvolution(GdImage $image, array $matrix, float $divisor, float $offset): bool
+imagecopy(GdImage $dst_image, GdImage $src_image, int $dst_x, int $dst_y, int $src_x, int $src_y, int $src_width, int $src_height): bool
+imagecopymerge(GdImage $dst_image, GdImage $src_image, int $dst_x, int $dst_y, int $src_x, int $src_y, int $src_width, int $src_height, int $pct): bool
+imagecopymergegray(GdImage $dst_image, GdImage $src_image, int $dst_x, int $dst_y, int $src_x, int $src_y, int $src_width, int $src_height, int $pct): bool
+imagecopyresampled(GdImage $dst_image, GdImage $src_image, int $dst_x, int $dst_y, int $src_x, int $src_y, int $dst_width, int $dst_height, int $src_width, int $src_height): bool
+imagecopyresized(GdImage $dst_image, GdImage $src_image, int $dst_x, int $dst_y, int $src_x, int $src_y, int $dst_width, int $dst_height, int $src_width, int $src_height): bool
+imagecreate(int $width, int $height): GdImage|false
+imagecreatefrombmp(string $filename): GdImage|false
+imagecreatefromgd(string $filename): GdImage|false
+imagecreatefromgd2(string $filename): GdImage|false
+imagecreatefromgd2part(string $filename, int $x, int $y, int $width, int $height): GdImage|false
+imagecreatefromgif(string $filename): GdImage|false
+imagecreatefromjpeg(string $filename): GdImage|false
+imagecreatefrompng(string $filename): GdImage|false
+imagecreatefromstring(string $data): GdImage|false
+imagecreatefromtga(string $filename): GdImage|false
+imagecreatefromwbmp(string $filename): GdImage|false
+imagecreatefromwebp(string $filename): GdImage|false
+imagecreatefromxbm(string $filename): GdImage|false
+imagecreatefromxpm(string $filename): GdImage|false
+imagecreatetruecolor(int $width, int $height): GdImage|false
+imagecrop(GdImage $image, array $rectangle): GdImage|false
+imagecropauto(GdImage $image, int $mode = IMG_CROP_DEFAULT, float $threshold = 0.5, int $color = -1): GdImage|false
+imagedashedline(GdImage $image, int $x1, int $y1, int $x2, int $y2, int $color): bool
+imagedestroy(GdImage $image): bool
+imageellipse(GdImage $image, int $center_x, int $center_y, int $width, int $height, int $color): bool
+imagefill(GdImage $image, int $x, int $y, int $color): bool
+imagefilledarc(GdImage $image, int $center_x, int $center_y, int $width, int $height, int $start_angle, int $end_angle, int $color, int $style): bool
+imagefilledellipse(GdImage $image, int $center_x, int $center_y, int $width, int $height, int $color): bool
+imagefilledpolygon(GdImage $image, array $points, int $num_points_or_color, ?int $color = null): bool
+imagefilledrectangle(GdImage $image, int $x1, int $y1, int $x2, int $y2, int $color): bool
+imagefilltoborder(GdImage $image, int $x, int $y, int $border_color, int $color): bool
+imagefilter(GdImage $image, int $filter, ...$args): bool
+imageflip(GdImage $image, int $mode): bool
+imagefontheight(GdFont|int $font): int
+imagefontwidth(GdFont|int $font): int
+imageftbbox(float $size, float $angle, string $font_filename, string $string, array $options = []): array|false
+imagefttext(GdImage $image, float $size, float $angle, int $x, int $y, int $color, string $font_filename, string $text, array $options = []): array|false
+imagegammacorrect(GdImage $image, float $input_gamma, float $output_gamma): bool
+imagegd(GdImage $image, ?string $file = null): bool
+imagegd2(GdImage $image, ?string $file = null, int $chunk_size = 128, int $mode = IMG_GD2_RAW): bool
+imagegetclip(GdImage $image): array
+imagegetinterpolation(GdImage $image): int
+imagegif(GdImage $image, $file = null): bool
+imageinterlace(GdImage $image, ?bool $enable = null): bool
+imageistruecolor(GdImage $image): bool
+imagejpeg(GdImage $image, $file = null, int $quality = -1): bool
+imagelayereffect(GdImage $image, int $effect): bool
+imageline(GdImage $image, int $x1, int $y1, int $x2, int $y2, int $color): bool
+imageloadfont(string $filename): GdFont|false
+imageopenpolygon(GdImage $image, array $points, int $num_points_or_color, ?int $color = null): bool
+imagepalettecopy(GdImage $dst, GdImage $src): void
+imagepalettetotruecolor(GdImage $image): bool
+imagepng(GdImage $image, $file = null, int $quality = -1, int $filters = -1): bool
+imagepolygon(GdImage $image, array $points, int $num_points_or_color, ?int $color = null): bool
+imagerectangle(GdImage $image, int $x1, int $y1, int $x2, int $y2, int $color): bool
+imageresolution(GdImage $image, ?int $resolution_x = null, ?int $resolution_y = null): array|bool
+imagerotate(GdImage $image, float $angle, int $background_color): GdImage|false
+imagesavealpha(GdImage $image, bool $enable): bool
+imagescale(GdImage $image, int $width, int $height = -1, int $mode = IMG_BILINEAR_FIXED): GdImage|false
+imagesetbrush(GdImage $image, GdImage $brush): bool
+imagesetclip(GdImage $image, int $x1, int $y1, int $x2, int $y2): bool
+imagesetinterpolation(GdImage $image, int $method = IMG_BILINEAR_FIXED): bool
+imagesetpixel(GdImage $image, int $x, int $y, int $color): bool
+imagesetstyle(GdImage $image, array $style): bool
+imagesetthickness(GdImage $image, int $thickness): bool
+imagesettile(GdImage $image, GdImage $tile): bool
+imagestring(GdImage $image, GdFont|int $font, int $x, int $y, string $string, int $color): bool
+imagestringup(GdImage $image, GdFont|int $font, int $x, int $y, string $string, int $color): bool
+imagesx(GdImage $image): int
+imagesy(GdImage $image): int
+imagetruecolortopalette(GdImage $image, bool $dither, int $num_colors): bool
+imagettfbbox(float $size, float $angle, string $font_filename, string $string, array $options = []): array|false
+imagettftext(GdImage $image, float $size, float $angle, int $x, int $y, int $color, string $font_filename, string $text, array $options = []): array|false
+imagetypes(): int
+imagewbmp(GdImage $image, $file = null, ?int $foreground_color = null): bool
+imagewebp(GdImage $image, $file = null, int $quality = -1): bool
+imagexbm(GdImage $image, ?string $filename, ?int $foreground_color = null): bool
+implode(array|string $separator, ?array $array = null): string
+in_array(mixed $needle, array $haystack, bool $strict = false): bool
+inet_ntop(string $ip): string|false
+inet_pton(string $ip): string|false
+inflate_add(InflateContext $context, string $data, int $flush_mode = ZLIB_SYNC_FLUSH): string|false
+inflate_get_read_len(InflateContext $context): int
+inflate_get_status(InflateContext $context): int
+inflate_init(int $encoding, array $options = []): InflateContext|false
+ini_alter(string $option, string|int|float|bool|null $value): string|false
+ini_get(string $option): string|false
+ini_get_all(?string $extension = null, bool $details = true): array|false
+ini_parse_quantity(string $shorthand): int
+ini_restore(string $option): void
+ini_set(string $option, string|int|float|bool|null $value): string|false
+intdiv(int $num1, int $num2): int
+interface_exists(string $interface, bool $autoload = true): bool
+intl_error_name(int $errorCode): string
+intl_get_error_code(): int
+intl_get_error_message(): string
+intl_is_failure(int $errorCode): bool
+intlcal_add(IntlCalendar $calendar, int $field, int $value): bool
+intlcal_after(IntlCalendar $calendar, IntlCalendar $other): bool
+intlcal_before(IntlCalendar $calendar, IntlCalendar $other): bool
+intlcal_clear(IntlCalendar $calendar, ?int $field = null): true
+intlcal_create_instance($timezone = null, ?string $locale = null): ?IntlCalendar
+intlcal_equals(IntlCalendar $calendar, IntlCalendar $other): bool
+intlcal_field_difference(IntlCalendar $calendar, float $timestamp, int $field): int|false
+intlcal_from_date_time(DateTime|string $datetime, ?string $locale = null): ?IntlCalendar
+intlcal_get(IntlCalendar $calendar, int $field): int|false
+intlcal_get_actual_maximum(IntlCalendar $calendar, int $field): int|false
+intlcal_get_actual_minimum(IntlCalendar $calendar, int $field): int|false
+intlcal_get_available_locales(): array
+intlcal_get_day_of_week_type(IntlCalendar $calendar, int $dayOfWeek): int|false
+intlcal_get_error_code(IntlCalendar $calendar): int|false
+intlcal_get_error_message(IntlCalendar $calendar): string|false
+intlcal_get_first_day_of_week(IntlCalendar $calendar): int|false
+intlcal_get_greatest_minimum(IntlCalendar $calendar, int $field): int|false
+intlcal_get_keyword_values_for_locale(string $keyword, string $locale, bool $onlyCommon): IntlIterator|false
+intlcal_get_least_maximum(IntlCalendar $calendar, int $field): int|false
+intlcal_get_locale(IntlCalendar $calendar, int $type): string|false
+intlcal_get_maximum(IntlCalendar $calendar, int $field): int|false
+intlcal_get_minimal_days_in_first_week(IntlCalendar $calendar): int|false
+intlcal_get_minimum(IntlCalendar $calendar, int $field): int|false
+intlcal_get_now(): float
+intlcal_get_repeated_wall_time_option(IntlCalendar $calendar): int
+intlcal_get_skipped_wall_time_option(IntlCalendar $calendar): int
+intlcal_get_time(IntlCalendar $calendar): float|false
+intlcal_get_time_zone(IntlCalendar $calendar): IntlTimeZone|false
+intlcal_get_type(IntlCalendar $calendar): string
+intlcal_get_weekend_transition(IntlCalendar $calendar, int $dayOfWeek): int|false
+intlcal_in_daylight_time(IntlCalendar $calendar): bool
+intlcal_is_equivalent_to(IntlCalendar $calendar, IntlCalendar $other): bool
+intlcal_is_lenient(IntlCalendar $calendar): bool
+intlcal_is_set(IntlCalendar $calendar, int $field): bool
+intlcal_is_weekend(IntlCalendar $calendar, ?float $timestamp = null): bool
+intlcal_roll(IntlCalendar $calendar, int $field, $value): bool
+intlcal_set(IntlCalendar $calendar, int $year, int $month, int $dayOfMonth = ?, int $hour = ?, int $minute = ?, int $second = ?): true
+intlcal_set_first_day_of_week(IntlCalendar $calendar, int $dayOfWeek): true
+intlcal_set_lenient(IntlCalendar $calendar, bool $lenient): true
+intlcal_set_minimal_days_in_first_week(IntlCalendar $calendar, int $days): true
+intlcal_set_repeated_wall_time_option(IntlCalendar $calendar, int $option): true
+intlcal_set_skipped_wall_time_option(IntlCalendar $calendar, int $option): true
+intlcal_set_time(IntlCalendar $calendar, float $timestamp): bool
+intlcal_set_time_zone(IntlCalendar $calendar, $timezone): bool
+intlcal_to_date_time(IntlCalendar $calendar): DateTime|false
+intlgregcal_create_instance($timezoneOrYear = ?, $localeOrMonth = ?, $day = ?, $hour = ?, $minute = ?, $second = ?): ?IntlGregorianCalendar
+intlgregcal_get_gregorian_change(IntlGregorianCalendar $calendar): float
+intlgregcal_is_leap_year(IntlGregorianCalendar $calendar, int $year): bool
+intlgregcal_set_gregorian_change(IntlGregorianCalendar $calendar, float $timestamp): bool
+intltz_count_equivalent_ids(string $timezoneId): int|false
+intltz_create_default(): IntlTimeZone
+intltz_create_enumeration($countryOrRawOffset = null): IntlIterator|false
+intltz_create_time_zone(string $timezoneId): ?IntlTimeZone
+intltz_create_time_zone_id_enumeration(int $type, ?string $region = null, ?int $rawOffset = null): IntlIterator|false
+intltz_from_date_time_zone(DateTimeZone $timezone): ?IntlTimeZone
+intltz_get_canonical_id(string $timezoneId, &$isSystemId = null): string|false
+intltz_get_display_name(IntlTimeZone $timezone, bool $dst = false, int $style = IntlTimeZone::DISPLAY_LONG, ?string $locale = null): string|false
+intltz_get_dst_savings(IntlTimeZone $timezone): int
+intltz_get_equivalent_id(string $timezoneId, int $offset): string|false
+intltz_get_error_code(IntlTimeZone $timezone): int|false
+intltz_get_error_message(IntlTimeZone $timezone): string|false
+intltz_get_gmt(): IntlTimeZone
+intltz_get_id(IntlTimeZone $timezone): string|false
+intltz_get_id_for_windows_id(string $timezoneId, ?string $region = null): string|false
+intltz_get_offset(IntlTimeZone $timezone, float $timestamp, bool $local, &$rawOffset, &$dstOffset): bool
+intltz_get_raw_offset(IntlTimeZone $timezone): int
+intltz_get_region(string $timezoneId): string|false
+intltz_get_tz_data_version(): string|false
+intltz_get_unknown(): IntlTimeZone
+intltz_get_windows_id(string $timezoneId): string|false
+intltz_has_same_rules(IntlTimeZone $timezone, IntlTimeZone $other): bool
+intltz_to_date_time_zone(IntlTimeZone $timezone): DateTimeZone|false
+intltz_use_daylight_time(IntlTimeZone $timezone): bool
+intval(mixed $value, int $base = 10): int
+ip2long(string $ip): int|false
+iptcembed(string $iptc_data, string $filename, int $spool = 0): string|bool
+iptcparse(string $iptc_block): array|false
+is_a(mixed $object_or_class, string $class, bool $allow_string = false): bool
+is_array(mixed $value): bool
+is_bool(mixed $value): bool
+is_callable(mixed $value, bool $syntax_only = false, &$callable_name = null): bool
+is_countable(mixed $value): bool
+is_dir(string $filename): bool
+is_double(mixed $value): bool
+is_executable(string $filename): bool
+is_file(string $filename): bool
+is_finite(float $num): bool
+is_float(mixed $value): bool
+is_infinite(float $num): bool
+is_int(mixed $value): bool
+is_integer(mixed $value): bool
+is_iterable(mixed $value): bool
+is_link(string $filename): bool
+is_long(mixed $value): bool
+is_nan(float $num): bool
+is_null(mixed $value): bool
+is_numeric(mixed $value): bool
+is_object(mixed $value): bool
+is_readable(string $filename): bool
+is_resource(mixed $value): bool
+is_scalar(mixed $value): bool
+is_string(mixed $value): bool
+is_subclass_of(mixed $object_or_class, string $class, bool $allow_string = true): bool
+is_uploaded_file(string $filename): bool
+is_writable(string $filename): bool
+is_writeable(string $filename): bool
+iterator_apply(Traversable $iterator, callable $callback, ?array $args = null): int
+iterator_count(Traversable|array $iterator): int
+iterator_to_array(Traversable|array $iterator, bool $preserve_keys = true): array
+jddayofweek(int $julian_day, int $mode = CAL_DOW_DAYNO): string|int
+jdmonthname(int $julian_day, int $mode): string
+jdtofrench(int $julian_day): string
+jdtogregorian(int $julian_day): string
+jdtojewish(int $julian_day, bool $hebrew = false, int $flags = 0): string
+jdtojulian(int $julian_day): string
+jdtounix(int $julian_day): int
+jewishtojd(int $month, int $day, int $year): int
+join(array|string $separator, ?array $array = null): string
+json_decode(string $json, ?bool $associative = null, int $depth = 512, int $flags = 0): mixed
+json_encode(mixed $value, int $flags = 0, int $depth = 512): string|false
+json_last_error(): int
+json_last_error_msg(): string
+json_validate(string $json, int $depth = 512, int $flags = 0): bool
+juliantojd(int $month, int $day, int $year): int
+key(object|array $array): string|int|null
+key_exists($key, array $array): bool
+krsort(array &$array, int $flags = SORT_REGULAR): true
+ksort(array &$array, int $flags = SORT_REGULAR): true
+lcfirst(string $string): string
+lcg_value(): float
+lchgrp(string $filename, string|int $group): bool
+lchown(string $filename, string|int $user): bool
+levenshtein(string $string1, string $string2, int $insertion_cost = 1, int $replacement_cost = 1, int $deletion_cost = 1): int
+libxml_clear_errors(): void
+libxml_disable_entity_loader(bool $disable = true): bool
+libxml_get_errors(): array
+libxml_get_external_entity_loader(): ?callable
+libxml_get_last_error(): LibXMLError|false
+libxml_set_external_entity_loader(?callable $resolver_function): bool
+libxml_set_streams_context($context): void
+libxml_use_internal_errors(?bool $use_errors = null): bool
+link(string $target, string $link): bool
+linkinfo(string $path): int|false
+locale_accept_from_http(string $header): string|false
+locale_canonicalize(string $locale): ?string
+locale_compose(array $subtags): string|false
+locale_filter_matches(string $languageTag, string $locale, bool $canonicalize = false): ?bool
+locale_get_all_variants(string $locale): ?array
+locale_get_default(): string
+locale_get_display_language(string $locale, ?string $displayLocale = null): string|false
+locale_get_display_name(string $locale, ?string $displayLocale = null): string|false
+locale_get_display_region(string $locale, ?string $displayLocale = null): string|false
+locale_get_display_script(string $locale, ?string $displayLocale = null): string|false
+locale_get_display_variant(string $locale, ?string $displayLocale = null): string|false
+locale_get_keywords(string $locale): array|false|null
+locale_get_primary_language(string $locale): ?string
+locale_get_region(string $locale): ?string
+locale_get_script(string $locale): ?string
+locale_lookup(array $languageTag, string $locale, bool $canonicalize = false, ?string $defaultLocale = null): ?string
+locale_parse(string $locale): ?array
+locale_set_default(string $locale): bool
+localeconv(): array
+localtime(?int $timestamp = null, bool $associative = false): array
+log(float $num, float $base = M_E): float
+log10(float $num): float
+log1p(float $num): float
+long2ip(int $ip): string|false
+lstat(string $filename): array|false
+ltrim(string $string, string $characters = " \n\r\t\u000b\u0000"): string
+mail(string $to, string $subject, string $message, array|string $additional_headers = [], string $additional_params = ""): bool
+max(mixed $value, mixed ...$values): mixed
+mb_check_encoding(array|string|null $value = null, ?string $encoding = null): bool
+mb_chr(int $codepoint, ?string $encoding = null): string|false
+mb_convert_case(string $string, int $mode, ?string $encoding = null): string
+mb_convert_encoding(array|string $string, string $to_encoding, array|string|null $from_encoding = null): array|string|false
+mb_convert_kana(string $string, string $mode = "KV", ?string $encoding = null): string
+mb_convert_variables(string $to_encoding, array|string $from_encoding, mixed &$var, mixed &...$vars): string|false
+mb_decode_mimeheader(string $string): string
+mb_decode_numericentity(string $string, array $map, ?string $encoding = null): string
+mb_detect_encoding(string $string, array|string|null $encodings = null, bool $strict = false): string|false
+mb_detect_order(array|string|null $encoding = null): array|bool
+mb_encode_mimeheader(string $string, ?string $charset = null, ?string $transfer_encoding = null, string $newline = "\r\n", int $indent = 0): string
+mb_encode_numericentity(string $string, array $map, ?string $encoding = null, bool $hex = false): string
+mb_encoding_aliases(string $encoding): array
+mb_ereg(string $pattern, string $string, &$matches = null): bool
+mb_ereg_match(string $pattern, string $string, ?string $options = null): bool
+mb_ereg_replace(string $pattern, string $replacement, string $string, ?string $options = null): string|false|null
+mb_ereg_replace_callback(string $pattern, callable $callback, string $string, ?string $options = null): string|false|null
+mb_ereg_search(?string $pattern = null, ?string $options = null): bool
+mb_ereg_search_getpos(): int
+mb_ereg_search_getregs(): array|false
+mb_ereg_search_init(string $string, ?string $pattern = null, ?string $options = null): bool
+mb_ereg_search_pos(?string $pattern = null, ?string $options = null): array|false
+mb_ereg_search_regs(?string $pattern = null, ?string $options = null): array|false
+mb_ereg_search_setpos(int $offset): bool
+mb_eregi(string $pattern, string $string, &$matches = null): bool
+mb_eregi_replace(string $pattern, string $replacement, string $string, ?string $options = null): string|false|null
+mb_get_info(string $type = "all"): array|string|int|false|null
+mb_http_input(?string $type = null): array|string|false
+mb_http_output(?string $encoding = null): string|bool
+mb_internal_encoding(?string $encoding = null): string|bool
+mb_language(?string $language = null): string|bool
+mb_list_encodings(): array
+mb_ord(string $string, ?string $encoding = null): int|false
+mb_output_handler(string $string, int $status): string
+mb_parse_str(string $string, &$result): bool
+mb_preferred_mime_name(string $encoding): string|false
+mb_regex_encoding(?string $encoding = null): string|bool
+mb_regex_set_options(?string $options = null): string
+mb_scrub(string $string, ?string $encoding = null): string
+mb_send_mail(string $to, string $subject, string $message, array|string $additional_headers = [], ?string $additional_params = null): bool
+mb_split(string $pattern, string $string, int $limit = -1): array|false
+mb_str_pad(string $string, int $length, string $pad_string = " ", int $pad_type = STR_PAD_RIGHT, ?string $encoding = null): string
+mb_str_split(string $string, int $length = 1, ?string $encoding = null): array
+mb_strcut(string $string, int $start, ?int $length = null, ?string $encoding = null): string
+mb_strimwidth(string $string, int $start, int $width, string $trim_marker = "", ?string $encoding = null): string
+mb_stripos(string $haystack, string $needle, int $offset = 0, ?string $encoding = null): int|false
+mb_stristr(string $haystack, string $needle, bool $before_needle = false, ?string $encoding = null): string|false
+mb_strlen(string $string, ?string $encoding = null): int
+mb_strpos(string $haystack, string $needle, int $offset = 0, ?string $encoding = null): int|false
+mb_strrchr(string $haystack, string $needle, bool $before_needle = false, ?string $encoding = null): string|false
+mb_strrichr(string $haystack, string $needle, bool $before_needle = false, ?string $encoding = null): string|false
+mb_strripos(string $haystack, string $needle, int $offset = 0, ?string $encoding = null): int|false
+mb_strrpos(string $haystack, string $needle, int $offset = 0, ?string $encoding = null): int|false
+mb_strstr(string $haystack, string $needle, bool $before_needle = false, ?string $encoding = null): string|false
+mb_strtolower(string $string, ?string $encoding = null): string
+mb_strtoupper(string $string, ?string $encoding = null): string
+mb_strwidth(string $string, ?string $encoding = null): int
+mb_substitute_character(string|int|null $substitute_character = null): string|int|bool
+mb_substr(string $string, int $start, ?int $length = null, ?string $encoding = null): string
+mb_substr_count(string $haystack, string $needle, ?string $encoding = null): int
+md5(string $string, bool $binary = false): string
+md5_file(string $filename, bool $binary = false): string|false
+memory_get_peak_usage(bool $real_usage = false): int
+memory_get_usage(bool $real_usage = false): int
+memory_reset_peak_usage(): void
+metaphone(string $string, int $max_phonemes = 0): string
+method_exists($object_or_class, string $method): bool
+mhash(int $algo, string $data, ?string $key = null): string|false
+mhash_count(): int
+mhash_get_block_size(int $algo): int|false
+mhash_get_hash_name(int $algo): string|false
+mhash_keygen_s2k(int $algo, string $password, string $salt, int $length): string|false
+microtime(bool $as_float = false): string|float
+mime_content_type($filename): string|false
+min(mixed $value, mixed ...$values): mixed
+mkdir(string $directory, int $permissions = 511, bool $recursive = false, $context = null): bool
+mktime(int $hour, ?int $minute = null, ?int $second = null, ?int $month = null, ?int $day = null, ?int $year = null): int|false
+move_uploaded_file(string $from, string $to): bool
+msgfmt_create(string $locale, string $pattern): ?MessageFormatter
+msgfmt_format(MessageFormatter $formatter, array $values): string|false
+msgfmt_format_message(string $locale, string $pattern, array $values): string|false
+msgfmt_get_error_code(MessageFormatter $formatter): int
+msgfmt_get_error_message(MessageFormatter $formatter): string
+msgfmt_get_locale(MessageFormatter $formatter): string
+msgfmt_get_pattern(MessageFormatter $formatter): string|false
+msgfmt_parse(MessageFormatter $formatter, string $string): array|false
+msgfmt_parse_message(string $locale, string $pattern, string $message): array|false
+msgfmt_set_pattern(MessageFormatter $formatter, string $pattern): bool
+mt_getrandmax(): int
+mt_rand(int $min = ?, int $max = ?): int
+mt_srand(?int $seed = null, int $mode = MT_RAND_MT19937): void
+mysqli_affected_rows(mysqli $mysql): string|int
+mysqli_autocommit(mysqli $mysql, bool $enable): bool
+mysqli_begin_transaction(mysqli $mysql, int $flags = 0, ?string $name = null): bool
+mysqli_change_user(mysqli $mysql, string $username, string $password, ?string $database): bool
+mysqli_character_set_name(mysqli $mysql): string
+mysqli_close(mysqli $mysql): true
+mysqli_commit(mysqli $mysql, int $flags = 0, ?string $name = null): bool
+mysqli_connect(?string $hostname = null, ?string $username = null, ?string $password = null, ?string $database = null, ?int $port = null, ?string $socket = null): mysqli|false
+mysqli_connect_errno(): int
+mysqli_connect_error(): ?string
+mysqli_data_seek(mysqli_result $result, int $offset): bool
+mysqli_debug(string $options): true
+mysqli_dump_debug_info(mysqli $mysql): bool
+mysqli_errno(mysqli $mysql): int
+mysqli_error(mysqli $mysql): string
+mysqli_error_list(mysqli $mysql): array
+mysqli_escape_string(mysqli $mysql, string $string): string
+mysqli_execute(mysqli_stmt $statement, ?array $params = null): bool
+mysqli_execute_query(mysqli $mysql, string $query, ?array $params = null): mysqli_result|bool
+mysqli_fetch_all(mysqli_result $result, int $mode = MYSQLI_NUM): array
+mysqli_fetch_array(mysqli_result $result, int $mode = MYSQLI_BOTH): array|false|null
+mysqli_fetch_assoc(mysqli_result $result): array|false|null
+mysqli_fetch_column(mysqli_result $result, int $column = 0): string|int|float|false|null
+mysqli_fetch_field(mysqli_result $result): object|false
+mysqli_fetch_field_direct(mysqli_result $result, int $index): object|false
+mysqli_fetch_fields(mysqli_result $result): array
+mysqli_fetch_lengths(mysqli_result $result): array|false
+mysqli_fetch_object(mysqli_result $result, string $class = "stdClass", array $constructor_args = []): object|false|null
+mysqli_fetch_row(mysqli_result $result): array|false|null
+mysqli_field_count(mysqli $mysql): int
+mysqli_field_seek(mysqli_result $result, int $index): true
+mysqli_field_tell(mysqli_result $result): int
+mysqli_free_result(mysqli_result $result): void
+mysqli_get_charset(mysqli $mysql): ?object
+mysqli_get_client_info(?mysqli $mysql = null): string
+mysqli_get_client_stats(): array
+mysqli_get_client_version(): int
+mysqli_get_connection_stats(mysqli $mysql): array
+mysqli_get_host_info(mysqli $mysql): string
+mysqli_get_links_stats(): array
+mysqli_get_proto_info(mysqli $mysql): int
+mysqli_get_server_info(mysqli $mysql): string
+mysqli_get_server_version(mysqli $mysql): int
+mysqli_get_warnings(mysqli $mysql): mysqli_warning|false
+mysqli_info(mysqli $mysql): ?string
+mysqli_init(): mysqli|false
+mysqli_insert_id(mysqli $mysql): string|int
+mysqli_kill(mysqli $mysql, int $process_id): bool
+mysqli_more_results(mysqli $mysql): bool
+mysqli_multi_query(mysqli $mysql, string $query): bool
+mysqli_next_result(mysqli $mysql): bool
+mysqli_num_fields(mysqli_result $result): int
+mysqli_num_rows(mysqli_result $result): string|int
+mysqli_options(mysqli $mysql, int $option, $value): bool
+mysqli_ping(mysqli $mysql): bool
+mysqli_poll(?array &$read, ?array &$error, array &$reject, int $seconds, int $microseconds = 0): int|false
+mysqli_prepare(mysqli $mysql, string $query): mysqli_stmt|false
+mysqli_query(mysqli $mysql, string $query, int $result_mode = MYSQLI_STORE_RESULT): mysqli_result|bool
+mysqli_real_connect(mysqli $mysql, ?string $hostname = null, ?string $username = null, ?string $password = null, ?string $database = null, ?int $port = null, ?string $socket = null, int $flags = 0): bool
+mysqli_real_escape_string(mysqli $mysql, string $string): string
+mysqli_real_query(mysqli $mysql, string $query): bool
+mysqli_reap_async_query(mysqli $mysql): mysqli_result|bool
+mysqli_refresh(mysqli $mysql, int $flags): bool
+mysqli_release_savepoint(mysqli $mysql, string $name): bool
+mysqli_report(int $flags): bool
+mysqli_rollback(mysqli $mysql, int $flags = 0, ?string $name = null): bool
+mysqli_savepoint(mysqli $mysql, string $name): bool
+mysqli_select_db(mysqli $mysql, string $database): bool
+mysqli_set_charset(mysqli $mysql, string $charset): bool
+mysqli_set_opt(mysqli $mysql, int $option, $value): bool
+mysqli_sqlstate(mysqli $mysql): string
+mysqli_ssl_set(mysqli $mysql, ?string $key, ?string $certificate, ?string $ca_certificate, ?string $ca_path, ?string $cipher_algos): true
+mysqli_stat(mysqli $mysql): string|false
+mysqli_stmt_affected_rows(mysqli_stmt $statement): string|int
+mysqli_stmt_attr_get(mysqli_stmt $statement, int $attribute): int
+mysqli_stmt_attr_set(mysqli_stmt $statement, int $attribute, int $value): bool
+mysqli_stmt_bind_param(mysqli_stmt $statement, string $types, mixed &...$vars): bool
+mysqli_stmt_bind_result(mysqli_stmt $statement, mixed &...$vars): bool
+mysqli_stmt_close(mysqli_stmt $statement): true
+mysqli_stmt_data_seek(mysqli_stmt $statement, int $offset): void
+mysqli_stmt_errno(mysqli_stmt $statement): int
+mysqli_stmt_error(mysqli_stmt $statement): string
+mysqli_stmt_error_list(mysqli_stmt $statement): array
+mysqli_stmt_execute(mysqli_stmt $statement, ?array $params = null): bool
+mysqli_stmt_fetch(mysqli_stmt $statement): ?bool
+mysqli_stmt_field_count(mysqli_stmt $statement): int
+mysqli_stmt_free_result(mysqli_stmt $statement): void
+mysqli_stmt_get_result(mysqli_stmt $statement): mysqli_result|false
+mysqli_stmt_get_warnings(mysqli_stmt $statement): mysqli_warning|false
+mysqli_stmt_init(mysqli $mysql): mysqli_stmt|false
+mysqli_stmt_insert_id(mysqli_stmt $statement): string|int
+mysqli_stmt_more_results(mysqli_stmt $statement): bool
+mysqli_stmt_next_result(mysqli_stmt $statement): bool
+mysqli_stmt_num_rows(mysqli_stmt $statement): string|int
+mysqli_stmt_param_count(mysqli_stmt $statement): int
+mysqli_stmt_prepare(mysqli_stmt $statement, string $query): bool
+mysqli_stmt_reset(mysqli_stmt $statement): bool
+mysqli_stmt_result_metadata(mysqli_stmt $statement): mysqli_result|false
+mysqli_stmt_send_long_data(mysqli_stmt $statement, int $param_num, string $data): bool
+mysqli_stmt_sqlstate(mysqli_stmt $statement): string
+mysqli_stmt_store_result(mysqli_stmt $statement): bool
+mysqli_store_result(mysqli $mysql, int $mode = 0): mysqli_result|false
+mysqli_thread_id(mysqli $mysql): int
+mysqli_thread_safe(): bool
+mysqli_use_result(mysqli $mysql): mysqli_result|false
+mysqli_warning_count(mysqli $mysql): int
+natcasesort(array &$array): true
+natsort(array &$array): true
+net_get_interfaces(): array|false
+next(object|array &$array): mixed
+ngettext(string $singular, string $plural, int $count): string
+nl2br(string $string, bool $use_xhtml = true): string
+nl_langinfo(int $item): string|false
+normalizer_get_raw_decomposition(string $string, int $form = Normalizer::FORM_C): ?string
+normalizer_is_normalized(string $string, int $form = Normalizer::FORM_C): bool
+normalizer_normalize(string $string, int $form = Normalizer::FORM_C): string|false
+number_format(float $num, int $decimals = 0, ?string $decimal_separator = ".", ?string $thousands_separator = ","): string
+numfmt_create(string $locale, int $style, ?string $pattern = null): ?NumberFormatter
+numfmt_format(NumberFormatter $formatter, int|float $num, int $type = NumberFormatter::TYPE_DEFAULT): string|false
+numfmt_format_currency(NumberFormatter $formatter, float $amount, string $currency): string|false
+numfmt_get_attribute(NumberFormatter $formatter, int $attribute): int|float|false
+numfmt_get_error_code(NumberFormatter $formatter): int
+numfmt_get_error_message(NumberFormatter $formatter): string
+numfmt_get_locale(NumberFormatter $formatter, int $type = ULOC_ACTUAL_LOCALE): string|false
+numfmt_get_pattern(NumberFormatter $formatter): string|false
+numfmt_get_symbol(NumberFormatter $formatter, int $symbol): string|false
+numfmt_get_text_attribute(NumberFormatter $formatter, int $attribute): string|false
+numfmt_parse(NumberFormatter $formatter, string $string, int $type = NumberFormatter::TYPE_DOUBLE, &$offset = null): int|float|false
+numfmt_parse_currency(NumberFormatter $formatter, string $string, &$currency, &$offset = null): float|false
+numfmt_set_attribute(NumberFormatter $formatter, int $attribute, int|float $value): bool
+numfmt_set_pattern(NumberFormatter $formatter, string $pattern): bool
+numfmt_set_symbol(NumberFormatter $formatter, int $symbol, string $value): bool
+numfmt_set_text_attribute(NumberFormatter $formatter, int $attribute, string $value): bool
+ob_clean(): bool
+ob_end_clean(): bool
+ob_end_flush(): bool
+ob_flush(): bool
+ob_get_clean(): string|false
+ob_get_contents(): string|false
+ob_get_flush(): string|false
+ob_get_length(): int|false
+ob_get_level(): int
+ob_get_status(bool $full_status = false): array
+ob_gzhandler(string $data, int $flags): string|false
+ob_implicit_flush(bool $enable = true): void
+ob_list_handlers(): array
+ob_start($callback = null, int $chunk_size = 0, int $flags = PHP_OUTPUT_HANDLER_STDFLAGS): bool
+octdec(string $octal_string): int|float
+opendir(string $directory, $context = null)
+openlog(string $prefix, int $flags, int $facility): true
+openssl_cipher_iv_length(string $cipher_algo): int|false
+openssl_cipher_key_length(string $cipher_algo): int|false
+openssl_cms_decrypt(string $input_filename, string $output_filename, $certificate, $private_key = null, int $encoding = OPENSSL_ENCODING_SMIME): bool
+openssl_cms_encrypt(string $input_filename, string $output_filename, $certificate, ?array $headers, int $flags = 0, int $encoding = OPENSSL_ENCODING_SMIME, int $cipher_algo = OPENSSL_CIPHER_AES_128_CBC): bool
+openssl_cms_read(string $input_filename, &$certificates): bool
+openssl_cms_sign(string $input_filename, string $output_filename, OpenSSLCertificate|string $certificate, $private_key, ?array $headers, int $flags = 0, int $encoding = OPENSSL_ENCODING_SMIME, ?string $untrusted_certificates_filename = null): bool
+openssl_cms_verify(string $input_filename, int $flags = 0, ?string $certificates = null, array $ca_info = [], ?string $untrusted_certificates_filename = null, ?string $content = null, ?string $pk7 = null, ?string $sigfile = null, int $encoding = OPENSSL_ENCODING_SMIME): bool
+openssl_csr_export(OpenSSLCertificateSigningRequest|string $csr, &$output, bool $no_text = true): bool
+openssl_csr_export_to_file(OpenSSLCertificateSigningRequest|string $csr, string $output_filename, bool $no_text = true): bool
+openssl_csr_get_public_key(OpenSSLCertificateSigningRequest|string $csr, bool $short_names = true): OpenSSLAsymmetricKey|false
+openssl_csr_get_subject(OpenSSLCertificateSigningRequest|string $csr, bool $short_names = true): array|false
+openssl_csr_new(array $distinguished_names, &$private_key, ?array $options = null, ?array $extra_attributes = null): OpenSSLCertificateSigningRequest|false
+openssl_csr_sign(OpenSSLCertificateSigningRequest|string $csr, OpenSSLCertificate|string|null $ca_certificate, $private_key, int $days, ?array $options = null, int $serial = 0): OpenSSLCertificate|false
+openssl_decrypt(string $data, string $cipher_algo, string $passphrase, int $options = 0, string $iv = "", ?string $tag = null, string $aad = ""): string|false
+openssl_dh_compute_key(string $public_key, OpenSSLAsymmetricKey $private_key): string|false
+openssl_digest(string $data, string $digest_algo, bool $binary = false): string|false
+openssl_encrypt(string $data, string $cipher_algo, string $passphrase, int $options = 0, string $iv = "", &$tag = null, string $aad = "", int $tag_length = 16): string|false
+openssl_error_string(): string|false
+openssl_free_key(OpenSSLAsymmetricKey $key): void
+openssl_get_cert_locations(): array
+openssl_get_cipher_methods(bool $aliases = false): array
+openssl_get_curve_names(): array|false
+openssl_get_md_methods(bool $aliases = false): array
+openssl_get_privatekey($private_key, ?string $passphrase = null): OpenSSLAsymmetricKey|false
+openssl_get_publickey($public_key): OpenSSLAsymmetricKey|false
+openssl_open(string $data, &$output, string $encrypted_key, $private_key, string $cipher_algo, ?string $iv = null): bool
+openssl_pbkdf2(string $password, string $salt, int $key_length, int $iterations, string $digest_algo = "sha1"): string|false
+openssl_pkcs12_export(OpenSSLCertificate|string $certificate, &$output, $private_key, string $passphrase, array $options = []): bool
+openssl_pkcs12_export_to_file(OpenSSLCertificate|string $certificate, string $output_filename, $private_key, string $passphrase, array $options = []): bool
+openssl_pkcs12_read(string $pkcs12, &$certificates, string $passphrase): bool
+openssl_pkcs7_decrypt(string $input_filename, string $output_filename, $certificate, $private_key = null): bool
+openssl_pkcs7_encrypt(string $input_filename, string $output_filename, $certificate, ?array $headers, int $flags = 0, int $cipher_algo = OPENSSL_CIPHER_AES_128_CBC): bool
+openssl_pkcs7_read(string $data, &$certificates): bool
+openssl_pkcs7_sign(string $input_filename, string $output_filename, OpenSSLCertificate|string $certificate, $private_key, ?array $headers, int $flags = PKCS7_DETACHED, ?string $untrusted_certificates_filename = null): bool
+openssl_pkcs7_verify(string $input_filename, int $flags, ?string $signers_certificates_filename = null, array $ca_info = [], ?string $untrusted_certificates_filename = null, ?string $content = null, ?string $output_filename = null): int|bool
+openssl_pkey_derive($public_key, $private_key, int $key_length = 0): string|false
+openssl_pkey_export($key, &$output, ?string $passphrase = null, ?array $options = null): bool
+openssl_pkey_export_to_file($key, string $output_filename, ?string $passphrase = null, ?array $options = null): bool
+openssl_pkey_free(OpenSSLAsymmetricKey $key): void
+openssl_pkey_get_details(OpenSSLAsymmetricKey $key): array|false
+openssl_pkey_get_private($private_key, ?string $passphrase = null): OpenSSLAsymmetricKey|false
+openssl_pkey_get_public($public_key): OpenSSLAsymmetricKey|false
+openssl_pkey_new(?array $options = null): OpenSSLAsymmetricKey|false
+openssl_private_decrypt(string $data, &$decrypted_data, $private_key, int $padding = OPENSSL_PKCS1_PADDING): bool
+openssl_private_encrypt(string $data, &$encrypted_data, $private_key, int $padding = OPENSSL_PKCS1_PADDING): bool
+openssl_public_decrypt(string $data, &$decrypted_data, $public_key, int $padding = OPENSSL_PKCS1_PADDING): bool
+openssl_public_encrypt(string $data, &$encrypted_data, $public_key, int $padding = OPENSSL_PKCS1_PADDING): bool
+openssl_random_pseudo_bytes(int $length, &$strong_result = null): string
+openssl_seal(string $data, &$sealed_data, &$encrypted_keys, array $public_key, string $cipher_algo, &$iv = null): int|false
+openssl_sign(string $data, &$signature, $private_key, string|int $algorithm = OPENSSL_ALGO_SHA1): bool
+openssl_spki_export(string $spki): string|false
+openssl_spki_export_challenge(string $spki): string|false
+openssl_spki_new(OpenSSLAsymmetricKey $private_key, string $challenge, int $digest_algo = OPENSSL_ALGO_MD5): string|false
+openssl_spki_verify(string $spki): bool
+openssl_verify(string $data, string $signature, $public_key, string|int $algorithm = OPENSSL_ALGO_SHA1): int|false
+openssl_x509_check_private_key(OpenSSLCertificate|string $certificate, $private_key): bool
+openssl_x509_checkpurpose(OpenSSLCertificate|string $certificate, int $purpose, array $ca_info = [], ?string $untrusted_certificates_file = null): int|bool
+openssl_x509_export(OpenSSLCertificate|string $certificate, &$output, bool $no_text = true): bool
+openssl_x509_export_to_file(OpenSSLCertificate|string $certificate, string $output_filename, bool $no_text = true): bool
+openssl_x509_fingerprint(OpenSSLCertificate|string $certificate, string $digest_algo = "sha1", bool $binary = false): string|false
+openssl_x509_free(OpenSSLCertificate $certificate): void
+openssl_x509_parse(OpenSSLCertificate|string $certificate, bool $short_names = true): array|false
+openssl_x509_read(OpenSSLCertificate|string $certificate): OpenSSLCertificate|false
+openssl_x509_verify(OpenSSLCertificate|string $certificate, $public_key): int
+ord(string $character): int
+output_add_rewrite_var(string $name, string $value): bool
+output_reset_rewrite_vars(): bool
+pack(string $format, mixed ...$values): string
+parse_ini_file(string $filename, bool $process_sections = false, int $scanner_mode = INI_SCANNER_NORMAL): array|false
+parse_ini_string(string $ini_string, bool $process_sections = false, int $scanner_mode = INI_SCANNER_NORMAL): array|false
+parse_str(string $string, &$result): void
+parse_url(string $url, int $component = -1): array|string|int|false|null
+passthru(string $command, &$result_code = null): ?false
+password_algos(): array
+password_get_info(string $hash): array
+password_hash(string $password, string|int|null $algo, array $options = []): string
+password_needs_rehash(string $hash, string|int|null $algo, array $options = []): bool
+password_verify(string $password, string $hash): bool
+pathinfo(string $path, int $flags = PATHINFO_ALL): array|string
+pclose($handle): int
+pdo_drivers(): array
+pfsockopen(string $hostname, int $port = -1, &$error_code = null, &$error_message = null, ?float $timeout = null)
+php_ini_loaded_file(): string|false
+php_ini_scanned_files(): string|false
+php_sapi_name(): string|false
+php_strip_whitespace(string $filename): string
+php_uname(string $mode = "a"): string
+phpcredits(int $flags = CREDITS_ALL): true
+phpinfo(int $flags = INFO_ALL): true
+phpversion(?string $extension = null): string|false
+pi(): float
+popen(string $command, string $mode)
+pos(object|array $array): mixed
+pow(mixed $num, mixed $exponent): object|int|float
+preg_filter(array|string $pattern, array|string $replacement, array|string $subject, int $limit = -1, &$count = null): array|string|null
+preg_grep(string $pattern, array $array, int $flags = 0): array|false
+preg_last_error(): int
+preg_last_error_msg(): string
+preg_match(string $pattern, string $subject, &$matches = null, int $flags = 0, int $offset = 0): int|false
+preg_match_all(string $pattern, string $subject, &$matches = null, int $flags = 0, int $offset = 0): int|false
+preg_quote(string $str, ?string $delimiter = null): string
+preg_replace(array|string $pattern, array|string $replacement, array|string $subject, int $limit = -1, &$count = null): array|string|null
+preg_replace_callback(array|string $pattern, callable $callback, array|string $subject, int $limit = -1, &$count = null, int $flags = 0): array|string|null
+preg_replace_callback_array(array $pattern, array|string $subject, int $limit = -1, &$count = null, int $flags = 0): array|string|null
+preg_split(string $pattern, string $subject, int $limit = -1, int $flags = 0): array|false
+prev(object|array &$array): mixed
+print_r(mixed $value, bool $return = false): string|bool
+printf(string $format, mixed ...$values): int
+proc_close($process): int
+proc_get_status($process): array
+proc_nice(int $priority): bool
+proc_open(array|string $command, array $descriptor_spec, &$pipes, ?string $cwd = null, ?array $env_vars = null, ?array $options = null)
+proc_terminate($process, int $signal = 15): bool
+property_exists($object_or_class, string $property): bool
+putenv(string $assignment): bool
+quoted_printable_decode(string $string): string
+quoted_printable_encode(string $string): string
+quotemeta(string $string): string
+rad2deg(float $num): float
+rand(int $min = ?, int $max = ?): int
+random_bytes(int $length): string
+random_int(int $min, int $max): int
+range(string|int|float $start, string|int|float $end, int|float $step = 1): array
+rawurldecode(string $string): string
+rawurlencode(string $string): string
+readdir($dir_handle = null): string|false
+readfile(string $filename, bool $use_include_path = false, $context = null): int|false
+readgzfile(string $filename, int $use_include_path = 0): int|false
+readlink(string $path): string|false
+realpath(string $path): string|false
+realpath_cache_get(): array
+realpath_cache_size(): int
+register_shutdown_function(callable $callback, mixed ...$args): void
+register_tick_function(callable $callback, mixed ...$args): bool
+rename(string $from, string $to, $context = null): bool
+reset(object|array &$array): mixed
+resourcebundle_count(ResourceBundle $bundle): int
+resourcebundle_create(?string $locale, ?string $bundle, bool $fallback = true): ?ResourceBundle
+resourcebundle_get(ResourceBundle $bundle, $index, bool $fallback = true): mixed
+resourcebundle_get_error_code(ResourceBundle $bundle): int
+resourcebundle_get_error_message(ResourceBundle $bundle): string
+resourcebundle_locales(string $bundle): array|false
+restore_error_handler(): true
+restore_exception_handler(): true
+rewind($stream): bool
+rewinddir($dir_handle = null): void
+rmdir(string $directory, $context = null): bool
+round(int|float $num, int $precision = 0, int $mode = PHP_ROUND_HALF_UP): float
+rsort(array &$array, int $flags = SORT_REGULAR): true
+rtrim(string $string, string $characters = " \n\r\t\u000b\u0000"): string
+scandir(string $directory, int $sorting_order = SCANDIR_SORT_ASCENDING, $context = null): array|false
+serialize(mixed $value): string
+session_abort(): bool
+session_cache_expire(?int $value = null): int|false
+session_cache_limiter(?string $value = null): string|false
+session_commit(): bool
+session_create_id(string $prefix = ""): string|false
+session_decode(string $data): bool
+session_destroy(): bool
+session_encode(): string|false
+session_gc(): int|false
+session_get_cookie_params(): array
+session_id(?string $id = null): string|false
+session_module_name(?string $module = null): string|false
+session_name(?string $name = null): string|false
+session_regenerate_id(bool $delete_old_session = false): bool
+session_register_shutdown(): void
+session_reset(): bool
+session_save_path(?string $path = null): string|false
+session_set_cookie_params(array|int $lifetime_or_options, ?string $path = null, ?string $domain = null, ?bool $secure = null, ?bool $httponly = null): bool
+session_set_save_handler($open, $close = ?, callable $read = ?, callable $write = ?, callable $destroy = ?, callable $gc = ?, ?callable $create_sid = null, ?callable $validate_sid = null, ?callable $update_timestamp = null): bool
+session_start(array $options = []): bool
+session_status(): int
+session_unset(): bool
+session_write_close(): bool
+set_error_handler(?callable $callback, int $error_levels = E_ALL)
+set_exception_handler(?callable $callback)
+set_file_buffer($stream, int $size): int
+set_include_path(string $include_path): string|false
+set_time_limit(int $seconds): bool
+setcookie(string $name, string $value = "", array|int $expires_or_options = 0, string $path = "", string $domain = "", bool $secure = false, bool $httponly = false): bool
+setlocale(int $category, $locales, ...$rest): string|false
+setrawcookie(string $name, string $value = "", array|int $expires_or_options = 0, string $path = "", string $domain = "", bool $secure = false, bool $httponly = false): bool
+settype(mixed &$var, string $type): bool
+sha1(string $string, bool $binary = false): string
+sha1_file(string $filename, bool $binary = false): string|false
+shell_exec(string $command): string|false|null
+show_source(string $filename, bool $return = false): string|bool
+shuffle(array &$array): true
+similar_text(string $string1, string $string2, &$percent = null): int
+simplexml_import_dom(SimpleXMLElement|DOMNode $node, ?string $class_name = "SimpleXMLElement"): ?SimpleXMLElement
+simplexml_load_file(string $filename, ?string $class_name = "SimpleXMLElement", int $options = 0, string $namespace_or_prefix = "", bool $is_prefix = false): SimpleXMLElement|false
+simplexml_load_string(string $data, ?string $class_name = "SimpleXMLElement", int $options = 0, string $namespace_or_prefix = "", bool $is_prefix = false): SimpleXMLElement|false
+sin(float $num): float
+sinh(float $num): float
+sizeof(Countable|array $value, int $mode = COUNT_NORMAL): int
+sleep(int $seconds): int
+socket_accept(Socket $socket): Socket|false
+socket_addrinfo_bind(AddressInfo $address): Socket|false
+socket_addrinfo_connect(AddressInfo $address): Socket|false
+socket_addrinfo_explain(AddressInfo $address): array
+socket_addrinfo_lookup(string $host, ?string $service = null, array $hints = []): array|false
+socket_atmark(Socket $socket): bool
+socket_bind(Socket $socket, string $address, int $port = 0): bool
+socket_clear_error(?Socket $socket = null): void
+socket_close(Socket $socket): void
+socket_cmsg_space(int $level, int $type, int $num = 0): ?int
+socket_connect(Socket $socket, string $address, ?int $port = null): bool
+socket_create(int $domain, int $type, int $protocol): Socket|false
+socket_create_listen(int $port, int $backlog = 128): Socket|false
+socket_create_pair(int $domain, int $type, int $protocol, &$pair): bool
+socket_export_stream(Socket $socket)
+socket_get_option(Socket $socket, int $level, int $option): array|int|false
+socket_get_status($stream): array
+socket_getopt(Socket $socket, int $level, int $option): array|int|false
+socket_getpeername(Socket $socket, &$address, &$port = null): bool
+socket_getsockname(Socket $socket, &$address, &$port = null): bool
+socket_import_stream($stream): Socket|false
+socket_last_error(?Socket $socket = null): int
+socket_listen(Socket $socket, int $backlog = 0): bool
+socket_read(Socket $socket, int $length, int $mode = PHP_BINARY_READ): string|false
+socket_recv(Socket $socket, &$data, int $length, int $flags): int|false
+socket_recvfrom(Socket $socket, &$data, int $length, int $flags, &$address, &$port = null): int|false
+socket_recvmsg(Socket $socket, array &$message, int $flags = 0): int|false
+socket_select(?array &$read, ?array &$write, ?array &$except, ?int $seconds, int $microseconds = 0): int|false
+socket_send(Socket $socket, string $data, int $length, int $flags): int|false
+socket_sendmsg(Socket $socket, array $message, int $flags = 0): int|false
+socket_sendto(Socket $socket, string $data, int $length, int $flags, string $address, ?int $port = null): int|false
+socket_set_block(Socket $socket): bool
+socket_set_blocking($stream, bool $enable): bool
+socket_set_nonblock(Socket $socket): bool
+socket_set_option(Socket $socket, int $level, int $option, $value): bool
+socket_set_timeout($stream, int $seconds, int $microseconds = 0): bool
+socket_setopt(Socket $socket, int $level, int $option, $value): bool
+socket_shutdown(Socket $socket, int $mode = 2): bool
+socket_strerror(int $error_code): string
+socket_write(Socket $socket, string $data, ?int $length = null): int|false
+sodium_add(string &$string1, string $string2): void
+sodium_base642bin(string $string, int $id, string $ignore = ""): string
+sodium_bin2base64(string $string, int $id): string
+sodium_bin2hex(string $string): string
+sodium_compare(string $string1, string $string2): int
+sodium_crypto_aead_aes256gcm_decrypt(string $ciphertext, string $additional_data, string $nonce, string $key): string|false
+sodium_crypto_aead_aes256gcm_encrypt(string $message, string $additional_data, string $nonce, string $key): string
+sodium_crypto_aead_aes256gcm_is_available(): bool
+sodium_crypto_aead_aes256gcm_keygen(): string
+sodium_crypto_aead_chacha20poly1305_decrypt(string $ciphertext, string $additional_data, string $nonce, string $key): string|false
+sodium_crypto_aead_chacha20poly1305_encrypt(string $message, string $additional_data, string $nonce, string $key): string
+sodium_crypto_aead_chacha20poly1305_ietf_decrypt(string $ciphertext, string $additional_data, string $nonce, string $key): string|false
+sodium_crypto_aead_chacha20poly1305_ietf_encrypt(string $message, string $additional_data, string $nonce, string $key): string
+sodium_crypto_aead_chacha20poly1305_ietf_keygen(): string
+sodium_crypto_aead_chacha20poly1305_keygen(): string
+sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(string $ciphertext, string $additional_data, string $nonce, string $key): string|false
+sodium_crypto_aead_xchacha20poly1305_ietf_encrypt(string $message, string $additional_data, string $nonce, string $key): string
+sodium_crypto_aead_xchacha20poly1305_ietf_keygen(): string
+sodium_crypto_auth(string $message, string $key): string
+sodium_crypto_auth_keygen(): string
+sodium_crypto_auth_verify(string $mac, string $message, string $key): bool
+sodium_crypto_box(string $message, string $nonce, string $key_pair): string
+sodium_crypto_box_keypair(): string
+sodium_crypto_box_keypair_from_secretkey_and_publickey(string $secret_key, string $public_key): string
+sodium_crypto_box_open(string $ciphertext, string $nonce, string $key_pair): string|false
+sodium_crypto_box_publickey(string $key_pair): string
+sodium_crypto_box_publickey_from_secretkey(string $secret_key): string
+sodium_crypto_box_seal(string $message, string $public_key): string
+sodium_crypto_box_seal_open(string $ciphertext, string $key_pair): string|false
+sodium_crypto_box_secretkey(string $key_pair): string
+sodium_crypto_box_seed_keypair(string $seed): string
+sodium_crypto_core_ristretto255_add(string $p, string $q): string
+sodium_crypto_core_ristretto255_from_hash(string $s): string
+sodium_crypto_core_ristretto255_is_valid_point(string $s): bool
+sodium_crypto_core_ristretto255_random(): string
+sodium_crypto_core_ristretto255_scalar_add(string $x, string $y): string
+sodium_crypto_core_ristretto255_scalar_complement(string $s): string
+sodium_crypto_core_ristretto255_scalar_invert(string $s): string
+sodium_crypto_core_ristretto255_scalar_mul(string $x, string $y): string
+sodium_crypto_core_ristretto255_scalar_negate(string $s): string
+sodium_crypto_core_ristretto255_scalar_random(): string
+sodium_crypto_core_ristretto255_scalar_reduce(string $s): string
+sodium_crypto_core_ristretto255_scalar_sub(string $x, string $y): string
+sodium_crypto_core_ristretto255_sub(string $p, string $q): string
+sodium_crypto_generichash(string $message, string $key = "", int $length = SODIUM_CRYPTO_GENERICHASH_BYTES): string
+sodium_crypto_generichash_final(string &$state, int $length = SODIUM_CRYPTO_GENERICHASH_BYTES): string
+sodium_crypto_generichash_init(string $key = "", int $length = SODIUM_CRYPTO_GENERICHASH_BYTES): string
+sodium_crypto_generichash_keygen(): string
+sodium_crypto_generichash_update(string &$state, string $message): true
+sodium_crypto_kdf_derive_from_key(int $subkey_length, int $subkey_id, string $context, string $key): string
+sodium_crypto_kdf_keygen(): string
+sodium_crypto_kx_client_session_keys(string $client_key_pair, string $server_key): array
+sodium_crypto_kx_keypair(): string
+sodium_crypto_kx_publickey(string $key_pair): string
+sodium_crypto_kx_secretkey(string $key_pair): string
+sodium_crypto_kx_seed_keypair(string $seed): string
+sodium_crypto_kx_server_session_keys(string $server_key_pair, string $client_key): array
+sodium_crypto_pwhash(int $length, string $password, string $salt, int $opslimit, int $memlimit, int $algo = SODIUM_CRYPTO_PWHASH_ALG_DEFAULT): string
+sodium_crypto_pwhash_scryptsalsa208sha256(int $length, string $password, string $salt, int $opslimit, int $memlimit): string
+sodium_crypto_pwhash_scryptsalsa208sha256_str(string $password, int $opslimit, int $memlimit): string
+sodium_crypto_pwhash_scryptsalsa208sha256_str_verify(string $hash, string $password): bool
+sodium_crypto_pwhash_str(string $password, int $opslimit, int $memlimit): string
+sodium_crypto_pwhash_str_needs_rehash(string $password, int $opslimit, int $memlimit): bool
+sodium_crypto_pwhash_str_verify(string $hash, string $password): bool
+sodium_crypto_scalarmult(string $n, string $p): string
+sodium_crypto_scalarmult_base(string $secret_key): string
+sodium_crypto_scalarmult_ristretto255(string $n, string $p): string
+sodium_crypto_scalarmult_ristretto255_base(string $n): string
+sodium_crypto_secretbox(string $message, string $nonce, string $key): string
+sodium_crypto_secretbox_keygen(): string
+sodium_crypto_secretbox_open(string $ciphertext, string $nonce, string $key): string|false
+sodium_crypto_secretstream_xchacha20poly1305_init_pull(string $header, string $key): string
+sodium_crypto_secretstream_xchacha20poly1305_init_push(string $key): array
+sodium_crypto_secretstream_xchacha20poly1305_keygen(): string
+sodium_crypto_secretstream_xchacha20poly1305_pull(string &$state, string $ciphertext, string $additional_data = ""): array|false
+sodium_crypto_secretstream_xchacha20poly1305_push(string &$state, string $message, string $additional_data = "", int $tag = SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_MESSAGE): string
+sodium_crypto_secretstream_xchacha20poly1305_rekey(string &$state): void
+sodium_crypto_shorthash(string $message, string $key): string
+sodium_crypto_shorthash_keygen(): string
+sodium_crypto_sign(string $message, string $secret_key): string
+sodium_crypto_sign_detached(string $message, string $secret_key): string
+sodium_crypto_sign_ed25519_pk_to_curve25519(string $public_key): string
+sodium_crypto_sign_ed25519_sk_to_curve25519(string $secret_key): string
+sodium_crypto_sign_keypair(): string
+sodium_crypto_sign_keypair_from_secretkey_and_publickey(string $secret_key, string $public_key): string
+sodium_crypto_sign_open(string $signed_message, string $public_key): string|false
+sodium_crypto_sign_publickey(string $key_pair): string
+sodium_crypto_sign_publickey_from_secretkey(string $secret_key): string
+sodium_crypto_sign_secretkey(string $key_pair): string
+sodium_crypto_sign_seed_keypair(string $seed): string
+sodium_crypto_sign_verify_detached(string $signature, string $message, string $public_key): bool
+sodium_crypto_stream(int $length, string $nonce, string $key): string
+sodium_crypto_stream_keygen(): string
+sodium_crypto_stream_xchacha20(int $length, string $nonce, string $key): string
+sodium_crypto_stream_xchacha20_keygen(): string
+sodium_crypto_stream_xchacha20_xor(string $message, string $nonce, string $key): string
+sodium_crypto_stream_xchacha20_xor_ic(string $message, string $nonce, int $counter, string $key): string
+sodium_crypto_stream_xor(string $message, string $nonce, string $key): string
+sodium_hex2bin(string $string, string $ignore = ""): string
+sodium_increment(string &$string): void
+sodium_memcmp(string $string1, string $string2): int
+sodium_memzero(string &$string): void
+sodium_pad(string $string, int $block_size): string
+sodium_unpad(string $string, int $block_size): string
+sort(array &$array, int $flags = SORT_REGULAR): true
+soundex(string $string): string
+spl_autoload(string $class, ?string $file_extensions = null): void
+spl_autoload_call(string $class): void
+spl_autoload_extensions(?string $file_extensions = null): string
+spl_autoload_functions(): array
+spl_autoload_register(?callable $callback = null, bool $throw = true, bool $prepend = false): bool
+spl_autoload_unregister(callable $callback): bool
+spl_classes(): array
+spl_object_hash(object $object): string
+spl_object_id(object $object): int
+sprintf(string $format, mixed ...$values): string
+sqrt(float $num): float
+srand(?int $seed = null, int $mode = MT_RAND_MT19937): void
+sscanf(string $string, string $format, mixed &...$vars): array|int|null
+stat(string $filename): array|false
+str_contains(string $haystack, string $needle): bool
+str_decrement(string $string): string
+str_ends_with(string $haystack, string $needle): bool
+str_getcsv(string $string, string $separator = ",", string $enclosure = "\"", string $escape = "\\"): array
+str_increment(string $string): string
+str_ireplace(array|string $search, array|string $replace, array|string $subject, &$count = null): array|string
+str_pad(string $string, int $length, string $pad_string = " ", int $pad_type = STR_PAD_RIGHT): string
+str_repeat(string $string, int $times): string
+str_replace(array|string $search, array|string $replace, array|string $subject, &$count = null): array|string
+str_rot13(string $string): string
+str_shuffle(string $string): string
+str_split(string $string, int $length = 1): array
+str_starts_with(string $haystack, string $needle): bool
+str_word_count(string $string, int $format = 0, ?string $characters = null): array|int
+strcasecmp(string $string1, string $string2): int
+strchr(string $haystack, string $needle, bool $before_needle = false): string|false
+strcmp(string $string1, string $string2): int
+strcoll(string $string1, string $string2): int
+strcspn(string $string, string $characters, int $offset = 0, ?int $length = null): int
+stream_bucket_append($brigade, object $bucket): void
+stream_bucket_make_writeable($brigade): ?object
+stream_bucket_new($stream, string $buffer): object
+stream_bucket_prepend($brigade, object $bucket): void
+stream_context_create(?array $options = null, ?array $params = null)
+stream_context_get_default(?array $options = null)
+stream_context_get_options($stream_or_context): array
+stream_context_get_params($context): array
+stream_context_set_default(array $options)
+stream_context_set_option($context, array|string $wrapper_or_options, ?string $option_name = null, mixed $value = ?): bool
+stream_context_set_options($context, array $options): bool
+stream_context_set_params($context, array $params): bool
+stream_copy_to_stream($from, $to, ?int $length = null, int $offset = 0): int|false
+stream_filter_append($stream, string $filter_name, int $mode = 0, mixed $params = ?)
+stream_filter_prepend($stream, string $filter_name, int $mode = 0, mixed $params = ?)
+stream_filter_register(string $filter_name, string $class): bool
+stream_filter_remove($stream_filter): bool
+stream_get_contents($stream, ?int $length = null, int $offset = -1): string|false
+stream_get_filters(): array
+stream_get_line($stream, int $length, string $ending = ""): string|false
+stream_get_meta_data($stream): array
+stream_get_transports(): array
+stream_get_wrappers(): array
+stream_is_local($stream): bool
+stream_isatty($stream): bool
+stream_register_wrapper(string $protocol, string $class, int $flags = 0): bool
+stream_resolve_include_path(string $filename): string|false
+stream_select(?array &$read, ?array &$write, ?array &$except, ?int $seconds, ?int $microseconds = null): int|false
+stream_set_blocking($stream, bool $enable): bool
+stream_set_chunk_size($stream, int $size): int
+stream_set_read_buffer($stream, int $size): int
+stream_set_timeout($stream, int $seconds, int $microseconds = 0): bool
+stream_set_write_buffer($stream, int $size): int
+stream_socket_accept($socket, ?float $timeout = null, &$peer_name = null)
+stream_socket_client(string $address, &$error_code = null, &$error_message = null, ?float $timeout = null, int $flags = STREAM_CLIENT_CONNECT, $context = null)
+stream_socket_enable_crypto($stream, bool $enable, ?int $crypto_method = null, $session_stream = null): int|bool
+stream_socket_get_name($socket, bool $remote): string|false
+stream_socket_pair(int $domain, int $type, int $protocol): array|false
+stream_socket_recvfrom($socket, int $length, int $flags = 0, &$address = null): string|false
+stream_socket_sendto($socket, string $data, int $flags = 0, string $address = ""): int|false
+stream_socket_server(string $address, &$error_code = null, &$error_message = null, int $flags = 12, $context = null)
+stream_socket_shutdown($stream, int $mode): bool
+stream_supports_lock($stream): bool
+stream_wrapper_register(string $protocol, string $class, int $flags = 0): bool
+stream_wrapper_restore(string $protocol): bool
+stream_wrapper_unregister(string $protocol): bool
+strftime(string $format, ?int $timestamp = null): string|false
+strip_tags(string $string, array|string|null $allowed_tags = null): string
+stripcslashes(string $string): string
+stripos(string $haystack, string $needle, int $offset = 0): int|false
+stripslashes(string $string): string
+stristr(string $haystack, string $needle, bool $before_needle = false): string|false
+strlen(string $string): int
+strnatcasecmp(string $string1, string $string2): int
+strnatcmp(string $string1, string $string2): int
+strncasecmp(string $string1, string $string2, int $length): int
+strncmp(string $string1, string $string2, int $length): int
+strpbrk(string $string, string $characters): string|false
+strpos(string $haystack, string $needle, int $offset = 0): int|false
+strptime(string $timestamp, string $format): array|false
+strrchr(string $haystack, string $needle, bool $before_needle = false): string|false
+strrev(string $string): string
+strripos(string $haystack, string $needle, int $offset = 0): int|false
+strrpos(string $haystack, string $needle, int $offset = 0): int|false
+strspn(string $string, string $characters, int $offset = 0, ?int $length = null): int
+strstr(string $haystack, string $needle, bool $before_needle = false): string|false
+strtok(string $string, ?string $token = null): string|false
+strtolower(string $string): string
+strtotime(string $datetime, ?int $baseTimestamp = null): int|false
+strtoupper(string $string): string
+strtr(string $string, array|string $from, ?string $to = null): string
+strval(mixed $value): string
+substr(string $string, int $offset, ?int $length = null): string
+substr_compare(string $haystack, string $needle, int $offset, ?int $length = null, bool $case_insensitive = false): int
+substr_count(string $haystack, string $needle, int $offset = 0, ?int $length = null): int
+substr_replace(array|string $string, array|string $replace, array|int $offset, array|int|null $length = null): array|string
+symlink(string $target, string $link): bool
+sys_get_temp_dir(): string
+sys_getloadavg(): array|false
+syslog(int $priority, string $message): true
+system(string $command, &$result_code = null): string|false
+tan(float $num): float
+tanh(float $num): float
+tempnam(string $directory, string $prefix): string|false
+textdomain(?string $domain): string
+time(): int
+time_nanosleep(int $seconds, int $nanoseconds): array|bool
+time_sleep_until(float $timestamp): bool
+timezone_abbreviations_list(): array
+timezone_identifiers_list(int $timezoneGroup = DateTimeZone::ALL, ?string $countryCode = null): array
+timezone_location_get(DateTimeZone $object): array|false
+timezone_name_from_abbr(string $abbr, int $utcOffset = -1, int $isDST = -1): string|false
+timezone_name_get(DateTimeZone $object): string
+timezone_offset_get(DateTimeZone $object, DateTimeInterface $datetime): int
+timezone_open(string $timezone): DateTimeZone|false
+timezone_transitions_get(DateTimeZone $object, int $timestampBegin = PHP_INT_MIN, int $timestampEnd = PHP_INT_MAX): array|false
+timezone_version_get(): string
+tmpfile()
+token_get_all(string $code, int $flags = 0): array
+token_name(int $id): string
+touch(string $filename, ?int $mtime = null, ?int $atime = null): bool
+trait_exists(string $trait, bool $autoload = true): bool
+transliterator_create(string $id, int $direction = Transliterator::FORWARD): ?Transliterator
+transliterator_create_from_rules(string $rules, int $direction = Transliterator::FORWARD): ?Transliterator
+transliterator_create_inverse(Transliterator $transliterator): ?Transliterator
+transliterator_get_error_code(Transliterator $transliterator): int|false
+transliterator_get_error_message(Transliterator $transliterator): string|false
+transliterator_list_ids(): array|false
+transliterator_transliterate(Transliterator|string $transliterator, string $string, int $start = 0, int $end = -1): string|false
+trigger_error(string $message, int $error_level = E_USER_NOTICE): bool
+trim(string $string, string $characters = " \n\r\t\u000b\u0000"): string
+uasort(array &$array, callable $callback): true
+ucfirst(string $string): string
+ucwords(string $string, string $separators = " \t\r\n\f\u000b"): string
+uksort(array &$array, callable $callback): true
+umask(?int $mask = null): int
+uniqid(string $prefix = "", bool $more_entropy = false): string
+unixtojd(?int $timestamp = null): int|false
+unlink(string $filename, $context = null): bool
+unpack(string $format, string $string, int $offset = 0): array|false
+unregister_tick_function(callable $callback): void
+unserialize(string $data, array $options = []): mixed
+urldecode(string $string): string
+urlencode(string $string): string
+user_error(string $message, int $error_level = E_USER_NOTICE): bool
+usleep(int $microseconds): void
+usort(array &$array, callable $callback): true
+utf8_decode(string $string): string
+utf8_encode(string $string): string
+var_dump(mixed $value, mixed ...$values): void
+var_export(mixed $value, bool $return = false): ?string
+version_compare(string $version1, string $version2, ?string $operator = null): int|bool
+vfprintf($stream, string $format, array $values): int
+vprintf(string $format, array $values): int
+vsprintf(string $format, array $values): string
+wordwrap(string $string, int $width = 75, string $break = "\n", bool $cut_long_words = false): string
+xml_error_string(int $error_code): ?string
+xml_get_current_byte_index(XMLParser $parser): int
+xml_get_current_column_number(XMLParser $parser): int
+xml_get_current_line_number(XMLParser $parser): int
+xml_get_error_code(XMLParser $parser): int
+xml_parse(XMLParser $parser, string $data, bool $is_final = false): int
+xml_parse_into_struct(XMLParser $parser, string $data, &$values, &$index = null): int|false
+xml_parser_create(?string $encoding = null): XMLParser
+xml_parser_create_ns(?string $encoding = null, string $separator = ":"): XMLParser
+xml_parser_free(XMLParser $parser): bool
+xml_parser_get_option(XMLParser $parser, int $option): string|int|bool
+xml_parser_set_option(XMLParser $parser, int $option, $value): bool
+xml_set_character_data_handler(XMLParser $parser, $handler): true
+xml_set_default_handler(XMLParser $parser, $handler): true
+xml_set_element_handler(XMLParser $parser, $start_handler, $end_handler): true
+xml_set_end_namespace_decl_handler(XMLParser $parser, $handler): true
+xml_set_external_entity_ref_handler(XMLParser $parser, $handler): true
+xml_set_notation_decl_handler(XMLParser $parser, $handler): true
+xml_set_object(XMLParser $parser, object $object): true
+xml_set_processing_instruction_handler(XMLParser $parser, $handler): true
+xml_set_start_namespace_decl_handler(XMLParser $parser, $handler): true
+xml_set_unparsed_entity_decl_handler(XMLParser $parser, $handler): true
+xmlwriter_end_attribute(XMLWriter $writer): bool
+xmlwriter_end_cdata(XMLWriter $writer): bool
+xmlwriter_end_comment(XMLWriter $writer): bool
+xmlwriter_end_document(XMLWriter $writer): bool
+xmlwriter_end_dtd(XMLWriter $writer): bool
+xmlwriter_end_dtd_attlist(XMLWriter $writer): bool
+xmlwriter_end_dtd_element(XMLWriter $writer): bool
+xmlwriter_end_dtd_entity(XMLWriter $writer): bool
+xmlwriter_end_element(XMLWriter $writer): bool
+xmlwriter_end_pi(XMLWriter $writer): bool
+xmlwriter_flush(XMLWriter $writer, bool $empty = true): string|int
+xmlwriter_full_end_element(XMLWriter $writer): bool
+xmlwriter_open_memory(): XMLWriter|false
+xmlwriter_open_uri(string $uri): XMLWriter|false
+xmlwriter_output_memory(XMLWriter $writer, bool $flush = true): string
+xmlwriter_set_indent(XMLWriter $writer, bool $enable): bool
+xmlwriter_set_indent_string(XMLWriter $writer, string $indentation): bool
+xmlwriter_start_attribute(XMLWriter $writer, string $name): bool
+xmlwriter_start_attribute_ns(XMLWriter $writer, ?string $prefix, string $name, ?string $namespace): bool
+xmlwriter_start_cdata(XMLWriter $writer): bool
+xmlwriter_start_comment(XMLWriter $writer): bool
+xmlwriter_start_document(XMLWriter $writer, ?string $version = "1.0", ?string $encoding = null, ?string $standalone = null): bool
+xmlwriter_start_dtd(XMLWriter $writer, string $qualifiedName, ?string $publicId = null, ?string $systemId = null): bool
+xmlwriter_start_dtd_attlist(XMLWriter $writer, string $name): bool
+xmlwriter_start_dtd_element(XMLWriter $writer, string $qualifiedName): bool
+xmlwriter_start_dtd_entity(XMLWriter $writer, string $name, bool $isParam): bool
+xmlwriter_start_element(XMLWriter $writer, string $name): bool
+xmlwriter_start_element_ns(XMLWriter $writer, ?string $prefix, string $name, ?string $namespace): bool
+xmlwriter_start_pi(XMLWriter $writer, string $target): bool
+xmlwriter_text(XMLWriter $writer, string $content): bool
+xmlwriter_write_attribute(XMLWriter $writer, string $name, string $value): bool
+xmlwriter_write_attribute_ns(XMLWriter $writer, ?string $prefix, string $name, ?string $namespace, string $value): bool
+xmlwriter_write_cdata(XMLWriter $writer, string $content): bool
+xmlwriter_write_comment(XMLWriter $writer, string $content): bool
+xmlwriter_write_dtd(XMLWriter $writer, string $name, ?string $publicId = null, ?string $systemId = null, ?string $content = null): bool
+xmlwriter_write_dtd_attlist(XMLWriter $writer, string $name, string $content): bool
+xmlwriter_write_dtd_element(XMLWriter $writer, string $name, string $content): bool
+xmlwriter_write_dtd_entity(XMLWriter $writer, string $name, string $content, bool $isParam = false, ?string $publicId = null, ?string $systemId = null, ?string $notationData = null): bool
+xmlwriter_write_element(XMLWriter $writer, string $name, ?string $content = null): bool
+xmlwriter_write_element_ns(XMLWriter $writer, ?string $prefix, string $name, ?string $namespace, ?string $content = null): bool
+xmlwriter_write_pi(XMLWriter $writer, string $target, string $content): bool
+xmlwriter_write_raw(XMLWriter $writer, string $content): bool
+zend_version(): string
+zip_close($zip): void
+zip_entry_close($zip_entry): bool
+zip_entry_compressedsize($zip_entry): int|false
+zip_entry_compressionmethod($zip_entry): string|false
+zip_entry_filesize($zip_entry): int|false
+zip_entry_name($zip_entry): string|false
+zip_entry_open($zip_dp, $zip_entry, string $mode = "rb"): bool
+zip_entry_read($zip_entry, int $len = 1024): string|false
+zip_open(string $filename)
+zip_read($zip)
+zlib_decode(string $data, int $max_length = 0): string|false
+zlib_encode(string $data, int $encoding, int $level = -1): string|false
+zlib_get_coding_type(): string|false
+mysqli::__construct(?string $hostname = null, ?string $username = null, ?string $password = null, ?string $database = null, ?int $port = null, ?string $socket = null)
+mysqli::autocommit(bool $enable): bool
+mysqli::begin_transaction(int $flags = 0, ?string $name = null): bool
+mysqli::change_user(string $username, string $password, ?string $database): bool
+mysqli::character_set_name(): string
+mysqli::close()
+mysqli::commit(int $flags = 0, ?string $name = null): bool
+mysqli::connect(?string $hostname = null, ?string $username = null, ?string $password = null, ?string $database = null, ?int $port = null, ?string $socket = null): bool
+mysqli::dump_debug_info(): bool
+mysqli::debug(string $options)
+mysqli::get_charset(): ?object
+mysqli::execute_query(string $query, ?array $params = null): mysqli_result|bool
+mysqli::get_client_info(): string
+mysqli::get_connection_stats(): array
+mysqli::get_server_info(): string
+mysqli::get_warnings(): mysqli_warning|false
+mysqli::init()
+mysqli::kill(int $process_id): bool
+mysqli::multi_query(string $query): bool
+mysqli::more_results(): bool
+mysqli::next_result(): bool
+mysqli::ping(): bool
+mysqli::poll(?array &$read, ?array &$error, array &$reject, int $seconds, int $microseconds = 0): int|false
+mysqli::prepare(string $query): mysqli_stmt|false
+mysqli::query(string $query, int $result_mode = MYSQLI_STORE_RESULT): mysqli_result|bool
+mysqli::real_connect(?string $hostname = null, ?string $username = null, ?string $password = null, ?string $database = null, ?int $port = null, ?string $socket = null, int $flags = 0): bool
+mysqli::real_escape_string(string $string): string
+mysqli::reap_async_query(): mysqli_result|bool
+mysqli::escape_string(string $string): string
+mysqli::real_query(string $query): bool
+mysqli::release_savepoint(string $name): bool
+mysqli::rollback(int $flags = 0, ?string $name = null): bool
+mysqli::savepoint(string $name): bool
+mysqli::select_db(string $database): bool
+mysqli::set_charset(string $charset): bool
+mysqli::options(int $option, $value): bool
+mysqli::set_opt(int $option, $value): bool
+mysqli::ssl_set(?string $key, ?string $certificate, ?string $ca_certificate, ?string $ca_path, ?string $cipher_algos)
+mysqli::stat(): string|false
+mysqli::stmt_init(): mysqli_stmt|false
+mysqli::store_result(int $mode = 0): mysqli_result|false
+mysqli::thread_safe(): bool
+mysqli::use_result(): mysqli_result|false
+mysqli::refresh(int $flags): bool
+mysqli_stmt::__construct(mysqli $mysql, ?string $query = null)
+mysqli_stmt::attr_get(int $attribute): int
+mysqli_stmt::attr_set(int $attribute, int $value): bool
+mysqli_stmt::bind_param(string $types, mixed &...$vars): bool
+mysqli_stmt::bind_result(mixed &...$vars): bool
+mysqli_stmt::close()
+mysqli_stmt::data_seek(int $offset): void
+mysqli_stmt::execute(?array $params = null): bool
+mysqli_stmt::fetch(): ?bool
+mysqli_stmt::get_warnings(): mysqli_warning|false
+mysqli_stmt::result_metadata(): mysqli_result|false
+mysqli_stmt::more_results(): bool
+mysqli_stmt::next_result(): bool
+mysqli_stmt::num_rows(): string|int
+mysqli_stmt::send_long_data(int $param_num, string $data): bool
+mysqli_stmt::free_result(): void
+mysqli_stmt::reset(): bool
+mysqli_stmt::prepare(string $query): bool
+mysqli_stmt::store_result(): bool
+mysqli_stmt::get_result(): mysqli_result|false
+mysqli_result::__construct(mysqli $mysql, int $result_mode = MYSQLI_STORE_RESULT)
+mysqli_result::close(): void
+mysqli_result::free(): void
+mysqli_result::data_seek(int $offset): bool
+mysqli_result::fetch_field(): object|false
+mysqli_result::fetch_fields(): array
+mysqli_result::fetch_field_direct(int $index): object|false
+mysqli_result::fetch_all(int $mode = MYSQLI_NUM): array
+mysqli_result::fetch_array(int $mode = MYSQLI_BOTH): array|false|null
+mysqli_result::fetch_assoc(): array|false|null
+mysqli_result::fetch_object(string $class = "stdClass", array $constructor_args = []): object|false|null
+mysqli_result::fetch_row(): array|false|null
+mysqli_result::fetch_column(int $column = 0): string|int|float|false|null
+mysqli_result::field_seek(int $index): true
+mysqli_result::free_result(): void
+mysqli_result::getIterator(): Iterator
+PDO::__construct(string $dsn, ?string $username = null, ?string $password = null, ?array $options = null)
+PDO::beginTransaction(): bool
+PDO::commit(): bool
+PDO::errorCode(): ?string
+PDO::errorInfo(): array
+PDO::exec(string $statement): int|false
+PDO::getAttribute(int $attribute): mixed
+PDO::getAvailableDrivers(): array
+PDO::inTransaction(): bool
+PDO::lastInsertId(?string $name = null): string|false
+PDO::prepare(string $query, array $options = []): PDOStatement|false
+PDO::query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+PDO::quote(string $string, int $type = PDO::PARAM_STR): string|false
+PDO::rollBack(): bool
+PDO::setAttribute(int $attribute, mixed $value): bool
+PDOStatement::bindColumn(string|int $column, mixed &$var, int $type = PDO::PARAM_STR, int $maxLength = 0, mixed $driverOptions = null): bool
+PDOStatement::bindParam(string|int $param, mixed &$var, int $type = PDO::PARAM_STR, int $maxLength = 0, mixed $driverOptions = null): bool
+PDOStatement::bindValue(string|int $param, mixed $value, int $type = PDO::PARAM_STR): bool
+PDOStatement::closeCursor(): bool
+PDOStatement::columnCount(): int
+PDOStatement::debugDumpParams(): ?bool
+PDOStatement::errorCode(): ?string
+PDOStatement::errorInfo(): array
+PDOStatement::execute(?array $params = null): bool
+PDOStatement::fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+PDOStatement::fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+PDOStatement::fetchColumn(int $column = 0): mixed
+PDOStatement::fetchObject(?string $class = "stdClass", array $constructorArgs = []): object|false
+PDOStatement::getAttribute(int $name): mixed
+PDOStatement::getColumnMeta(int $column): array|false
+PDOStatement::nextRowset(): bool
+PDOStatement::rowCount(): int
+PDOStatement::setAttribute(int $attribute, mixed $value): bool
+PDOStatement::setFetchMode(int $mode, mixed ...$args)
+PDOStatement::getIterator(): Iterator
+DateTime::__construct(string $datetime = "now", ?DateTimeZone $timezone = null)
+DateTime::__serialize(): array
+DateTime::__unserialize(array $data): void
+DateTime::__wakeup(): void
+DateTime::__set_state(array $array): DateTime
+DateTime::createFromImmutable(DateTimeImmutable $object): static
+DateTime::createFromInterface(DateTimeInterface $object): DateTime
+DateTime::createFromFormat(string $format, string $datetime, ?DateTimeZone $timezone = null): DateTime|false
+DateTime::getLastErrors(): array|false
+DateTime::format(string $format): string
+DateTime::modify(string $modifier): DateTime|false
+DateTime::add(DateInterval $interval): DateTime
+DateTime::sub(DateInterval $interval): DateTime
+DateTime::getTimezone(): DateTimeZone|false
+DateTime::setTimezone(DateTimeZone $timezone): DateTime
+DateTime::getOffset(): int
+DateTime::setTime(int $hour, int $minute, int $second = 0, int $microsecond = 0): DateTime
+DateTime::setDate(int $year, int $month, int $day): DateTime
+DateTime::setISODate(int $year, int $week, int $dayOfWeek = 1): DateTime
+DateTime::setTimestamp(int $timestamp): DateTime
+DateTime::getTimestamp(): int
+DateTime::diff(DateTimeInterface $targetObject, bool $absolute = false): DateInterval
+DateTimeImmutable::__construct(string $datetime = "now", ?DateTimeZone $timezone = null)
+DateTimeImmutable::__serialize(): array
+DateTimeImmutable::__unserialize(array $data): void
+DateTimeImmutable::__wakeup(): void
+DateTimeImmutable::__set_state(array $array): DateTimeImmutable
+DateTimeImmutable::createFromFormat(string $format, string $datetime, ?DateTimeZone $timezone = null): DateTimeImmutable|false
+DateTimeImmutable::getLastErrors(): array|false
+DateTimeImmutable::format(string $format): string
+DateTimeImmutable::getTimezone(): DateTimeZone|false
+DateTimeImmutable::getOffset(): int
+DateTimeImmutable::getTimestamp(): int
+DateTimeImmutable::diff(DateTimeInterface $targetObject, bool $absolute = false): DateInterval
+DateTimeImmutable::modify(string $modifier): DateTimeImmutable|false
+DateTimeImmutable::add(DateInterval $interval): DateTimeImmutable
+DateTimeImmutable::sub(DateInterval $interval): DateTimeImmutable
+DateTimeImmutable::setTimezone(DateTimeZone $timezone): DateTimeImmutable
+DateTimeImmutable::setTime(int $hour, int $minute, int $second = 0, int $microsecond = 0): DateTimeImmutable
+DateTimeImmutable::setDate(int $year, int $month, int $day): DateTimeImmutable
+DateTimeImmutable::setISODate(int $year, int $week, int $dayOfWeek = 1): DateTimeImmutable
+DateTimeImmutable::setTimestamp(int $timestamp): DateTimeImmutable
+DateTimeImmutable::createFromMutable(DateTime $object): static
+DateTimeImmutable::createFromInterface(DateTimeInterface $object): DateTimeImmutable
+DateInterval::__construct(string $duration)
+DateInterval::createFromDateString(string $datetime): DateInterval|false
+DateInterval::format(string $format): string
+DateInterval::__serialize(): array
+DateInterval::__unserialize(array $data): void
+DateInterval::__wakeup(): void
+DateInterval::__set_state(array $array): DateInterval
+DateTimeZone::__construct(string $timezone)
+DateTimeZone::getName(): string
+DateTimeZone::getOffset(DateTimeInterface $datetime): int
+DateTimeZone::getTransitions(int $timestampBegin = PHP_INT_MIN, int $timestampEnd = PHP_INT_MAX): array|false
+DateTimeZone::getLocation(): array|false
+DateTimeZone::listAbbreviations(): array
+DateTimeZone::listIdentifiers(int $timezoneGroup = DateTimeZone::ALL, ?string $countryCode = null): array
+DateTimeZone::__serialize(): array
+DateTimeZone::__unserialize(array $data): void
+DateTimeZone::__wakeup(): void
+DateTimeZone::__set_state(array $array): DateTimeZone
+Exception::__construct(string $message = "", int $code = 0, ?Throwable $previous = null)
+Exception::__wakeup(): void
+Exception::getMessage(): string
+Exception::getCode()
+Exception::getFile(): string
+Exception::getLine(): int
+Exception::getTrace(): array
+Exception::getPrevious(): ?Throwable
+Exception::getTraceAsString(): string
+Exception::__toString(): string
+DOMDocument::__construct(string $version = "1.0", string $encoding = "")
+DOMDocument::createAttribute(string $localName)
+DOMDocument::createAttributeNS(?string $namespace, string $qualifiedName)
+DOMDocument::createCDATASection(string $data)
+DOMDocument::createComment(string $data): DOMComment
+DOMDocument::createDocumentFragment(): DOMDocumentFragment
+DOMDocument::createElement(string $localName, string $value = "")
+DOMDocument::createElementNS(?string $namespace, string $qualifiedName, string $value = "")
+DOMDocument::createEntityReference(string $name)
+DOMDocument::createProcessingInstruction(string $target, string $data = "")
+DOMDocument::createTextNode(string $data): DOMText
+DOMDocument::getElementById(string $elementId): ?DOMElement
+DOMDocument::getElementsByTagName(string $qualifiedName): DOMNodeList
+DOMDocument::getElementsByTagNameNS(?string $namespace, string $localName): DOMNodeList
+DOMDocument::importNode(DOMNode $node, bool $deep = false)
+DOMDocument::load(string $filename, int $options = 0): bool
+DOMDocument::loadXML(string $source, int $options = 0): bool
+DOMDocument::normalizeDocument(): void
+DOMDocument::registerNodeClass(string $baseClass, ?string $extendedClass): bool
+DOMDocument::save(string $filename, int $options = 0): int|false
+DOMDocument::loadHTML(string $source, int $options = 0): bool
+DOMDocument::loadHTMLFile(string $filename, int $options = 0): bool
+DOMDocument::saveHTML(?DOMNode $node = null): string|false
+DOMDocument::saveHTMLFile(string $filename): int|false
+DOMDocument::saveXML(?DOMNode $node = null, int $options = 0): string|false
+DOMDocument::schemaValidate(string $filename, int $flags = 0): bool
+DOMDocument::schemaValidateSource(string $source, int $flags = 0): bool
+DOMDocument::relaxNGValidate(string $filename): bool
+DOMDocument::relaxNGValidateSource(string $source): bool
+DOMDocument::validate(): bool
+DOMDocument::xinclude(int $options = 0): int|false
+DOMDocument::adoptNode(DOMNode $node): DOMNode|false
+DOMDocument::append(...$nodes): void
+DOMDocument::prepend(...$nodes): void
+DOMDocument::replaceChildren(...$nodes): void
+DOMDocument::__sleep(): array
+DOMDocument::__wakeup(): void
+DOMDocument::appendChild(DOMNode $node)
+DOMDocument::C14N(bool $exclusive = false, bool $withComments = false, ?array $xpath = null, ?array $nsPrefixes = null): string|false
+DOMDocument::C14NFile(string $uri, bool $exclusive = false, bool $withComments = false, ?array $xpath = null, ?array $nsPrefixes = null): int|false
+DOMDocument::cloneNode(bool $deep = false)
+DOMDocument::getLineNo(): int
+DOMDocument::getNodePath(): ?string
+DOMDocument::hasAttributes(): bool
+DOMDocument::hasChildNodes(): bool
+DOMDocument::insertBefore(DOMNode $node, ?DOMNode $child = null)
+DOMDocument::isDefaultNamespace(string $namespace): bool
+DOMDocument::isSameNode(DOMNode $otherNode): bool
+DOMDocument::isEqualNode(?DOMNode $otherNode): bool
+DOMDocument::isSupported(string $feature, string $version): bool
+DOMDocument::lookupNamespaceURI(?string $prefix): ?string
+DOMDocument::lookupPrefix(string $namespace): ?string
+DOMDocument::normalize(): void
+DOMDocument::removeChild(DOMNode $child)
+DOMDocument::replaceChild(DOMNode $node, DOMNode $child)
+DOMDocument::contains(DOMNode|DOMNameSpaceNode|null $other): bool
+DOMDocument::getRootNode(?array $options = null): DOMNode
+DOMElement::__construct(string $qualifiedName, ?string $value = null, string $namespace = "")
+DOMElement::getAttribute(string $qualifiedName): string
+DOMElement::getAttributeNames(): array
+DOMElement::getAttributeNS(?string $namespace, string $localName): string
+DOMElement::getAttributeNode(string $qualifiedName)
+DOMElement::getAttributeNodeNS(?string $namespace, string $localName)
+DOMElement::getElementsByTagName(string $qualifiedName): DOMNodeList
+DOMElement::getElementsByTagNameNS(?string $namespace, string $localName): DOMNodeList
+DOMElement::hasAttribute(string $qualifiedName): bool
+DOMElement::hasAttributeNS(?string $namespace, string $localName): bool
+DOMElement::removeAttribute(string $qualifiedName): bool
+DOMElement::removeAttributeNS(?string $namespace, string $localName): void
+DOMElement::removeAttributeNode(DOMAttr $attr)
+DOMElement::setAttribute(string $qualifiedName, string $value)
+DOMElement::setAttributeNS(?string $namespace, string $qualifiedName, string $value): void
+DOMElement::setAttributeNode(DOMAttr $attr)
+DOMElement::setAttributeNodeNS(DOMAttr $attr)
+DOMElement::setIdAttribute(string $qualifiedName, bool $isId): void
+DOMElement::setIdAttributeNS(string $namespace, string $qualifiedName, bool $isId): void
+DOMElement::setIdAttributeNode(DOMAttr $attr, bool $isId): void
+DOMElement::toggleAttribute(string $qualifiedName, ?bool $force = null): bool
+DOMElement::remove(): void
+DOMElement::before(...$nodes): void
+DOMElement::after(...$nodes): void
+DOMElement::replaceWith(...$nodes): void
+DOMElement::append(...$nodes): void
+DOMElement::prepend(...$nodes): void
+DOMElement::replaceChildren(...$nodes): void
+DOMElement::insertAdjacentElement(string $where, DOMElement $element): ?DOMElement
+DOMElement::insertAdjacentText(string $where, string $data): void
+DOMElement::__sleep(): array
+DOMElement::__wakeup(): void
+DOMElement::appendChild(DOMNode $node)
+DOMElement::C14N(bool $exclusive = false, bool $withComments = false, ?array $xpath = null, ?array $nsPrefixes = null): string|false
+DOMElement::C14NFile(string $uri, bool $exclusive = false, bool $withComments = false, ?array $xpath = null, ?array $nsPrefixes = null): int|false
+DOMElement::cloneNode(bool $deep = false)
+DOMElement::getLineNo(): int
+DOMElement::getNodePath(): ?string
+DOMElement::hasAttributes(): bool
+DOMElement::hasChildNodes(): bool
+DOMElement::insertBefore(DOMNode $node, ?DOMNode $child = null)
+DOMElement::isDefaultNamespace(string $namespace): bool
+DOMElement::isSameNode(DOMNode $otherNode): bool
+DOMElement::isEqualNode(?DOMNode $otherNode): bool
+DOMElement::isSupported(string $feature, string $version): bool
+DOMElement::lookupNamespaceURI(?string $prefix): ?string
+DOMElement::lookupPrefix(string $namespace): ?string
+DOMElement::normalize(): void
+DOMElement::removeChild(DOMNode $child)
+DOMElement::replaceChild(DOMNode $node, DOMNode $child)
+DOMElement::contains(DOMNode|DOMNameSpaceNode|null $other): bool
+DOMElement::getRootNode(?array $options = null): DOMNode
+DOMNode::__sleep(): array
+DOMNode::__wakeup(): void
+DOMNode::appendChild(DOMNode $node)
+DOMNode::C14N(bool $exclusive = false, bool $withComments = false, ?array $xpath = null, ?array $nsPrefixes = null): string|false
+DOMNode::C14NFile(string $uri, bool $exclusive = false, bool $withComments = false, ?array $xpath = null, ?array $nsPrefixes = null): int|false
+DOMNode::cloneNode(bool $deep = false)
+DOMNode::getLineNo(): int
+DOMNode::getNodePath(): ?string
+DOMNode::hasAttributes(): bool
+DOMNode::hasChildNodes(): bool
+DOMNode::insertBefore(DOMNode $node, ?DOMNode $child = null)
+DOMNode::isDefaultNamespace(string $namespace): bool
+DOMNode::isSameNode(DOMNode $otherNode): bool
+DOMNode::isEqualNode(?DOMNode $otherNode): bool
+DOMNode::isSupported(string $feature, string $version): bool
+DOMNode::lookupNamespaceURI(?string $prefix): ?string
+DOMNode::lookupPrefix(string $namespace): ?string
+DOMNode::normalize(): void
+DOMNode::removeChild(DOMNode $child)
+DOMNode::replaceChild(DOMNode $node, DOMNode $child)
+DOMNode::contains(DOMNode|DOMNameSpaceNode|null $other): bool
+DOMNode::getRootNode(?array $options = null): DOMNode
+DOMXPath::__construct(DOMDocument $document, bool $registerNodeNS = true)
+DOMXPath::evaluate(string $expression, ?DOMNode $contextNode = null, bool $registerNodeNS = true): mixed
+DOMXPath::query(string $expression, ?DOMNode $contextNode = null, bool $registerNodeNS = true): mixed
+DOMXPath::registerNamespace(string $prefix, string $namespace): bool
+DOMXPath::registerPhpFunctions(array|string|null $restrict = null): void
+SimpleXMLElement::xpath(string $expression): array|false|null
+SimpleXMLElement::registerXPathNamespace(string $prefix, string $namespace): bool
+SimpleXMLElement::asXML(?string $filename = null): string|bool
+SimpleXMLElement::saveXML(?string $filename = null): string|bool
+SimpleXMLElement::getNamespaces(bool $recursive = false): array
+SimpleXMLElement::getDocNamespaces(bool $recursive = false, bool $fromRoot = true): array|false
+SimpleXMLElement::children(?string $namespaceOrPrefix = null, bool $isPrefix = false): ?SimpleXMLElement
+SimpleXMLElement::attributes(?string $namespaceOrPrefix = null, bool $isPrefix = false): ?SimpleXMLElement
+SimpleXMLElement::__construct(string $data, int $options = 0, bool $dataIsURL = false, string $namespaceOrPrefix = "", bool $isPrefix = false)
+SimpleXMLElement::addChild(string $qualifiedName, ?string $value = null, ?string $namespace = null): ?SimpleXMLElement
+SimpleXMLElement::addAttribute(string $qualifiedName, string $value, ?string $namespace = null): void
+SimpleXMLElement::getName(): string
+SimpleXMLElement::__toString(): string
+SimpleXMLElement::count(): int
+SimpleXMLElement::rewind(): void
+SimpleXMLElement::valid(): bool
+SimpleXMLElement::current(): SimpleXMLElement
+SimpleXMLElement::key(): string
+SimpleXMLElement::next(): void
+SimpleXMLElement::hasChildren(): bool
+SimpleXMLElement::getChildren(): ?SimpleXMLElement
+XMLReader::close()
+XMLReader::getAttribute(string $name): ?string
+XMLReader::getAttributeNo(int $index): ?string
+XMLReader::getAttributeNs(string $name, string $namespace): ?string
+XMLReader::getParserProperty(int $property): bool
+XMLReader::isValid(): bool
+XMLReader::lookupNamespace(string $prefix): ?string
+XMLReader::moveToAttribute(string $name): bool
+XMLReader::moveToAttributeNo(int $index): bool
+XMLReader::moveToAttributeNs(string $name, string $namespace): bool
+XMLReader::moveToElement(): bool
+XMLReader::moveToFirstAttribute(): bool
+XMLReader::moveToNextAttribute(): bool
+XMLReader::read(): bool
+XMLReader::next(?string $name = null): bool
+XMLReader::open(string $uri, ?string $encoding = null, int $flags = 0)
+XMLReader::readInnerXml(): string
+XMLReader::readOuterXml(): string
+XMLReader::readString(): string
+XMLReader::setSchema(?string $filename): bool
+XMLReader::setParserProperty(int $property, bool $value): bool
+XMLReader::setRelaxNGSchema(?string $filename): bool
+XMLReader::setRelaxNGSchemaSource(?string $source): bool
+XMLReader::XML(string $source, ?string $encoding = null, int $flags = 0)
+XMLReader::expand(?DOMNode $baseNode = null): DOMNode|false
+XMLWriter::openUri(string $uri): bool
+XMLWriter::openMemory(): bool
+XMLWriter::setIndent(bool $enable): bool
+XMLWriter::setIndentString(string $indentation): bool
+XMLWriter::startComment(): bool
+XMLWriter::endComment(): bool
+XMLWriter::startAttribute(string $name): bool
+XMLWriter::endAttribute(): bool
+XMLWriter::writeAttribute(string $name, string $value): bool
+XMLWriter::startAttributeNs(?string $prefix, string $name, ?string $namespace): bool
+XMLWriter::writeAttributeNs(?string $prefix, string $name, ?string $namespace, string $value): bool
+XMLWriter::startElement(string $name): bool
+XMLWriter::endElement(): bool
+XMLWriter::fullEndElement(): bool
+XMLWriter::startElementNs(?string $prefix, string $name, ?string $namespace): bool
+XMLWriter::writeElement(string $name, ?string $content = null): bool
+XMLWriter::writeElementNs(?string $prefix, string $name, ?string $namespace, ?string $content = null): bool
+XMLWriter::startPi(string $target): bool
+XMLWriter::endPi(): bool
+XMLWriter::writePi(string $target, string $content): bool
+XMLWriter::startCdata(): bool
+XMLWriter::endCdata(): bool
+XMLWriter::writeCdata(string $content): bool
+XMLWriter::text(string $content): bool
+XMLWriter::writeRaw(string $content): bool
+XMLWriter::startDocument(?string $version = "1.0", ?string $encoding = null, ?string $standalone = null): bool
+XMLWriter::endDocument(): bool
+XMLWriter::writeComment(string $content): bool
+XMLWriter::startDtd(string $qualifiedName, ?string $publicId = null, ?string $systemId = null): bool
+XMLWriter::endDtd(): bool
+XMLWriter::writeDtd(string $name, ?string $publicId = null, ?string $systemId = null, ?string $content = null): bool
+XMLWriter::startDtdElement(string $qualifiedName): bool
+XMLWriter::endDtdElement(): bool
+XMLWriter::writeDtdElement(string $name, string $content): bool
+XMLWriter::startDtdAttlist(string $name): bool
+XMLWriter::endDtdAttlist(): bool
+XMLWriter::writeDtdAttlist(string $name, string $content): bool
+XMLWriter::startDtdEntity(string $name, bool $isParam): bool
+XMLWriter::endDtdEntity(): bool
+XMLWriter::writeDtdEntity(string $name, string $content, bool $isParam = false, ?string $publicId = null, ?string $systemId = null, ?string $notationData = null): bool
+XMLWriter::outputMemory(bool $flush = true): string
+XMLWriter::flush(bool $empty = true): string|int
+ZipArchive::open(string $filename, int $flags = 0): int|bool
+ZipArchive::setPassword(string $password): bool
+ZipArchive::close(): bool
+ZipArchive::count(): int
+ZipArchive::getStatusString(): string
+ZipArchive::clearError(): void
+ZipArchive::addEmptyDir(string $dirname, int $flags = 0): bool
+ZipArchive::addFromString(string $name, string $content, int $flags = ZipArchive::FL_OVERWRITE): bool
+ZipArchive::addFile(string $filepath, string $entryname = "", int $start = 0, int $length = ZipArchive::LENGTH_TO_END, int $flags = ZipArchive::FL_OVERWRITE): bool
+ZipArchive::replaceFile(string $filepath, int $index, int $start = 0, int $length = ZipArchive::LENGTH_TO_END, int $flags = 0): bool
+ZipArchive::addGlob(string $pattern, int $flags = 0, array $options = []): array|false
+ZipArchive::addPattern(string $pattern, string $path = ".", array $options = []): array|false
+ZipArchive::renameIndex(int $index, string $new_name): bool
+ZipArchive::renameName(string $name, string $new_name): bool
+ZipArchive::setArchiveComment(string $comment): bool
+ZipArchive::getArchiveComment(int $flags = 0): string|false
+ZipArchive::setArchiveFlag(int $flag, int $value): bool
+ZipArchive::getArchiveFlag(int $flag, int $flags = 0): int
+ZipArchive::setCommentIndex(int $index, string $comment): bool
+ZipArchive::setCommentName(string $name, string $comment): bool
+ZipArchive::setMtimeIndex(int $index, int $timestamp, int $flags = 0): bool
+ZipArchive::setMtimeName(string $name, int $timestamp, int $flags = 0): bool
+ZipArchive::getCommentIndex(int $index, int $flags = 0): string|false
+ZipArchive::getCommentName(string $name, int $flags = 0): string|false
+ZipArchive::deleteIndex(int $index): bool
+ZipArchive::deleteName(string $name): bool
+ZipArchive::statName(string $name, int $flags = 0): array|false
+ZipArchive::statIndex(int $index, int $flags = 0): array|false
+ZipArchive::locateName(string $name, int $flags = 0): int|false
+ZipArchive::getNameIndex(int $index, int $flags = 0): string|false
+ZipArchive::unchangeArchive(): bool
+ZipArchive::unchangeAll(): bool
+ZipArchive::unchangeIndex(int $index): bool
+ZipArchive::unchangeName(string $name): bool
+ZipArchive::extractTo(string $pathto, array|string|null $files = null): bool
+ZipArchive::getFromName(string $name, int $len = 0, int $flags = 0): string|false
+ZipArchive::getFromIndex(int $index, int $len = 0, int $flags = 0): string|false
+ZipArchive::getStreamIndex(int $index, int $flags = 0)
+ZipArchive::getStreamName(string $name, int $flags = 0)
+ZipArchive::getStream(string $name)
+ZipArchive::setExternalAttributesName(string $name, int $opsys, int $attr, int $flags = 0): bool
+ZipArchive::setExternalAttributesIndex(int $index, int $opsys, int $attr, int $flags = 0): bool
+ZipArchive::getExternalAttributesName(string $name, &$opsys, &$attr, int $flags = 0): bool
+ZipArchive::getExternalAttributesIndex(int $index, &$opsys, &$attr, int $flags = 0): bool
+ZipArchive::setCompressionName(string $name, int $method, int $compflags = 0): bool
+ZipArchive::setCompressionIndex(int $index, int $method, int $compflags = 0): bool
+ZipArchive::setEncryptionName(string $name, int $method, ?string $password = null): bool
+ZipArchive::setEncryptionIndex(int $index, int $method, ?string $password = null): bool
+ZipArchive::registerProgressCallback(float $rate, callable $callback): bool
+ZipArchive::registerCancelCallback(callable $callback): bool
+ZipArchive::isCompressionMethodSupported(int $method, bool $enc = true): bool
+ZipArchive::isEncryptionMethodSupported(int $method, bool $enc = true): bool
+ArrayObject::__construct(object|array $array = [], int $flags = 0, string $iteratorClass = "ArrayIterator")
+ArrayObject::offsetExists(mixed $key): bool
+ArrayObject::offsetGet(mixed $key): mixed
+ArrayObject::offsetSet(mixed $key, mixed $value): void
+ArrayObject::offsetUnset(mixed $key): void
+ArrayObject::append(mixed $value): void
+ArrayObject::getArrayCopy(): array
+ArrayObject::count(): int
+ArrayObject::getFlags(): int
+ArrayObject::setFlags(int $flags): void
+ArrayObject::asort(int $flags = SORT_REGULAR): true
+ArrayObject::ksort(int $flags = SORT_REGULAR): true
+ArrayObject::uasort(callable $callback): true
+ArrayObject::uksort(callable $callback): true
+ArrayObject::natsort(): true
+ArrayObject::natcasesort(): true
+ArrayObject::unserialize(string $data): void
+ArrayObject::serialize(): string
+ArrayObject::__serialize(): array
+ArrayObject::__unserialize(array $data): void
+ArrayObject::getIterator(): Iterator
+ArrayObject::exchangeArray(object|array $array): array
+ArrayObject::setIteratorClass(string $iteratorClass): void
+ArrayObject::getIteratorClass(): string
+ArrayObject::__debugInfo(): array
+ArrayIterator::__construct(object|array $array = [], int $flags = 0)
+ArrayIterator::offsetExists(mixed $key): bool
+ArrayIterator::offsetGet(mixed $key): mixed
+ArrayIterator::offsetSet(mixed $key, mixed $value): void
+ArrayIterator::offsetUnset(mixed $key): void
+ArrayIterator::append(mixed $value): void
+ArrayIterator::getArrayCopy(): array
+ArrayIterator::count(): int
+ArrayIterator::getFlags(): int
+ArrayIterator::setFlags(int $flags): void
+ArrayIterator::asort(int $flags = SORT_REGULAR): true
+ArrayIterator::ksort(int $flags = SORT_REGULAR): true
+ArrayIterator::uasort(callable $callback): true
+ArrayIterator::uksort(callable $callback): true
+ArrayIterator::natsort(): true
+ArrayIterator::natcasesort(): true
+ArrayIterator::unserialize(string $data): void
+ArrayIterator::serialize(): string
+ArrayIterator::__serialize(): array
+ArrayIterator::__unserialize(array $data): void
+ArrayIterator::rewind(): void
+ArrayIterator::current(): mixed
+ArrayIterator::key(): string|int|null
+ArrayIterator::next(): void
+ArrayIterator::valid(): bool
+ArrayIterator::seek(int $offset): void
+ArrayIterator::__debugInfo(): array
+SplFileObject::__construct(string $filename, string $mode = "r", bool $useIncludePath = false, $context = null)
+SplFileObject::rewind(): void
+SplFileObject::eof(): bool
+SplFileObject::valid(): bool
+SplFileObject::fgets(): string
+SplFileObject::fread(int $length): string|false
+SplFileObject::fgetcsv(string $separator = ",", string $enclosure = "\"", string $escape = "\\"): array|false
+SplFileObject::fputcsv(array $fields, string $separator = ",", string $enclosure = "\"", string $escape = "\\", string $eol = "\n"): int|false
+SplFileObject::setCsvControl(string $separator = ",", string $enclosure = "\"", string $escape = "\\"): void
+SplFileObject::getCsvControl(): array
+SplFileObject::flock(int $operation, &$wouldBlock = null): bool
+SplFileObject::fflush(): bool
+SplFileObject::ftell(): int|false
+SplFileObject::fseek(int $offset, int $whence = SEEK_SET): int
+SplFileObject::fgetc(): string|false
+SplFileObject::fpassthru(): int
+SplFileObject::fscanf(string $format, mixed &...$vars): array|int|null
+SplFileObject::fwrite(string $data, int $length = 0): int|false
+SplFileObject::fstat(): array
+SplFileObject::ftruncate(int $size): bool
+SplFileObject::current(): array|string|false
+SplFileObject::key(): int
+SplFileObject::next(): void
+SplFileObject::setFlags(int $flags): void
+SplFileObject::getFlags(): int
+SplFileObject::setMaxLineLen(int $maxLength): void
+SplFileObject::getMaxLineLen(): int
+SplFileObject::hasChildren(): false
+SplFileObject::getChildren(): null
+SplFileObject::seek(int $line): void
+SplFileObject::getCurrentLine(): string
+SplFileObject::__toString(): string
+SplFileObject::getPath(): string
+SplFileObject::getFilename(): string
+SplFileObject::getExtension(): string
+SplFileObject::getBasename(string $suffix = ""): string
+SplFileObject::getPathname(): string
+SplFileObject::getPerms(): int|false
+SplFileObject::getInode(): int|false
+SplFileObject::getSize(): int|false
+SplFileObject::getOwner(): int|false
+SplFileObject::getGroup(): int|false
+SplFileObject::getATime(): int|false
+SplFileObject::getMTime(): int|false
+SplFileObject::getCTime(): int|false
+SplFileObject::getType(): string|false
+SplFileObject::isWritable(): bool
+SplFileObject::isReadable(): bool
+SplFileObject::isExecutable(): bool
+SplFileObject::isFile(): bool
+SplFileObject::isDir(): bool
+SplFileObject::isLink(): bool
+SplFileObject::getLinkTarget(): string|false
+SplFileObject::getRealPath(): string|false
+SplFileObject::getFileInfo(?string $class = null): SplFileInfo
+SplFileObject::getPathInfo(?string $class = null): ?SplFileInfo
+SplFileObject::openFile(string $mode = "r", bool $useIncludePath = false, $context = null): SplFileObject
+SplFileObject::setFileClass(string $class = "SplFileObject"): void
+SplFileObject::setInfoClass(string $class = "SplFileInfo"): void
+SplFileObject::__debugInfo(): array
+SplFileObject::_bad_state_ex(): void
+SplFileInfo::__construct(string $filename)
+SplFileInfo::getPath(): string
+SplFileInfo::getFilename(): string
+SplFileInfo::getExtension(): string
+SplFileInfo::getBasename(string $suffix = ""): string
+SplFileInfo::getPathname(): string
+SplFileInfo::getPerms(): int|false
+SplFileInfo::getInode(): int|false
+SplFileInfo::getSize(): int|false
+SplFileInfo::getOwner(): int|false
+SplFileInfo::getGroup(): int|false
+SplFileInfo::getATime(): int|false
+SplFileInfo::getMTime(): int|false
+SplFileInfo::getCTime(): int|false
+SplFileInfo::getType(): string|false
+SplFileInfo::isWritable(): bool
+SplFileInfo::isReadable(): bool
+SplFileInfo::isExecutable(): bool
+SplFileInfo::isFile(): bool
+SplFileInfo::isDir(): bool
+SplFileInfo::isLink(): bool
+SplFileInfo::getLinkTarget(): string|false
+SplFileInfo::getRealPath(): string|false
+SplFileInfo::getFileInfo(?string $class = null): SplFileInfo
+SplFileInfo::getPathInfo(?string $class = null): ?SplFileInfo
+SplFileInfo::openFile(string $mode = "r", bool $useIncludePath = false, $context = null): SplFileObject
+SplFileInfo::setFileClass(string $class = "SplFileObject"): void
+SplFileInfo::setInfoClass(string $class = "SplFileInfo"): void
+SplFileInfo::__toString(): string
+SplFileInfo::__debugInfo(): array
+SplFileInfo::_bad_state_ex(): void
+DirectoryIterator::__construct(string $directory)
+DirectoryIterator::getFilename(): string
+DirectoryIterator::getExtension(): string
+DirectoryIterator::getBasename(string $suffix = ""): string
+DirectoryIterator::isDot(): bool
+DirectoryIterator::rewind(): void
+DirectoryIterator::valid(): bool
+DirectoryIterator::key(): mixed
+DirectoryIterator::current(): mixed
+DirectoryIterator::next(): void
+DirectoryIterator::seek(int $offset): void
+DirectoryIterator::__toString(): string
+DirectoryIterator::getPath(): string
+DirectoryIterator::getPathname(): string
+DirectoryIterator::getPerms(): int|false
+DirectoryIterator::getInode(): int|false
+DirectoryIterator::getSize(): int|false
+DirectoryIterator::getOwner(): int|false
+DirectoryIterator::getGroup(): int|false
+DirectoryIterator::getATime(): int|false
+DirectoryIterator::getMTime(): int|false
+DirectoryIterator::getCTime(): int|false
+DirectoryIterator::getType(): string|false
+DirectoryIterator::isWritable(): bool
+DirectoryIterator::isReadable(): bool
+DirectoryIterator::isExecutable(): bool
+DirectoryIterator::isFile(): bool
+DirectoryIterator::isDir(): bool
+DirectoryIterator::isLink(): bool
+DirectoryIterator::getLinkTarget(): string|false
+DirectoryIterator::getRealPath(): string|false
+DirectoryIterator::getFileInfo(?string $class = null): SplFileInfo
+DirectoryIterator::getPathInfo(?string $class = null): ?SplFileInfo
+DirectoryIterator::openFile(string $mode = "r", bool $useIncludePath = false, $context = null): SplFileObject
+DirectoryIterator::setFileClass(string $class = "SplFileObject"): void
+DirectoryIterator::setInfoClass(string $class = "SplFileInfo"): void
+DirectoryIterator::__debugInfo(): array
+DirectoryIterator::_bad_state_ex(): void
+SQLite3::__construct(string $filename, int $flags = 6, string $encryptionKey = "")
+SQLite3::open(string $filename, int $flags = 6, string $encryptionKey = ""): void
+SQLite3::close()
+SQLite3::version(): array
+SQLite3::lastInsertRowID(): int
+SQLite3::lastErrorCode(): int
+SQLite3::lastExtendedErrorCode(): int
+SQLite3::lastErrorMsg(): string
+SQLite3::changes(): int
+SQLite3::busyTimeout(int $milliseconds): bool
+SQLite3::loadExtension(string $name): bool
+SQLite3::backup(SQLite3 $destination, string $sourceDatabase = "main", string $destinationDatabase = "main"): bool
+SQLite3::escapeString(string $string): string
+SQLite3::prepare(string $query): SQLite3Stmt|false
+SQLite3::exec(string $query): bool
+SQLite3::query(string $query): SQLite3Result|false
+SQLite3::querySingle(string $query, bool $entireRow = false): mixed
+SQLite3::createFunction(string $name, callable $callback, int $argCount = -1, int $flags = 0): bool
+SQLite3::createAggregate(string $name, callable $stepCallback, callable $finalCallback, int $argCount = -1): bool
+SQLite3::createCollation(string $name, callable $callback): bool
+SQLite3::openBlob(string $table, string $column, int $rowid, string $database = "main", int $flags = SQLITE3_OPEN_READONLY)
+SQLite3::enableExceptions(bool $enable = false): bool
+SQLite3::enableExtendedResultCodes(bool $enable = true): bool
+SQLite3::setAuthorizer(?callable $callback): bool
+SQLite3Stmt::bindParam(string|int $param, mixed &$var, int $type = SQLITE3_TEXT): bool
+SQLite3Stmt::bindValue(string|int $param, mixed $value, int $type = SQLITE3_TEXT): bool
+SQLite3Stmt::clear(): bool
+SQLite3Stmt::close(): bool
+SQLite3Stmt::execute(): SQLite3Result|false
+SQLite3Stmt::getSQL(bool $expand = false): string|false
+SQLite3Stmt::paramCount(): int
+SQLite3Stmt::readOnly(): bool
+SQLite3Stmt::reset(): bool
+SQLite3Result::numColumns(): int
+SQLite3Result::columnName(int $column): string|false
+SQLite3Result::columnType(int $column): int|false
+SQLite3Result::fetchArray(int $mode = SQLITE3_BOTH): array|false
+SQLite3Result::reset(): bool
+SQLite3Result::finalize()
+Redis::__construct()
+Redis::__destruct()
+Redis::_prefix($key)
+Redis::_serialize($value)
+Redis::_unserialize($value)
+Redis::_pack($value)
+Redis::_unpack($value)
+Redis::_compress($value)
+Redis::_uncompress($value)
+Redis::acl($subcmd, ...$args)
+Redis::append($key, $value)
+Redis::auth($auth)
+Redis::bgSave()
+Redis::bgrewriteaof()
+Redis::bitcount($key)
+Redis::bitop($operation, $ret_key, $key, ...$other_keys)
+Redis::bitpos($key, $bit, $start = ?, $end = ?)
+Redis::blPop($key, $timeout_or_key, ...$extra_args)
+Redis::brPop($key, $timeout_or_key, ...$extra_args)
+Redis::brpoplpush($src, $dst, $timeout)
+Redis::bzPopMax($key, $timeout_or_key, ...$extra_args)
+Redis::bzPopMin($key, $timeout_or_key, ...$extra_args)
+Redis::clearLastError()
+Redis::client($cmd, ...$args)
+Redis::close()
+Redis::command(...$args)
+Redis::config($cmd, $key, $value = ?)
+Redis::connect($host, $port = ?, $timeout = ?, $retry_interval = ?)
+Redis::dbSize()
+Redis::debug($key)
+Redis::decr($key)
+Redis::decrBy($key, $value)
+Redis::del($key, ...$other_keys)
+Redis::discard()
+Redis::dump($key)
+Redis::echo($msg)
+Redis::eval($script, $args = ?, $num_keys = ?)
+Redis::evalsha($script_sha, $args = ?, $num_keys = ?)
+Redis::exec()
+Redis::exists($key, ...$other_keys)
+Redis::expire($key, $timeout)
+Redis::expireAt($key, $timestamp)
+Redis::flushAll($async = ?)
+Redis::flushDB($async = ?)
+Redis::geoadd($key, $lng, $lat, $member, ...$other_triples)
+Redis::geodist($key, $src, $dst, $unit = ?)
+Redis::geohash($key, $member, ...$other_members)
+Redis::geopos($key, $member, ...$other_members)
+Redis::georadius($key, $lng, $lan, $radius, $unit, array $opts = ?)
+Redis::georadius_ro($key, $lng, $lan, $radius, $unit, array $opts = ?)
+Redis::georadiusbymember($key, $member, $radius, $unit, array $opts = ?)
+Redis::georadiusbymember_ro($key, $member, $radius, $unit, array $opts = ?)
+Redis::get($key)
+Redis::getAuth()
+Redis::getBit($key, $offset)
+Redis::getDBNum()
+Redis::getHost()
+Redis::getLastError()
+Redis::getMode()
+Redis::getOption($option)
+Redis::getPersistentID()
+Redis::getPort()
+Redis::getRange($key, $start, $end)
+Redis::getReadTimeout()
+Redis::getSet($key, $value)
+Redis::getTimeout()
+Redis::hDel($key, $member, ...$other_members)
+Redis::hExists($key, $member)
+Redis::hGet($key, $member)
+Redis::hGetAll($key)
+Redis::hIncrBy($key, $member, $value)
+Redis::hIncrByFloat($key, $member, $value)
+Redis::hKeys($key)
+Redis::hLen($key)
+Redis::hMget($key, array $keys)
+Redis::hMset($key, array $pairs)
+Redis::hSet($key, $member, $value)
+Redis::hSetNx($key, $member, $value)
+Redis::hStrLen($key, $member)
+Redis::hVals($key)
+Redis::hscan($str_key, &$i_iterator, $str_pattern = ?, $i_count = ?)
+Redis::incr($key)
+Redis::incrBy($key, $value)
+Redis::incrByFloat($key, $value)
+Redis::info($option = ?)
+Redis::isConnected()
+Redis::keys($pattern)
+Redis::lInsert($key, $position, $pivot, $value)
+Redis::lLen($key)
+Redis::lPop($key)
+Redis::lPush($key, $value)
+Redis::lPushx($key, $value)
+Redis::lSet($key, $index, $value)
+Redis::lastSave()
+Redis::lindex($key, $index)
+Redis::lrange($key, $start, $end)
+Redis::lrem($key, $value, $count)
+Redis::ltrim($key, $start, $stop)
+Redis::mget(array $keys)
+Redis::migrate($host, $port, $key, $db, $timeout, $copy = ?, $replace = ?)
+Redis::move($key, $dbindex)
+Redis::mset(array $pairs)
+Redis::msetnx(array $pairs)
+Redis::multi($mode = ?)
+Redis::object($field, $key)
+Redis::pconnect($host, $port = ?, $timeout = ?)
+Redis::persist($key)
+Redis::pexpire($key, $timestamp)
+Redis::pexpireAt($key, $timestamp)
+Redis::pfadd($key, array $elements)
+Redis::pfcount($key)
+Redis::pfmerge($dstkey, array $keys)
+Redis::ping()
+Redis::pipeline()
+Redis::psetex($key, $expire, $value)
+Redis::psubscribe(array $patterns, $callback)
+Redis::pttl($key)
+Redis::publish($channel, $message)
+Redis::pubsub($cmd, ...$args)
+Redis::punsubscribe($pattern, ...$other_patterns)
+Redis::rPop($key)
+Redis::rPush($key, $value)
+Redis::rPushx($key, $value)
+Redis::randomKey()
+Redis::rawcommand($cmd, ...$args)
+Redis::rename($key, $newkey)
+Redis::renameNx($key, $newkey)
+Redis::restore($ttl, $key, $value)
+Redis::role()
+Redis::rpoplpush($src, $dst)
+Redis::sAdd($key, $value)
+Redis::sAddArray($key, array $options)
+Redis::sDiff($key, ...$other_keys)
+Redis::sDiffStore($dst, $key, ...$other_keys)
+Redis::sInter($key, ...$other_keys)
+Redis::sInterStore($dst, $key, ...$other_keys)
+Redis::sMembers($key)
+Redis::sMisMember($key, $member, ...$other_members)
+Redis::sMove($src, $dst, $value)
+Redis::sPop($key)
+Redis::sRandMember($key, $count = ?)
+Redis::sUnion($key, ...$other_keys)
+Redis::sUnionStore($dst, $key, ...$other_keys)
+Redis::save()
+Redis::scan(&$i_iterator, $str_pattern = ?, $i_count = ?)
+Redis::scard($key)
+Redis::script($cmd, ...$args)
+Redis::select($dbindex)
+Redis::set($key, $value, $opts = ?)
+Redis::setBit($key, $offset, $value)
+Redis::setOption($option, $value)
+Redis::setRange($key, $offset, $value)
+Redis::setex($key, $expire, $value)
+Redis::setnx($key, $value)
+Redis::sismember($key, $value)
+Redis::slaveof($host = ?, $port = ?)
+Redis::slowlog($arg, $option = ?)
+Redis::sort($key, array $options = ?)
+Redis::sortAsc($key, $pattern = ?, $get = ?, $start = ?, $end = ?, $getList = ?)
+Redis::sortAscAlpha($key, $pattern = ?, $get = ?, $start = ?, $end = ?, $getList = ?)
+Redis::sortDesc($key, $pattern = ?, $get = ?, $start = ?, $end = ?, $getList = ?)
+Redis::sortDescAlpha($key, $pattern = ?, $get = ?, $start = ?, $end = ?, $getList = ?)
+Redis::srem($key, $member, ...$other_members)
+Redis::sscan($str_key, &$i_iterator, $str_pattern = ?, $i_count = ?)
+Redis::strlen($key)
+Redis::subscribe(array $channels, $callback)
+Redis::swapdb($srcdb, $dstdb)
+Redis::time()
+Redis::ttl($key)
+Redis::type($key)
+Redis::unlink($key, ...$other_keys)
+Redis::unsubscribe($channel, ...$other_channels)
+Redis::unwatch()
+Redis::wait($numslaves, $timeout)
+Redis::watch($key, ...$other_keys)
+Redis::xack($str_key, $str_group, array $arr_ids)
+Redis::xadd($str_key, $str_id, array $arr_fields, $i_maxlen = ?, $boo_approximate = ?)
+Redis::xclaim($str_key, $str_group, $str_consumer, $i_min_idle, array $arr_ids, array $arr_opts = ?)
+Redis::xdel($str_key, array $arr_ids)
+Redis::xgroup($str_operation, $str_key = ?, $str_arg1 = ?, $str_arg2 = ?, $str_arg3 = ?)
+Redis::xinfo($str_cmd, $str_key = ?, $str_group = ?)
+Redis::xlen($key)
+Redis::xpending($str_key, $str_group, $str_start = ?, $str_end = ?, $i_count = ?, $str_consumer = ?)
+Redis::xrange($str_key, $str_start, $str_end, $i_count = ?)
+Redis::xread(array $arr_streams, $i_count = ?, $i_block = ?)
+Redis::xreadgroup($str_group, $str_consumer, array $arr_streams, $i_count = ?, $i_block = ?)
+Redis::xrevrange($str_key, $str_start, $str_end, $i_count = ?)
+Redis::xtrim($str_key, $i_maxlen, $boo_approximate = ?)
+Redis::zAdd($key, $score, $value, ...$extra_args)
+Redis::zCard($key)
+Redis::zCount($key, $min, $max)
+Redis::zIncrBy($key, $value, $member)
+Redis::zLexCount($key, $min, $max)
+Redis::zPopMax($key)
+Redis::zPopMin($key)
+Redis::zRange($key, $start, $end, $scores = ?)
+Redis::zRangeByLex($key, $min, $max, $offset = ?, $limit = ?)
+Redis::zRangeByScore($key, $start, $end, array $options = ?)
+Redis::zRank($key, $member)
+Redis::zRem($key, $member, ...$other_members)
+Redis::zRemRangeByLex($key, $min, $max)
+Redis::zRemRangeByRank($key, $start, $end)
+Redis::zRemRangeByScore($key, $min, $max)
+Redis::zRevRange($key, $start, $end, $scores = ?)
+Redis::zRevRangeByLex($key, $min, $max, $offset = ?, $limit = ?)
+Redis::zRevRangeByScore($key, $start, $end, array $options = ?)
+Redis::zRevRank($key, $member)
+Redis::zScore($key, $member)
+Redis::zinterstore($key, array $keys, ?array $weights = ?, $aggregate = ?)
+Redis::zscan($str_key, &$i_iterator, $str_pattern = ?, $i_count = ?)
+Redis::zunionstore($key, array $keys, ?array $weights = ?, $aggregate = ?)
+Redis::delete($key, ...$other_keys)
+Redis::evaluate($script, $args = ?, $num_keys = ?)
+Redis::evaluateSha($script_sha, $args = ?, $num_keys = ?)
+Redis::getKeys($pattern)
+Redis::getMultiple(array $keys)
+Redis::lGet($key, $index)
+Redis::lGetRange($key, $start, $end)
+Redis::lRemove($key, $value, $count)
+Redis::lSize($key)
+Redis::listTrim($key, $start, $stop)
+Redis::open($host, $port = ?, $timeout = ?, $retry_interval = ?)
+Redis::popen($host, $port = ?, $timeout = ?)
+Redis::renameKey($key, $newkey)
+Redis::sContains($key, $value)
+Redis::sGetMembers($key)
+Redis::sRemove($key, $member, ...$other_members)
+Redis::sSize($key)
+Redis::sendEcho($msg)
+Redis::setTimeout($key, $timeout)
+Redis::substr($key, $start, $end)
+Redis::zDelete($key, $member, ...$other_members)
+Redis::zDeleteRangeByRank($key, $min, $max)
+Redis::zDeleteRangeByScore($key, $min, $max)
+Redis::zInter($key, array $keys, ?array $weights = ?, $aggregate = ?)
+Redis::zRemove($key, $member, ...$other_members)
+Redis::zRemoveRangeByScore($key, $min, $max)
+Redis::zReverseRange($key, $start, $end, $scores = ?)
+Redis::zSize($key)
+Redis::zUnion($key, array $keys, ?array $weights = ?, $aggregate = ?)
+Closure::bind(Closure $closure, ?object $newThis, object|string|null $newScope = "static"): ?Closure
+Closure::bindTo(?object $newThis, object|string|null $newScope = "static"): ?Closure
+Closure::call(object $newThis, mixed ...$args): mixed
+Closure::fromCallable(callable $callback): Closure
+Closure::__invoke()
+Generator::rewind(): void
+Generator::valid(): bool
+Generator::current(): mixed
+Generator::key(): mixed
+Generator::next(): void
+Generator::send(mixed $value): mixed
+Generator::throw(Throwable $exception): mixed
+Generator::getReturn(): mixed
+IntlDateFormatter::__construct(?string $locale, int $dateType = IntlDateFormatter::FULL, int $timeType = IntlDateFormatter::FULL, $timezone = null, $calendar = null, ?string $pattern = null)
+IntlDateFormatter::create(?string $locale, int $dateType = IntlDateFormatter::FULL, int $timeType = IntlDateFormatter::FULL, $timezone = null, IntlCalendar|int|null $calendar = null, ?string $pattern = null): ?IntlDateFormatter
+IntlDateFormatter::getDateType(): int|false
+IntlDateFormatter::getTimeType(): int|false
+IntlDateFormatter::getCalendar(): int|false
+IntlDateFormatter::setCalendar(IntlCalendar|int|null $calendar): bool
+IntlDateFormatter::getTimeZoneId(): string|false
+IntlDateFormatter::getCalendarObject(): IntlCalendar|false|null
+IntlDateFormatter::getTimeZone(): IntlTimeZone|false
+IntlDateFormatter::setTimeZone($timezone): bool
+IntlDateFormatter::setPattern(string $pattern): bool
+IntlDateFormatter::getPattern(): string|false
+IntlDateFormatter::getLocale(int $type = ULOC_ACTUAL_LOCALE): string|false
+IntlDateFormatter::setLenient(bool $lenient): void
+IntlDateFormatter::isLenient(): bool
+IntlDateFormatter::format($datetime): string|false
+IntlDateFormatter::formatObject($datetime, $format = null, ?string $locale = null): string|false
+IntlDateFormatter::parse(string $string, &$offset = null): int|float|false
+IntlDateFormatter::localtime(string $string, &$offset = null): array|false
+IntlDateFormatter::getErrorCode(): int
+IntlDateFormatter::getErrorMessage(): string
+NumberFormatter::__construct(string $locale, int $style, ?string $pattern = null)
+NumberFormatter::create(string $locale, int $style, ?string $pattern = null): ?NumberFormatter
+NumberFormatter::format(int|float $num, int $type = NumberFormatter::TYPE_DEFAULT): string|false
+NumberFormatter::parse(string $string, int $type = NumberFormatter::TYPE_DOUBLE, &$offset = null): int|float|false
+NumberFormatter::formatCurrency(float $amount, string $currency): string|false
+NumberFormatter::parseCurrency(string $string, &$currency, &$offset = null): float|false
+NumberFormatter::setAttribute(int $attribute, int|float $value): bool
+NumberFormatter::getAttribute(int $attribute): int|float|false
+NumberFormatter::setTextAttribute(int $attribute, string $value): bool
+NumberFormatter::getTextAttribute(int $attribute): string|false
+NumberFormatter::setSymbol(int $symbol, string $value): bool
+NumberFormatter::getSymbol(int $symbol): string|false
+NumberFormatter::setPattern(string $pattern): bool
+NumberFormatter::getPattern(): string|false
+NumberFormatter::getLocale(int $type = ULOC_ACTUAL_LOCALE): string|false
+NumberFormatter::getErrorCode(): int
+NumberFormatter::getErrorMessage(): string
+finfo::__construct(int $flags = FILEINFO_NONE, ?string $magic_database = null)
+finfo::file(string $filename, int $flags = FILEINFO_NONE, $context = null): string|false
+finfo::buffer(string $string, int $flags = FILEINFO_NONE, $context = null): string|false
+finfo::set_flags(int $flags)
+Phar::__construct(string $filename, int $flags = 12288, ?string $alias = null)
+Phar::__destruct()
+Phar::addEmptyDir(string $directory): void
+Phar::addFile(string $filename, ?string $localName = null): void
+Phar::addFromString(string $localName, string $contents): void
+Phar::buildFromDirectory(string $directory, string $pattern = ""): array
+Phar::buildFromIterator(Traversable $iterator, ?string $baseDirectory = null): array
+Phar::compressFiles(int $compression): void
+Phar::decompressFiles()
+Phar::compress(int $compression, ?string $extension = null): ?Phar
+Phar::decompress(?string $extension = null): ?Phar
+Phar::convertToExecutable(?int $format = null, ?int $compression = null, ?string $extension = null): ?Phar
+Phar::convertToData(?int $format = null, ?int $compression = null, ?string $extension = null): ?PharData
+Phar::copy(string $from, string $to)
+Phar::count(int $mode = COUNT_NORMAL): int
+Phar::delete(string $localName)
+Phar::delMetadata()
+Phar::extractTo(string $directory, array|string|null $files = null, bool $overwrite = false): bool
+Phar::getAlias(): ?string
+Phar::getPath(): string
+Phar::getMetadata(array $unserializeOptions = []): mixed
+Phar::getModified(): bool
+Phar::getSignature(): array|false
+Phar::getStub(): string
+Phar::getVersion(): string
+Phar::hasMetadata(): bool
+Phar::isBuffering(): bool
+Phar::isCompressed(): int|false
+Phar::isFileFormat(int $format): bool
+Phar::isWritable(): bool
+Phar::offsetExists($localName): bool
+Phar::offsetGet($localName): SplFileInfo
+Phar::offsetSet($localName, $value): void
+Phar::offsetUnset($localName): void
+Phar::setAlias(string $alias): bool
+Phar::setDefaultStub(?string $index = null, ?string $webIndex = null): bool
+Phar::setMetadata(mixed $metadata): void
+Phar::setSignatureAlgorithm(int $algo, ?string $privateKey = null): void
+Phar::setStub($stub, int $length = ?)
+Phar::startBuffering(): void
+Phar::stopBuffering(): void
+Phar::apiVersion(): string
+Phar::canCompress(int $compression = 0): bool
+Phar::canWrite(): bool
+Phar::createDefaultStub(?string $index = null, ?string $webIndex = null): string
+Phar::getSupportedCompression(): array
+Phar::getSupportedSignatures(): array
+Phar::interceptFileFuncs(): void
+Phar::isValidPharFilename(string $filename, bool $executable = true): bool
+Phar::loadPhar(string $filename, ?string $alias = null): bool
+Phar::mapPhar(?string $alias = null, int $offset = 0): bool
+Phar::running(bool $returnPhar = true): string
+Phar::mount(string $pharPath, string $externalPath): void
+Phar::mungServer(array $variables): void
+Phar::unlinkArchive(string $filename): bool
+Phar::webPhar(?string $alias = null, ?string $index = null, ?string $fileNotFoundScript = null, array $mimeTypes = [], ?callable $rewrite = null): void
+Phar::hasChildren(bool $allowLinks = false): bool
+Phar::getChildren(): RecursiveDirectoryIterator
+Phar::getSubPath(): string
+Phar::getSubPathname(): string
+Phar::rewind(): void
+Phar::key(): string
+Phar::current(): SplFileInfo|FilesystemIterator|string
+Phar::getFlags(): int
+Phar::setFlags(int $flags): void
+Phar::getFilename(): string
+Phar::getExtension(): string
+Phar::getBasename(string $suffix = ""): string
+Phar::isDot(): bool
+Phar::valid(): bool
+Phar::next(): void
+Phar::seek(int $offset): void
+Phar::__toString(): string
+Phar::getPathname(): string
+Phar::getPerms(): int|false
+Phar::getInode(): int|false
+Phar::getSize(): int|false
+Phar::getOwner(): int|false
+Phar::getGroup(): int|false
+Phar::getATime(): int|false
+Phar::getMTime(): int|false
+Phar::getCTime(): int|false
+Phar::getType(): string|false
+Phar::isReadable(): bool
+Phar::isExecutable(): bool
+Phar::isFile(): bool
+Phar::isDir(): bool
+Phar::isLink(): bool
+Phar::getLinkTarget(): string|false
+Phar::getRealPath(): string|false
+Phar::getFileInfo(?string $class = null): SplFileInfo
+Phar::getPathInfo(?string $class = null): ?SplFileInfo
+Phar::openFile(string $mode = "r", bool $useIncludePath = false, $context = null): SplFileObject
+Phar::setFileClass(string $class = "SplFileObject"): void
+Phar::setInfoClass(string $class = "SplFileInfo"): void
+Phar::__debugInfo(): array
+Phar::_bad_state_ex(): void
+ReflectionClass::__construct(object|string $objectOrClass)
+ReflectionClass::__toString(): string
+ReflectionClass::getName(): string
+ReflectionClass::isInternal(): bool
+ReflectionClass::isUserDefined(): bool
+ReflectionClass::isAnonymous(): bool
+ReflectionClass::isInstantiable(): bool
+ReflectionClass::isCloneable(): bool
+ReflectionClass::getFileName(): string|false
+ReflectionClass::getStartLine(): int|false
+ReflectionClass::getEndLine(): int|false
+ReflectionClass::getDocComment(): string|false
+ReflectionClass::getConstructor(): ?ReflectionMethod
+ReflectionClass::hasMethod(string $name): bool
+ReflectionClass::getMethod(string $name): ReflectionMethod
+ReflectionClass::getMethods(?int $filter = null): array
+ReflectionClass::hasProperty(string $name): bool
+ReflectionClass::getProperty(string $name): ReflectionProperty
+ReflectionClass::getProperties(?int $filter = null): array
+ReflectionClass::hasConstant(string $name): bool
+ReflectionClass::getConstants(?int $filter = null): array
+ReflectionClass::getReflectionConstants(?int $filter = null): array
+ReflectionClass::getConstant(string $name): mixed
+ReflectionClass::getReflectionConstant(string $name): ReflectionClassConstant|false
+ReflectionClass::getInterfaces(): array
+ReflectionClass::getInterfaceNames(): array
+ReflectionClass::isInterface(): bool
+ReflectionClass::getTraits(): array
+ReflectionClass::getTraitNames(): array
+ReflectionClass::getTraitAliases(): array
+ReflectionClass::isTrait(): bool
+ReflectionClass::isEnum(): bool
+ReflectionClass::isAbstract(): bool
+ReflectionClass::isFinal(): bool
+ReflectionClass::isReadOnly(): bool
+ReflectionClass::getModifiers(): int
+ReflectionClass::isInstance(object $object): bool
+ReflectionClass::newInstance(mixed ...$args): object
+ReflectionClass::newInstanceWithoutConstructor(): object
+ReflectionClass::newInstanceArgs(array $args = []): ?object
+ReflectionClass::getParentClass(): ReflectionClass|false
+ReflectionClass::isSubclassOf(ReflectionClass|string $class): bool
+ReflectionClass::getStaticProperties(): array
+ReflectionClass::getStaticPropertyValue(string $name, mixed $default = ?): mixed
+ReflectionClass::setStaticPropertyValue(string $name, mixed $value): void
+ReflectionClass::getDefaultProperties(): array
+ReflectionClass::isIterable(): bool
+ReflectionClass::isIterateable(): bool
+ReflectionClass::implementsInterface(ReflectionClass|string $interface): bool
+ReflectionClass::getExtension(): ?ReflectionExtension
+ReflectionClass::getExtensionName(): string|false
+ReflectionClass::inNamespace(): bool
+ReflectionClass::getNamespaceName(): string
+ReflectionClass::getShortName(): string
+ReflectionClass::getAttributes(?string $name = null, int $flags = 0): array
+ReflectionMethod::__construct(object|string $objectOrMethod, ?string $method = null)
+ReflectionMethod::createFromMethodName(string $method): static
+ReflectionMethod::__toString(): string
+ReflectionMethod::isPublic(): bool
+ReflectionMethod::isPrivate(): bool
+ReflectionMethod::isProtected(): bool
+ReflectionMethod::isAbstract(): bool
+ReflectionMethod::isFinal(): bool
+ReflectionMethod::isConstructor(): bool
+ReflectionMethod::isDestructor(): bool
+ReflectionMethod::getClosure(?object $object = null): Closure
+ReflectionMethod::getModifiers(): int
+ReflectionMethod::invoke(?object $object, mixed ...$args): mixed
+ReflectionMethod::invokeArgs(?object $object, array $args): mixed
+ReflectionMethod::getDeclaringClass(): ReflectionClass
+ReflectionMethod::getPrototype(): ReflectionMethod
+ReflectionMethod::hasPrototype(): bool
+ReflectionMethod::setAccessible(bool $accessible): void
+ReflectionMethod::inNamespace(): bool
+ReflectionMethod::isClosure(): bool
+ReflectionMethod::isDeprecated(): bool
+ReflectionMethod::isInternal(): bool
+ReflectionMethod::isUserDefined(): bool
+ReflectionMethod::isGenerator(): bool
+ReflectionMethod::isVariadic(): bool
+ReflectionMethod::isStatic(): bool
+ReflectionMethod::getClosureThis(): ?object
+ReflectionMethod::getClosureScopeClass(): ?ReflectionClass
+ReflectionMethod::getClosureCalledClass(): ?ReflectionClass
+ReflectionMethod::getClosureUsedVariables(): array
+ReflectionMethod::getDocComment(): string|false
+ReflectionMethod::getEndLine(): int|false
+ReflectionMethod::getExtension(): ?ReflectionExtension
+ReflectionMethod::getExtensionName(): string|false
+ReflectionMethod::getFileName(): string|false
+ReflectionMethod::getName(): string
+ReflectionMethod::getNamespaceName(): string
+ReflectionMethod::getNumberOfParameters(): int
+ReflectionMethod::getNumberOfRequiredParameters(): int
+ReflectionMethod::getParameters(): array
+ReflectionMethod::getShortName(): string
+ReflectionMethod::getStartLine(): int|false
+ReflectionMethod::getStaticVariables(): array
+ReflectionMethod::returnsReference(): bool
+ReflectionMethod::hasReturnType(): bool
+ReflectionMethod::getReturnType(): ?ReflectionType
+ReflectionMethod::hasTentativeReturnType(): bool
+ReflectionMethod::getTentativeReturnType(): ?ReflectionType
+ReflectionMethod::getAttributes(?string $name = null, int $flags = 0): array
+SessionHandler::open(string $path, string $name): bool
+SessionHandler::close(): bool
+SessionHandler::read(string $id): string|false
+SessionHandler::write(string $id, string $data): bool
+SessionHandler::destroy(string $id): bool
+SessionHandler::gc(int $max_lifetime): int|false
+SessionHandler::create_sid(): string

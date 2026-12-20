@@ -138,7 +138,12 @@ namespace ArtCore.Notepad
                 if (_findRow.Visibility == Visibility.Visible) MarkAll();
                 if (d.AnalysedVersion != d.Version) _analyseTimer.Start();
                 else if (d.CheckedVersion != d.Version) StartCheck();
+                _fields = null;
                 ShowOutline();
+                ShowMarks();
+                ShowHistory();
+                UpdatePreview();
+                MarkColors(d);
                 UpdateStatus();
                 UpdateMap();
                 _backupTimer.Start();
@@ -181,6 +186,7 @@ namespace ArtCore.Notepad
 
         void Split()
         {
+            if (_md != null) TogglePreview();
             _split = !_split;
             _editors.ColumnDefinitions[1].Width = new GridLength(_split ? 3 : 0);
             _editors.ColumnDefinitions[2].Width = _split ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
@@ -290,13 +296,14 @@ namespace ArtCore.Notepad
             d.TabTitle!.Text = d.Name;
             d.TabTitle.Fg(on ? "text" : "muted");
             Ui.SetFileIcon(d.TabIcon!, d.Lang.IconKey);
+            if (d.Remote != null) { d.TabIcon!.Text = Fa.Server; d.TabIcon.FontFamily = Ui.Icons; }
             if (d.Pinned) { d.TabIcon!.Text = Fa.Thumbtack; d.TabIcon.FontFamily = Ui.Icons; }
             if (on) d.Tab.Bg("editor");
             else if (over) d.Tab.Bg("hover");
             else d.Tab.Background = System.Windows.Media.Brushes.Transparent;
             d.TabDot!.Visibility = d.IsDirty && !over ? Visibility.Visible : Visibility.Collapsed;
             d.TabClose!.Visibility = d.IsDirty && !over ? Visibility.Collapsed : Visibility.Visible;
-            d.Tab.ToolTip = (d.Path.Length > 0 ? d.Path : d.Title) + (d.ReadOnly ? "\n" + Loc.T("tab.readonly") : "");
+            d.Tab.ToolTip = (d.Remote != null ? d.Remote.Path + (d.Remote.Waiting ? "\n" + Loc.T("server.waiting") : "") : d.Path.Length > 0 ? d.Path : d.Title) + (d.ReadOnly ? "\n" + Loc.T("tab.readonly") : "");
         }
 
         void SelectTab(Doc d)
@@ -306,7 +313,7 @@ namespace ArtCore.Notepad
             foreach (var x in _docs) UpdateTab(x);
             Dispatcher.BeginInvoke(new Action(() => d.Tab?.BringIntoView()), DispatcherPriority.Background);
             Title = d.Name + " - " + AppInfo.Name;
-            if (S.SideView == "folder") SelectInTree(d.Path);
+            if (S.SideView == "folder") SelectInTree(d.Remote != null ? "" : d.Path);
         }
 
         ContextMenu TabContext(Doc d)
@@ -320,11 +327,12 @@ namespace ArtCore.Notepad
             m.Items.Add(new Separator());
             add("cmd.save", Fa.FloppyDisk, () => Save(d));
             add("cmd.saveAs", "", () => SaveAs(d));
-            add("tab.rename", Fa.Pen, () => RenameFile(d), d.Path.Length > 0);
+            add("tab.rename", Fa.Pen, () => RenameFile(d), d.Path.Length > 0 && d.Remote == null);
+            m.Items.Add(Sub("cmd.compare", Fa.CodeCompare, CompareItems));
             add(d.Pinned ? "tab.unpin" : "tab.pin", Fa.Thumbtack, () => Pin(d));
             add(d.ReadOnly ? "tab.writable" : "tab.makeReadonly", Fa.Lock, () => { d.ReadOnly = !d.ReadOnly; With(d, s => s.Call(M.SetReadOnly, d.ReadOnly ? 1 : 0)); UpdateTab(d); });
             m.Items.Add(new Separator());
-            add("tab.copyPath", Fa.Copy, () => Copy(d.Path), d.Path.Length > 0);
+            add("tab.copyPath", Fa.Copy, () => Copy(d.Remote?.Path ?? d.Path), d.Path.Length > 0);
             add("tab.copyName", "", () => Copy(d.Name));
             add("tab.explorer", Fa.FolderOpen, () => ShowInExplorer(d.Path), d.Path.Length > 0);
             add("tab.folder", Fa.FolderTree, () => SetFolder(System.IO.Path.GetDirectoryName(d.Path)!), d.Path.Length > 0);
@@ -488,6 +496,9 @@ namespace ArtCore.Notepad
                 if (a == 0) enc = TextEnc.Get("utf-8");
                 else if (a != 1) return false;
             }
+            // what was in the file goes to its history first
+            try { if (File.Exists(path)) FileHistory.Add(path, TextFile.ReadShared(path)); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
             try { TextFile.Save(path, text, enc); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException) { Info(Loc.T("save.failed", path, ex.Message), (Loc.T("cmd.saveAs"), () => SaveAs(d))); return false; }
             bool renamed = !Same(path, d.Path);
@@ -503,6 +514,7 @@ namespace ArtCore.Notepad
             d.BackupVersion = -1;
             if (renamed)
             {
+                d.Remote = null;          // saved under another name: a file of its own now
                 d.ReadOnly = false;
                 if (!d.LangChosen) SetLanguage(d, Languages.Detect(path, text.Substring(0, Math.Min(200, text.Length))), false);
                 S.AddRecent(path);
@@ -513,6 +525,10 @@ namespace ArtCore.Notepad
             UpdateStatus();
             _backupTimer.Start();
             Say(Loc.T("save.done", d.Name));
+            if (Same(path, Snippets.FilePath)) LoadSnippets();
+            if (d.Remote != null) { var _ = SendRemote(d); }
+            if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); }
+            ShowHistory();
             return true;
         }
 
@@ -622,7 +638,7 @@ namespace ArtCore.Notepad
 
         SessionTab ToSession(Doc d) => new SessionTab
         {
-            Path = d.Path, Title = d.Title, Language = d.LangChosen || d.Path.Length == 0 ? d.Lang.Id : "", Encoding = d.Encoding.Id, Eol = d.Eol.ToString(), Backup = d.Backup,
+            Path = d.Path, Remote = d.Remote?.ToString() ?? "", Title = d.Title, Language = d.LangChosen || d.Path.Length == 0 ? d.Lang.Id : "", Encoding = d.Encoding.Id, Eol = d.Eol.ToString(), Backup = d.Backup,
             Caret = d.Caret, Anchor = d.Anchor, FirstLine = d.FirstLine, Pinned = d.Pinned, Stamp = d.Stamp, Folds = d.Folds.ToList(), Marks = d.Marks.ToList(),
         };
 
@@ -672,13 +688,14 @@ namespace ArtCore.Notepad
                 if (t.Path.Length > 0 && !backup && !File.Exists(t.Path)) continue;
                 var d = new Doc
                 {
-                    Path = t.Path, Title = t.Title, Encoding = TextEnc.Get(t.Encoding), Eol = Enum.TryParse<Eol>(t.Eol, out var e) ? e : Eol.CrLf, Backup = backup ? t.Backup : "",
+                    Path = t.Path, Remote = t.Remote.Length > 0 ? RemoteFile.Parse(t.Remote) : null, Title = t.Title, Encoding = TextEnc.Get(t.Encoding), Eol = Enum.TryParse<Eol>(t.Eol, out var e) ? e : Eol.CrLf, Backup = backup ? t.Backup : "",
                     Caret = t.Caret, Anchor = t.Anchor, FirstLine = t.FirstLine, Folds = t.Folds, Marks = t.Marks, Pinned = t.Pinned, Stamp = t.Stamp, ForcedDirty = backup,
                     TabSize = S.TabSize, UseTabs = S.UseTabs, LangChosen = t.Language.Length > 0 && t.Path.Length > 0,
                 };
                 d.Lang = t.Language.Length > 0 ? Languages.Get(t.Language) : Languages.Detect(t.Path);
                 AddTab(d, _docs.Count);
                 if (s.Tabs.IndexOf(t) == s.Active) _activeAtStart = _docs.Count - 1;
+                if (d.Remote?.Waiting == true) Info(Loc.T("server.notSent", d.Name), (Loc.T("server.send"), () => { var _ = SendRemote(d); }));
             }
         }
 
@@ -694,7 +711,7 @@ namespace ArtCore.Notepad
             {
                 foreach (var d in _docs.ToList())
                 {
-                    if (d.Path.Length == 0 || !d.Loaded || d.Stamp == 0) continue;
+                    if (d.Path.Length == 0 || !d.Loaded || d.Stamp == 0 || d.Remote != null) continue;
                     long now = Doc.StampOf(d.Path);
                     if (now == d.Stamp || now == d.AskedStamp) continue;
                     d.AskedStamp = now;

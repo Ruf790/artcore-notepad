@@ -86,6 +86,23 @@ namespace ArtCore.Notepad
             DwmSetWindowAttribute(h, 33, ref round, 4);
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        struct CHOOSECOLOR { public int size; public IntPtr owner, inst; public int rgb; public IntPtr custom; public int flags; public IntPtr data, hook, template; }
+        [DllImport("comdlg32.dll", EntryPoint = "ChooseColorW")] static extern bool ChooseColorDlg(ref CHOOSECOLOR c);
+
+        /// <summary>The colour window of Windows. 0xRRGGBB, null = cancelled.</summary>
+        public static int? ChooseColor(IntPtr owner, int rgb, int[] custom)
+        {
+            var h = GCHandle.Alloc(custom, GCHandleType.Pinned);
+            try
+            {
+                var c = new CHOOSECOLOR { owner = owner, rgb = SciWindow.Bgr(rgb), custom = h.AddrOfPinnedObject(), flags = 3 /* start colour, full size */ };
+                c.size = Marshal.SizeOf(c);
+                return ChooseColorDlg(ref c) ? SciWindow.Bgr(c.rgb) : (int?)null;
+            }
+            finally { h.Free(); }
+        }
+
         // ------------------------------------------------------------------ the folder picker of Windows (WPF on .NET Framework has none)
 
         [ComImport, Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")] class FileOpenDialogCls { }

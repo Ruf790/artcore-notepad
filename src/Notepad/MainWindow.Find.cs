@@ -399,7 +399,7 @@ namespace ArtCore.Notepad
             Dispatcher.BeginInvoke(new Action(() => { _ffText.Focus(); _ffText.SelectAll(); }), DispatcherPriority.Input);
         }
 
-        void FindInFiles(string text, bool openTabs)
+        void FindInFiles(string text, bool openTabs, bool word = false)
         {
             S.SidePanel = true;
             S.SideView = "search";
@@ -407,6 +407,8 @@ namespace ArtCore.Notepad
             _ffText.Text = text;
             _ffRegex.IsChecked = false;
             _ffTabs.IsChecked = openTabs;
+            _ffWord.IsChecked = word;
+            if (word) { _ffCase.IsChecked = false; _ffMasks.Text = "*.php;*.inc;*.phtml;*.tpl;*.html;*.js"; }
             var _ = FindFiles();
         }
 

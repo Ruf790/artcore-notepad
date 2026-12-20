@@ -96,7 +96,7 @@ namespace ArtCore.Notepad
             _ed2.Ready += ready;
             _map.Ready += ready;
             StateChanged += (s, e) => OnState();
-            Activated += (s, e) => { if (_ready) Dispatcher.BeginInvoke(new Action(() => { if (_editorFocus) _view.FocusEditor(); CheckDisk(); })); };
+            Activated += (s, e) => { if (_ready) Dispatcher.BeginInvoke(new Action(() => { if (_editorFocus) _view.FocusEditor(); CheckDisk(); if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); } })); };
             Closing += OnClosing;
             PreviewGotKeyboardFocus += (s, e) => { if (e.NewFocus is TextBox || e.NewFocus is ListBox || e.NewFocus is TreeView || e.NewFocus is TreeViewItem || e.NewFocus is ListBoxItem) _editorFocus = false; };
             PreviewDragOver += OnDragOver;
@@ -331,6 +331,7 @@ namespace ArtCore.Notepad
             _ed2.Visibility = Visibility.Collapsed;
             _mapBox.Visibility = S.MiniMap ? Visibility.Visible : Visibility.Collapsed;
             _ready = true;
+            LoadSnippets();
             RestoreSession();
             OpenArgs(_startArgs);
             if (_docs.Count == 0) NewDoc();
@@ -338,7 +339,7 @@ namespace ArtCore.Notepad
             _view.FocusEditor();
             StartMs = (long)(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds;
             _started = true;
-            if (!App.SelfTestMode) Dispatcher.BeginInvoke(new Action(() => { LoadTree(); AutoUpdate(); }), DispatcherPriority.ApplicationIdle);
+            if (!App.SelfTestMode) Dispatcher.BeginInvoke(new Action(() => { LoadTree(); if (S.SideView == "git" && S.SidePanel) { var _ = LoadGit(); } AutoUpdate(); }), DispatcherPriority.ApplicationIdle);
         }
 
         public long StartMs;
