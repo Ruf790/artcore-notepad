@@ -1063,7 +1063,7 @@ namespace ArtCore.Notepad
             if (ftp.Length == 0) SelfTest.Note("no FTP server here");
             else
             {
-                var site = new RemoteSite { Id = "dep", Name = "Мой сайт", Protocol = "ftp", Host = "127.0.0.1", Port = int.Parse(ftp), User = "user", Secret = ServerLink.Hide("pa ss"), Folder = "/" };
+                var site = new RemoteSite { Id = "dep", Name = "Мой сайт", Protocol = "ftp", Host = "127.0.0.1", Port = int.Parse(ftp), User = "user", Secret = ServerLink.Hide("пароль1"), Folder = "/" };
                 Sites.Add(site);
                 var dw = new DeployWindow(this, v, Sites, "dep") { WindowStartupLocation = WindowStartupLocation.Manual, Left = 320, Top = 40 };
                 dw.Show();

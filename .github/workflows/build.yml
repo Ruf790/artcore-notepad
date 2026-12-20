@@ -111,10 +111,12 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: |
+          New-Item C:\acnmysql -ItemType Directory -Force | Out-Null
+          Start-Transcript C:\acnmysql\out.txt | Out-Null
           $bin = Get-ChildItem "C:\Program Files\MySQL", "C:\mysql*", "C:\tools\mysql*" -Recurse -Filter mysqld.exe -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $bin) { choco install mysql --no-progress -y | Out-Null; $bin = Get-ChildItem "C:\tools\mysql" -Recurse -Filter mysqld.exe -ErrorAction SilentlyContinue | Select-Object -First 1 }
           if (-not $bin) { Write-Host "no MySQL here"; exit 0 }
-          New-Item C:\acnmysql -ItemType Directory -Force | Out-Null
+          Write-Host $bin.FullName
           & $bin.FullName --no-defaults --initialize-insecure --datadir=C:/acnmysql/data --console
           Start-Process $bin.FullName -ArgumentList "--no-defaults", "--datadir=C:/acnmysql/data", "--port=3316", "--bind-address=127.0.0.1", "--mysqlx=OFF", "--log-error=C:/acnmysql/log.txt" -WindowStyle Hidden
           $sql = "CREATE USER 'acn'@'localhost' IDENTIFIED BY 'па роль`"1'; CREATE USER 'acn'@'127.0.0.1' IDENTIFIED BY 'па роль`"1'; GRANT ALL ON *.* TO 'acn'@'localhost'; GRANT ALL ON *.* TO 'acn'@'127.0.0.1';"
@@ -135,6 +137,7 @@ jobs:
           $p = Start-Process -FilePath "dist\ArtCoreNotepad\ArtCoreNotepad.exe" -ArgumentList "--screenshot", "$pwd\shots" -Wait -PassThru
           Write-Host "exit code: $($p.ExitCode)"
           $srv | Stop-Process -Force -ErrorAction SilentlyContinue
+          Copy-Item "C:\acnmysql\out.txt" "$env:TEMP\artcore_notepad_mysql.txt" -ErrorAction SilentlyContinue
           Copy-Item "C:\acnssh\log.txt" "$env:TEMP\artcore_notepad_sshd.txt" -ErrorAction SilentlyContinue
           Get-Content "$env:TEMP\artcore_notepad_crash.txt" -ErrorAction SilentlyContinue
           Get-Content "$env:TEMP\artcore_notepad_selftest.txt" -Encoding utf8 -ErrorAction SilentlyContinue
