@@ -209,6 +209,11 @@ namespace ArtCore.Notepad
             kb.HorizontalAlignment = HorizontalAlignment.Left;
             kb.Margin = new Thickness(0, 4, 0, 4);
             Body.Children.Add(kb);
+            var da = Ui.TextButton(Loc.T("cmd.defaultApps"), _main.DefaultApps);
+            da.HorizontalAlignment = HorizontalAlignment.Left;
+            da.Margin = new Thickness(0, 0, 0, 4);
+            da.ToolTip = Loc.T("assoc.tip");
+            Body.Children.Add(da);
             Check("set.update", S.AutoUpdate, v => S.AutoUpdate = v);
             var b = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
             b.Children.Add(Ui.TextButton(Loc.T("cmd.update"), () => { Close(); var _ = _main.CheckUpdate(false); }));

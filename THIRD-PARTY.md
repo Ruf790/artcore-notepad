@@ -5,6 +5,7 @@
 | [Scintilla 5.6.7 and Lexilla](https://www.scintilla.org) © Neil Hodgson | editor engine, highlighting (`Scintilla.dll`, `Lexilla.dll`) | Historical Permission Notice and Disclaimer, below |
 | [Scintilla.NET](https://github.com/desjarlais/Scintilla.NET) © Jacob Slusser, VPKSoft, desjarlais | the x64 builds of these two files (its wrapper code is not used) | MIT, `third_party/scintilla/LICENSE-Scintilla.NET.txt` |
 | [Font Awesome Free 6.7.2](https://fontawesome.com) © Fonticons, Inc. | icons | fonts: SIL OFL 1.1, `fonts/LICENSE-FontAwesome.txt` |
+| [Inter](https://rsms.me/inter/) © The Inter Project Authors | letters on the icons of file types (`assets/files`), drawn into the pictures | SIL OFL 1.1 |
 | [SSH.NET 2026.0.1](https://github.com/sshnet/SSH.NET) © Renci and contributors | SFTP (`Renci.SshNet.dll`) | MIT |
 | [BouncyCastle.Cryptography](https://www.bouncycastle.org/csharp/) © The Legion of the Bouncy Castle Inc. | cryptography for SSH.NET | MIT |
 | Microsoft.Extensions.*, Microsoft.Bcl.*, System.* libraries © .NET Foundation | needed by SSH.NET | MIT |

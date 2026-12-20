@@ -146,6 +146,7 @@ namespace ArtCore.Notepad
             Add("http", Fa.Globe, "Ctrl+Alt+H", HttpDialog);
             Add("secCheck", Fa.ShieldHalved, "", () => { var _ = CheckSecurity(); });
             Add("keys", Fa.Keyboard, "", () => new KeysWindow(this).ShowDialog());
+            Add("defaultApps", Fa.FileLines, "", DefaultApps);
             Add("deploy", Fa.CloudArrowUp, "Ctrl+Alt+U", DeployDialog);
             Add("ssh", Fa.Server, "", () => SshTerminal());
             Add("log", Fa.TriangleExclamation, "", LogPanel);

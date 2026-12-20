@@ -1490,6 +1490,28 @@ namespace ArtCore.Notepad.Tests
             A.Eq("43 строки", Loc.Plural("st.lineCount", 43));
         }
 
+        /// <summary>Every type that the installer registers has its icon, and the installer takes the list.</summary>
+        [Test] static void FileTypeIcons()
+        {
+            var iss = File.ReadAllText(Path.Combine(Root, "setup-types.iss"));
+            var ids = Regex.Matches(iss, @"\\icons\\(\w+)\.ico").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            A.True(ids.Count >= 20, ids.Count + "");
+            foreach (var id in ids)
+            {
+                var f = Path.Combine(Root, "assets/files", id + ".ico");
+                A.True(File.Exists(f), f);
+                var b = File.ReadAllBytes(f);
+                A.True(b[2] == 1 && b[4] >= 6, id + ": an icon with its sizes");
+                A.True(iss.Contains("ru.Type_" + id + "=") && iss.Contains("en.Type_" + id + "="), id);
+            }
+            var exts = Regex.Matches(iss, @"Classes\\\.([\w]+)\\OpenWithProgids").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            A.Eq(exts.Count, exts.Distinct().Count());
+            // what the program itself colours, it also takes from Explorer
+            foreach (var e in new[] { "php", "js", "css", "html", "sql", "json", "txt", "md", "htaccess" }) A.True(exts.Contains(e), e);
+            var setup = File.ReadAllText(Path.Combine(Root, "setup.iss"));
+            A.True(setup.Contains("#include \"setup-types.iss\"") && setup.Contains(@"assets\files\*.ico"), "setup.iss");
+        }
+
         [Test] static void SameVersionEverywhere()
         {
             A.True(File.ReadAllText(Path.Combine(Root, "src/Notepad/ArtCoreNotepad.csproj")).Contains("<Version>" + AppInfo.Version + "</Version>"), "csproj");

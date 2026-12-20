@@ -192,12 +192,21 @@ jobs:
           $p = Get-Process ArtCoreNotepad -ErrorAction SilentlyContinue
           if (-not $p) { Get-Content "$env:TEMP\artcore_notepad_crash.txt" -ErrorAction SilentlyContinue; Write-Error "the installed program did not start"; exit 1 }
           if (-not (Test-Path -LiteralPath "HKCU:\Software\Classes\*\shell\ArtCoreNotepad\command")) { Write-Error "no Explorer menu"; exit 1 }
+          $icon = (Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\ArtCoreNotepad.php\DefaultIcon")."(default)"
+          if (-not $icon -or -not (Test-Path -LiteralPath $icon)) { Write-Error "no icon for PHP files: $icon"; exit 1 }
+          if ($null -eq (Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\.php\OpenWithProgids" -Name "ArtCoreNotepad.php" -ErrorAction SilentlyContinue)) { Write-Error "not offered for .php"; exit 1 }
+          if ((Get-ItemProperty -LiteralPath "HKCU:\Software\ArtCore\ArtCoreNotepad\Capabilities\FileAssociations").".htaccess" -ne "ArtCoreNotepad.cfg") { Write-Error "not in Default apps"; exit 1 }
+          if ($null -eq (Get-ItemProperty -LiteralPath "HKCU:\Software\RegisteredApplications" -Name "ArtCore Notepad" -ErrorAction SilentlyContinue)) { Write-Error "not registered"; exit 1 }
+          Write-Host ("file types: " + (Get-ChildItem "$env:TEMP\acn\icons").Count)
           $p | ForEach-Object { $_.CloseMainWindow() | Out-Null }
           Start-Sleep 3
           if (Get-Process ArtCoreNotepad -ErrorAction SilentlyContinue) { Write-Error "the program did not close"; exit 1 }
           Start-Process "$env:TEMP\acn\unins000.exe" -ArgumentList "/VERYSILENT" -Wait
           Start-Sleep 3
           if (Test-Path -LiteralPath "HKCU:\Software\Classes\*\shell\ArtCoreNotepad") { Write-Error "the Explorer menu is left"; exit 1 }
+          if (Test-Path -LiteralPath "HKCU:\Software\Classes\ArtCoreNotepad.php") { Write-Error "the file types are left"; exit 1 }
+          if ($null -ne (Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\.php\OpenWithProgids" -Name "ArtCoreNotepad.php" -ErrorAction SilentlyContinue)) { Write-Error ".php still offers it"; exit 1 }
+          if ($null -ne (Get-ItemProperty -LiteralPath "HKCU:\Software\RegisteredApplications" -Name "ArtCore Notepad" -ErrorAction SilentlyContinue)) { Write-Error "still in Default apps"; exit 1 }
 
       - name: Portable zip
         shell: pwsh
