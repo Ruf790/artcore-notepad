@@ -62,7 +62,6 @@ namespace ArtCore.Notepad
             s.Call(M.SetMarginTypeN, MarginMarks, C.SC_MARGIN_SYMBOL);
             s.Call(M.SetMarginMaskN, MarginMarks, 1 << MarkBookmark | 1 << MarkError | 1 << MarkWarning | 1 << MarkBreak | 1 << MarkStop);
             s.Call(M.SetMarginSensitiveN, MarginMarks, 1);
-            s.Call(M.SetMarginSensitiveN, MarginLines, 1);
             s.Call(M.SetMarginTypeN, MarginChanges, C.SC_MARGIN_SYMBOL);
             s.Call(M.SetMarginMaskN, MarginChanges, 0xF << C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN);
             s.Call(M.SetMarginTypeN, MarginFold, C.SC_MARGIN_SYMBOL);
@@ -208,6 +207,8 @@ namespace ArtCore.Notepad
             s.Call(M.SetWrapVisualFlags, C.SC_WRAPVISUALFLAG_END);
             s.Call(M.SetWrapIndentMode, C.SC_WRAPINDENT_SAME);
             s.Call(M.SetIndentationGuides, o.IndentGuides ? C.SC_IV_LOOKBOTH : C.SC_IV_NONE);
+            // in PHP a click on the number sets a breakpoint, elsewhere it selects the line
+            s.Call(M.SetMarginSensitiveN, MarginLines, lang.Id == "php" ? 1 : 0);
             s.Call(M.SetMarginWidthN, MarginMarks, 16);
             s.Call(M.SetMarginWidthN, MarginChanges, 4);
             s.Call(M.SetMarginWidthN, MarginFold, lang.Lexer.Length > 0 ? 13 : 0);
