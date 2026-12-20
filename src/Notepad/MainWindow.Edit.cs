@@ -234,8 +234,8 @@ namespace ArtCore.Notepad
             {
                 int a = s.SelStart, b = s.SelEnd;
                 var t = s.Range(a, b);
-                // Scintilla calls a row of signs a word too
-                word = s.Int(M.IsRangeWord, a, b) != 0 && t.Any(char.IsLetterOrDigit);
+                // a name, also with its $; the word search of Scintilla would miss "($row" (two signs in a row are one "word" for it)
+                word = System.Text.RegularExpressions.Regex.IsMatch(t, @"^\$?[\p{L}\p{N}_]+$") && s.Int(M.IsRangeWord, t[0] == '$' ? a + 1 : a, b) != 0;
                 // a whole line or a piece with a line break is a selection for copying, not a name
                 if (word || t.Trim().Length >= 2 && t.IndexOf('\n') < 0 && t.IndexOf('\r') < 0) w = t;
             }
@@ -254,7 +254,8 @@ namespace ArtCore.Notepad
                 int lastLine = s.Int(M.DocLineFromVisible, s.Int(M.GetFirstVisibleLine) + s.Int(M.LinesOnScreen) + 1);
                 end = lastLine + 1 >= s.LineCount ? s.Length : s.LineStart(lastLine + 1);
             }
-            s.Call(M.SetSearchFlags, word ? C.SCFIND_WHOLEWORD | C.SCFIND_MATCHCASE : C.SCFIND_MATCHCASE);
+            s.Call(M.SetSearchFlags, C.SCFIND_MATCHCASE);
+            bool letter(int at) { int c = s.ByteAt(at); return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c >= 0x80; }
             int pos = first;
             for (int k = 0; k < 5000; k++)
             {
@@ -262,7 +263,8 @@ namespace ArtCore.Notepad
                 int at = (int)s.StrLen(M.SearchInTarget, w);
                 if (at < 0) break;
                 int to = s.Int(M.GetTargetEnd);
-                s.Call(M.IndicatorFillRange, at, to - at);
+                // whole names only: "row" not in "rows", "$row" not in "$rows"
+                if (!word || (to >= s.Length || !letter(to)) && (w[0] == '$' || at == 0 || !letter(at - 1))) s.Call(M.IndicatorFillRange, at, to - at);
                 pos = Math.Max(to, at + 1);
             }
         }

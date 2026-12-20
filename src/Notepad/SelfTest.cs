@@ -1248,7 +1248,7 @@ namespace ArtCore.Notepad
             Sci.Select(um.ToByte(row), um.ToByte(row) + 4);
             HighlightWord();
             int want = System.Text.RegularExpressions.Regex.Matches(bt, @"\$row\b").Count + System.Text.RegularExpressions.Regex.Matches(bt, @"\$rows").Count;
-            ok("a $variable is marked, also far below", hits() == want && Sci.Int(M.IndicatorValueAt, EditorStyle.IndWord, um.ToByte(last)) != 0, hits() + " of " + want + " at " + string.Join(",", where()) + " want " + string.Join(",", System.Text.RegularExpressions.Regex.Matches(bt, @"\$row").Cast<System.Text.RegularExpressions.Match>().Select(m => um.ToByte(m.Index))) + " word " + Sci.Int(M.IsRangeWord, um.ToByte(row), um.ToByte(row) + 4) + " len " + Sci.Length + " " + System.Text.Encoding.UTF8.GetByteCount(bt));
+            ok("a $variable is marked, also far below", hits() == want && Sci.Int(M.IndicatorValueAt, EditorStyle.IndWord, um.ToByte(last)) != 0, hits() + " of " + want + " at " + string.Join(",", where()));
             int st = bt.IndexOf("->");
             Sci.Select(um.ToByte(st), um.ToByte(st) + 2);
             HighlightWord();
