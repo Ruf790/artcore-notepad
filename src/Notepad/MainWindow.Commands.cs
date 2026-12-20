@@ -96,9 +96,10 @@ namespace ArtCore.Notepad
             ed("addNext", "", "Ctrl+Alt+D", AddNext);
             ed("date", Fa.Calendar, "", () => { if (Editable()) Sci.Str(M.ReplaceSel, 0, DateTime.Now.ToString("g", Loc.Culture)); });
 
-            Add("find", Fa.MagnifyingGlass, "Ctrl+F", () => ShowFind(false));
-            Add("replace", Fa.RightLeft, "Ctrl+H", () => ShowFind(true));
-            Add("findFiles", Fa.FileCircleQuestion, "Ctrl+Shift+F", ShowFindFiles);
+            Add("find", Fa.MagnifyingGlass, "Ctrl+F", () => { if (S.FindWindow) ShowFindWindow("find"); else ShowFind(false); });
+            Add("replace", Fa.RightLeft, "Ctrl+H", () => { if (S.FindWindow) ShowFindWindow("replace"); else ShowFind(true); });
+            Add("markText", Fa.Highlighter, "", () => ShowFindWindow("mark"));
+            Add("findFiles", Fa.FileCircleQuestion, "Ctrl+Shift+F", () => { if (S.FindWindow) ShowFindWindow("files"); else ShowFindFiles(); });
             Add("findNext", Fa.ArrowDown, "F3", () => FindNext(1));
             Add("findPrev", Fa.ArrowUp, "Shift+F3", () => FindNext(-1));
             Add("goto", Fa.ArrowRightLong, "Ctrl+G", GoTo);
@@ -306,7 +307,7 @@ namespace ArtCore.Notepad
                 Sub("menu.lines", Fa.ArrowDownAZ, () => List("sortAsc sortDesc sortNum reverse - unique removeEmpty trimEnd trimBoth - tabsToSpaces spacesToTabs")),
                 Sub("menu.case", Fa.Font, () => List("upper lower title invert")),
             }).Concat(List("comment blockComment - complete addNext date color")).Concat(new object[] { Sub("menu.snippets", Fa.PuzzlePiece, SnippetItems) }).Concat(List("- rename format")));
-            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("palette quickFunction - find findNext findPrev replace findFiles - definition usages back - goto brace braceSelect - nextError prevError - mark markNext markPrev markClear"));
+            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("palette quickFunction - find findNext findPrev replace findFiles markText - definition usages back - goto brace braceSelect - nextError prevError - mark markNext markPrev markClear"));
             yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap phpTint sticky bracketColors blame spell - side terminal split preview classic full - zoomIn zoomOut zoom0 - foldAll unfoldAll -").Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
             yield return Sub("menu.language", Fa.Code, LanguageItems);

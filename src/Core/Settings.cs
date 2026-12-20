@@ -81,6 +81,13 @@ namespace ArtCore.Notepad.Core
         public List<string> FindHistory = new List<string>();
         public List<string> ReplaceHistory = new List<string>();
         public string FindMasks = "*.*";
+        /// <summary>Ctrl+F opens the window of Notepad++ (true) or the bar over the text.</summary>
+        public bool FindWindow = true;
+        public bool FindWrap = true, FindBack, FindDot, FindSub = true, MarkBookmarks, MarkPurge = true;
+        /// <summary>"focus" = see-through when the window has no focus, "always", "off".</summary>
+        public string FindAlphaMode = "focus";
+        public int FindAlpha = 190;
+        public string FindDir = "";
 
         static readonly FieldInfo[] Fields = typeof(Settings).GetFields(BindingFlags.Public | BindingFlags.Instance);
 

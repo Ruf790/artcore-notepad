@@ -176,6 +176,8 @@ namespace ArtCore.Notepad
             Check("cmd.bracketColors", S.BracketColors, v => { S.BracketColors = v; _main.LinesAgain(); });
             Check("cmd.blame", S.Blame, v => { S.Blame = v; _main.LinesAgain(); });
 
+            Check("set.findWindow", S.FindWindow, v => S.FindWindow = v);
+
             Head("set.typing");
             Check("set.complete", S.AutoComplete, v => S.AutoComplete = v);
             Check("set.phpTips", S.PhpTips, v => S.PhpTips = v);
