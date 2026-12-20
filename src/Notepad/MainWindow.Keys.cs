@@ -139,6 +139,18 @@ namespace ArtCore.Notepad
             KeysAgain();
         }
 
+        /// <summary>The page "Default apps" of Windows with this program: there each type of file can be given to it. Windows lets nobody do it by himself.</summary>
+        public void DefaultApps()
+        {
+            const string name = "ArtCore Notepad";
+            string? how = null;
+            using (var u = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications")) if (u?.GetValue(name) != null) how = "registeredAppUser";
+            if (how == null) using (var m = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"Software\RegisteredApplications")) if (m?.GetValue(name) != null) how = "registeredAppMachine";
+            if (how == null) { Info(Loc.T("assoc.none")); return; }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps?" + how + "=" + Uri.EscapeDataString(name)) { UseShellExecute = true }); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException) { Info(ex.Message); }
+        }
+
         public void ResetKeys() { S.Keys.Clear(); KeysAgain(); }
 
         void KeysAgain()
