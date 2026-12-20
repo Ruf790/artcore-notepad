@@ -233,8 +233,9 @@ namespace ArtCore.Notepad
             if (S.HighlightWord && s.HasSelection && s.SelEnd - s.SelStart < 200 && s.Int(M.GetSelections) == 1)
             {
                 int a = s.SelStart, b = s.SelEnd;
-                word = s.Int(M.IsRangeWord, a, b) != 0;
                 var t = s.Range(a, b);
+                // Scintilla calls a row of signs a word too
+                word = s.Int(M.IsRangeWord, a, b) != 0 && t.Any(char.IsLetterOrDigit);
                 // a whole line or a piece with a line break is a selection for copying, not a name
                 if (word || t.Trim().Length >= 2 && t.IndexOf('\n') < 0 && t.IndexOf('\r') < 0) w = t;
             }

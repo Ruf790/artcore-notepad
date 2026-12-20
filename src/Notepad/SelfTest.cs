@@ -1236,7 +1236,7 @@ namespace ArtCore.Notepad
                 for (int p = 0; p < Sci.Length;) { int e = Sci.Int(M.IndicatorEnd, EditorStyle.IndWord, p); if (Sci.Int(M.IndicatorValueAt, EditorStyle.IndWord, p) != 0) n++; if (e <= p) break; p = e; }
                 return n;
             }
-            var bt = TextOf(d);
+            var bt = Sci.Text;
             var um = new Utf8Map(bt);
             int row = bt.IndexOf("$row"), last = bt.LastIndexOf("$row");
             Sci.Select(um.ToByte(row), um.ToByte(row) + 4);
