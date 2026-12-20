@@ -41,6 +41,25 @@ namespace ArtCore.Notepad
                     c.Dispose();
                     Check(Code(() => c.List("/")) == 0 && !c.Connected, "closed");
                 }
+            // a search that runs on the server
+            using (var c = new SshRemote(site(true), "", "", (p, k) => true))
+            using (var l = new SshLink(site(true), "", "", (p, k) => true))
+            {
+                c.Connect();
+                var dir = RemoteSite.Join(c.Home, "it's a site");
+                c.MakeDir(dir);
+                c.Write(RemoteSite.Join(dir, "a.php"), System.Text.Encoding.UTF8.GetBytes("<?php\n  $category = 'Привет';\n"));
+                c.Write(RemoteSite.Join(dir, "b.txt"), System.Text.Encoding.UTF8.GetBytes("$category\n"));
+                var q = new SearchQuery { Text = "привет" };
+                var r = l.Run(Grep.Command(dir, q, "*.php", true), default);
+                var h = Grep.Parse(r.data, dir, q.Build());
+                Check(r.code == 0 && h.Count == 1 && h[0].Line == 2 && h[0].Path == dir + "/a.php" && h[0].Text.Substring(h[0].Start, h[0].Length) == "Привет", "grep on the server " + r.code + " " + r.error);
+                Check(l.Run(Grep.Command("/no/such", q, "", true), default).code == 3, "no such folder");
+                var stop = new System.Threading.CancellationTokenSource(1000);
+                try { l.Run("sleep 20", stop.Token); Check(false, "stop"); } catch (OperationCanceledException) { Check(true, "stopped"); }
+                foreach (var f in new[] { "a.php", "b.txt" }) c.Delete(RemoteSite.Join(dir, f), false);
+                c.Delete(dir, true);
+            }
         }
     }
 }

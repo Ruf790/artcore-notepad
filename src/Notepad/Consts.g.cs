@@ -371,6 +371,7 @@ namespace ArtCore.Notepad
         public const string Calendar = "\uf133";
         public const string ChevronDown = "\uf078";
         public const string Circle = "\uf111";
+        public const string CircleCheck = "\uf058";
         public const string CircleExclamation = "\uf06a";
         public const string CircleInfo = "\uf05a";
         public const string ClockRotateLeft = "\uf1da";
@@ -402,6 +403,7 @@ namespace ArtCore.Notepad
         public const string Image = "\uf03e";
         public const string Indent = "\uf03c";
         public const string Key = "\uf084";
+        public const string Keyboard = "\uf11c";
         public const string Language = "\uf1ab";
         public const string ListCheck = "\uf0ae";
         public const string ListOl = "\uf0cb";
@@ -428,9 +430,11 @@ namespace ArtCore.Notepad
         public const string RotateRight = "\uf2f9";
         public const string Scissors = "\uf0c4";
         public const string Server = "\uf233";
+        public const string ShieldHalved = "\uf3ed";
         public const string SpellCheck = "\uf891";
         public const string Square = "\uf0c8";
         public const string Stop = "\uf04d";
+        public const string Stopwatch = "\uf2f2";
         public const string Table = "\uf0ce";
         public const string TableColumns = "\uf0db";
         public const string Terminal = "\uf120";

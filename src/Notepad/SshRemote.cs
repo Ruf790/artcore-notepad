@@ -130,6 +130,24 @@ namespace ArtCore.Notepad
             return (int)_port.BoundPort;
         }
 
+        /// <summary>Runs a command and gives back all it wrote.</summary>
+        public (byte[] data, string error, int code) Run(string command, System.Threading.CancellationToken ct)
+        {
+            try
+            {
+                using (var c = _c.CreateCommand(command))
+                using (ct.Register(() => _c.Dispose()))
+                {
+                    var a = c.BeginExecute();
+                    var m = new MemoryStream();
+                    c.OutputStream.CopyTo(m);
+                    c.EndExecute(a);
+                    return (m.ToArray(), c.Error, c.ExitStatus ?? -1);
+                }
+            }
+            catch (Exception ex) when (SshRemote.Fails(ex) || ex is ObjectDisposedException || ex is OperationCanceledException) { ct.ThrowIfCancellationRequested(); throw new RemoteException(ex.Message, 0, ex); }
+        }
+
         public bool Connected => _c.IsConnected;
 
         public void Dispose() { try { _port?.Dispose(); _c.Dispose(); } catch (Exception ex) when (SshRemote.Fails(ex) || ex is ObjectDisposedException) { } }

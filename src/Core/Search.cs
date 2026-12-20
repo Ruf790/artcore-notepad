@@ -161,6 +161,7 @@ namespace ArtCore.Notepad.Core
         public string Site = "", Shown = "";
         /// <summary>What is to be said about the line, shown before it.</summary>
         public string Note = "";
+        public object? Tag;
     }
 
     public sealed class FolderSearch

@@ -27,6 +27,11 @@
 - **Git**: изменённые файлы, коммит, push и pull, ветки. **История файла**: копия перед каждым сохранением.
 - **PHP**: параметры функций при наборе (из вашего `php.exe`), `F12` к объявлению, `Shift+F12` где используется, проверка всей папки, переменные, которым нигде не дали значения.
 - **Базы MySQL и MariaDB**: таблицы в боковой панели, правка строк, фильтр, CSV. Запрос из файла `.sql` выполняет `Ctrl+Enter`. Если база открыта только на сервере, соединение идёт через SSH.
+- **Резервная копия базы** в `.sql` или `.sql.gz` и загрузка обратно. Перед загрузкой программа покажет, какие таблицы заменятся, и сама сохранит прежнее состояние.
+- **Почему запрос медленный** `Ctrl+Alt+E`: план запроса понятными словами и готовая команда для недостающего индекса. Работает и для запроса внутри строки PHP.
+- **Проверка безопасности PHP**: где данные из `$_GET`, `$_POST`, cookie попадают в SQL, на страницу, в файлы и команды без защиты.
+- **Запрос к сайту** `Ctrl+Alt+H`: GET и POST с параметрами, заголовками и cookie. Ответ `announce.php` показан разобранным, с адресами пиров.
+- **Поиск на сервере** через SSH без скачивания файлов. **Свои сочетания клавиш**.
 - **Подсказки по классам PHP**: после `$db->` и `Torrent::` видны методы именно этого класса, `F12` ведёт к ним.
 - **Отправка на сервер** `Ctrl+Alt+U`: сравнивает папку с сервером, отправляет только изменённое, прежние версии сохраняет. **Терминал сервера** по SSH.
 - **Журнал ошибок** с компьютера или сервера обновляется сам, щелчок открывает файл и строку.
@@ -69,6 +74,7 @@
 | Ctrl+F5 | сайт в браузере | Shift+F6 | переименовать везде |
 | F5, F9 | отладка, точка останова | Shift+Alt+F | привести в порядок |
 | F10, F11 | следующая строка, войти в функцию | Alt+\\, Ctrl+Alt+A | предложение модели, вопрос о коде |
+| Ctrl+Alt+E | почему запрос медленный | Ctrl+Alt+H | запрос к сайту |
 | Alt+мышь | выделение столбцом | Ctrl+щелчок | ещё один курсор |
 
 ## Сборка
@@ -79,6 +85,6 @@
 
 ## English
 
-Tabs that keep unsaved texts between starts, highlighting and folding for 30+ languages, find and replace with regular expressions (text, tabs, folder), encodings with detection (UTF-8, UTF-16, Windows-1251, KOI8, OEM 866 …), multiple cursors and column selection, line tools, word completion, error checking (PHP through your `php.exe`, JavaScript through Node.js, JSON, XML, CSS, HTML), bookmarks, files on servers over SFTP, FTP + TLS and FTP, side-by-side comparing, Git (changes, commit, push, pull), file history, PHP help (parameters, go to declaration, check of a whole folder, unset variables), MySQL and MariaDB (tables, editing, queries with Ctrl+Enter, through SSH), members of PHP classes while typing, sending a folder to a server, an SSH terminal, a live error log, projects, Git conflicts, language file comparison, TODO list, regular expression tester, spelling (Russian, English), pictures in a tab, a PHP debugger (Xdebug), the site on PHP's own server with one key, a terminal, a command palette and quick open, renaming across the project, formatting, Emmet, coloured brackets, sticky headers, Git blame, code suggestions from a model on your own computer, snippets, macros, CSS colours, Markdown preview, printing, folder tree, list of functions, document map, split window, 10 themes plus your own in JSON, Russian and English, installer and portable version. Windows 10 / 11 x64.
+Tabs that keep unsaved texts between starts, highlighting and folding for 30+ languages, find and replace with regular expressions (text, tabs, folder), encodings with detection (UTF-8, UTF-16, Windows-1251, KOI8, OEM 866 …), multiple cursors and column selection, line tools, word completion, error checking (PHP through your `php.exe`, JavaScript through Node.js, JSON, XML, CSS, HTML), bookmarks, files on servers over SFTP, FTP + TLS and FTP, side-by-side comparing, Git (changes, commit, push, pull), file history, PHP help (parameters, go to declaration, check of a whole folder, unset variables), MySQL and MariaDB (tables, editing, queries with Ctrl+Enter, through SSH), backup and restore of databases, slow queries explained in plain words with the missing index, a security check of PHP (what visitors send followed to SQL, the page, files and commands), requests to a site with tracker answers decoded, search on a server over SSH, your own shortcuts, members of PHP classes while typing, sending a folder to a server, an SSH terminal, a live error log, projects, Git conflicts, language file comparison, TODO list, regular expression tester, spelling (Russian, English), pictures in a tab, a PHP debugger (Xdebug), the site on PHP's own server with one key, a terminal, a command palette and quick open, renaming across the project, formatting, Emmet, coloured brackets, sticky headers, Git blame, code suggestions from a model on your own computer, snippets, macros, CSS colours, Markdown preview, printing, folder tree, list of functions, document map, split window, 10 themes plus your own in JSON, Russian and English, installer and portable version. Windows 10 / 11 x64.
 
 Licence: GNU GPL v3. Third-party parts: [THIRD-PARTY.md](THIRD-PARTY.md).

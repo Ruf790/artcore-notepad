@@ -250,6 +250,80 @@ namespace ArtCore.Notepad
 
         // ------------------------------------------------------------------ every file of the folder
 
+        static string DangerShort(SecurityHit h) => Loc.T("secs." + h.Kind) + ": " + h.From;
+        System.Windows.Controls.Border? _dangerBar;
+
+        /// <summary>What is wrong in a whole sentence, and the way to the place where the data comes from.</summary>
+        void ShowDanger(Doc d, SecurityHit h)
+        {
+            if (_dangerBar != null) _infos.Children.Remove(_dangerBar);
+            var go = new List<(string, Action)>();
+            if (h.FromPos > 0 && h.FromPos != h.Start) go.Add((Loc.T("sec.source"), () => { Show(d); var m = new Utf8Map(TextOf(d)); int a = m.ToByte(Math.Min(h.FromPos, TextOf(d).Length)); Sci.Select(a, a); Sci.Center(); _view.FocusEditor(); }));
+            _dangerBar = Info(h.Message, go.ToArray());
+        }
+
+        /// <summary>Where data of visitors gets into queries, the page, files and commands without protection: the whole folder, or the text when there is none.</summary>
+        public async Task CheckSecurity()
+        {
+            if (_ffStop != null) { _ffStop.Cancel(); return; }
+            bool folder = Directory.Exists(S.Folder);
+            var cur = Cur!;
+            if (!folder && cur.Lang.Id != "php") { PickFolder(); folder = Directory.Exists(S.Folder); if (!folder) return; }
+            var stop = _ffStop = new CancellationTokenSource();
+            var root = S.Folder;
+            var open = _docs.Where(d => d.Path.Length > 0 && d.Loaded).ToDictionary(d => d.Path, TextOf, StringComparer.OrdinalIgnoreCase);
+            var single = folder ? "" : TextOf(cur);
+            var where = cur.Path.Length > 0 ? cur.Path : cur.Title;
+            var errors = new List<string>();
+            ShowResults(Loc.T("sec.running"), new List<FileHit>());
+            try
+            {
+                var (hits, files) = await Task.Run(() =>
+                {
+                    var texts = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    var po = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(2, Math.Min(8, Environment.ProcessorCount)), CancellationToken = stop.Token };
+                    if (!folder) texts[where] = single;
+                    else Parallel.ForEach(new FolderSearch { Root = root, Masks = "*.php;*.inc;*.phtml" }.EnumerateFiles(stop.Token).Where(f => f.IndexOf("\\vendor\\", StringComparison.OrdinalIgnoreCase) < 0), po, f =>
+                    {
+                        try
+                        {
+                            if (!open.TryGetValue(f, out var t)) { if (new FileInfo(f).Length > 4 << 20) return; var data = TextFile.ReadShared(f); if (TextFile.LooksBinary(data)) return; t = TextFile.Detect(data).Decode(data); }
+                            texts[f] = t;
+                        }
+                        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { lock (errors) errors.Add(f + ": " + ex.Message); }
+                    });
+                    // twice: a function that calls another one that writes to the database
+                    SecuritySummary? known = null;
+                    for (int i = 0; i < 2; i++) { var now = new SecuritySummary(); var before = known; Parallel.ForEach(texts.Values, po, t => PhpSecurity.Learn(t, now, before)); known = now; }
+                    var all = new List<FileHit>();
+                    Parallel.ForEach(texts, po, x =>
+                    {
+                        foreach (var h in PhpSecurity.Check(x.Value, known))
+                        {
+                            var l = new List<FileHit>();
+                            // the line as a result of the search shows it
+                            int a = h.Start > 0 ? x.Value.LastIndexOf('\n', Math.Min(h.Start, x.Value.Length) - 1) + 1 : 0, b = x.Value.IndexOf('\n', h.Start);
+                            if (b < 0) b = x.Value.Length;
+                            while (a < h.Start && char.IsWhiteSpace(x.Value[a])) a++;
+                            if (h.Start - a > 120) a = h.Start - 60;
+                            var text = x.Value.Substring(a, Math.Min(300, b - a)).TrimEnd('\r');
+                            int s = Math.Min(h.Start - a, text.Length);
+                            int line = 1;
+                            for (int i = 0; i < h.Start; i++) if (x.Value[i] == '\n') line++;
+                            lock (all) all.Add(new FileHit { Path = x.Key, Line = line, Text = text, Start = s, Length = Math.Min(h.Length, text.Length - s), Index = h.Start, MatchLength = h.Length, Note = DangerShort(h), Tag = h });
+                        }
+                    });
+                    return (all, texts.Count);
+                });
+                var order = new List<string> { "sql", "cmd", "code", "include", "object", "quote", "path", "html", "redirect" };
+                var sorted = hits.OrderBy(h => order.IndexOf(((SecurityHit)h.Tag!).Kind)).ThenBy(h => h.Path, StringComparer.OrdinalIgnoreCase).ThenBy(h => h.Line).ToList();
+                var counts = string.Join("  ·  ", sorted.GroupBy(h => ((SecurityHit)h.Tag!).Kind).Select(g => Loc.T("secs." + g.Key) + ": " + g.Count()));
+                ShowResults(sorted.Count == 0 ? Loc.T("sec.none", files) : Loc.T("sec.found", files) + "  " + counts, sorted, errors);
+            }
+            catch (OperationCanceledException) { ShowResults(Loc.T("ff.stopped"), new List<FileHit>()); }
+            finally { _ffStop = null; }
+        }
+
         public async Task CheckFolder()
         {
             if (_ffStop != null) { _ffStop.Cancel(); return; }
