@@ -55,6 +55,7 @@ namespace ArtCore.Notepad
             {
                 text = d.Backup.Length > 0 ? SessionData.ReadBackup(d.Backup) : null;
                 if (text != null) forced = true;
+                else if (d.Picture.Length > 0) text = "";
                 else if (d.Path.Length > 0)
                 {
                     try { text = ReadFile(d, d.Encoding); }
@@ -146,6 +147,9 @@ namespace ArtCore.Notepad
                 UpdatePreview();
                 MarkColors(d);
                 MarkBrackets(d);
+                ShowPicture(d);
+                ShowConflicts(d);
+                CheckSpelling(d);
                 UpdateStatus();
                 UpdateMap();
                 UpdateSticky();
@@ -202,7 +206,7 @@ namespace ArtCore.Notepad
             {
                 // the other half shows the tab that was used before this one
                 StorePlace(_ed1);
-                Show(_mru.FirstOrDefault(x => x != d) ?? d, _ed2);
+                Show(_mru.FirstOrDefault(x => x != d) ?? _docs.FirstOrDefault(x => x != d) ?? d, _ed2);
             }
             else
             {
@@ -407,11 +411,13 @@ namespace ArtCore.Notepad
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Info(Loc.T("save.failed", path, ex.Message)); return null; }
             }
             string text;
-            d = new Doc { Path = path, TabSize = S.TabSize, UseTabs = S.UseTabs };
+            d = new Doc { Path = path, TabSize = S.TabSize, UseTabs = S.UseTabs, Picture = enc == null && Ui.IsPicture(path) ? path : "" };
+            if (d.Picture.Length > 0) d.ReadOnly = true;
             try
             {
                 if (new FileInfo(path).Length > 700L << 20) { Info(Loc.T("open.tooBig", path)); return null; }
-                text = ReadFile(d, enc);
+                text = d.Picture.Length > 0 ? "" : ReadFile(d, enc);
+                if (d.Picture.Length > 0) d.Stamp = Doc.StampOf(path);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is OutOfMemoryException) { Info(Loc.T("open.failed", path, ex.Message)); return null; }
             d.Lang = Languages.Detect(path, text.Substring(0, Math.Min(200, text.Length)));
@@ -489,6 +495,7 @@ namespace ArtCore.Notepad
 
         bool Write(Doc d, string path, TextEnc enc)
         {
+            if (d.Picture.Length > 0) { Say(Loc.T("edit.readonly")); return false; }
             if (!d.Loaded) Materialise(d);
             if (d.ReadOnly && Same(path, d.Path)) { Info(Loc.T("save.readonly", d.Name)); return false; }
             if (S.TrimOnSave && d.Lang.Id != "markdown" && d.Lang.Id != "diff") With(d, s => s.ReplaceAllText(LineOps.TrimEnd(s.Text)));
@@ -531,6 +538,7 @@ namespace ArtCore.Notepad
             _backupTimer.Start();
             Say(Loc.T("save.done", d.Name));
             _noRepo.Remove(path);
+            _indexedAt = DateTime.MinValue;
             if (Same(path, Snippets.FilePath)) LoadSnippets();
             if (d.Remote != null) { var _ = SendRemote(d); }
             if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); }
@@ -619,6 +627,7 @@ namespace ArtCore.Notepad
         void OnClosing(object? s, System.ComponentModel.CancelEventArgs e)
         {
             if (!_ready || _closing) return;
+            if (!KeepChanges()) { e.Cancel = true; return; }
             if (!S.KeepSession)
                 foreach (var d in _docs.Where(x => x.IsDirty).ToList())
                     if (!CloseDoc(d)) { e.Cancel = true; return; }
@@ -630,6 +639,8 @@ namespace ArtCore.Notepad
             }
             _closing = true;
             CloseTerminals();
+            _logTimer.Stop();
+            CloseDbs();
             _dbg?.Dispose();
             _dbg = null;
             S.Maximized = WindowState == WindowState.Maximized && !_full;
@@ -675,7 +686,7 @@ namespace ArtCore.Notepad
                 foreach (var d in _docs)
                     if (S.KeepSession || d.IsDirty) s.Tabs.Add(ToSession(d));
                 s.Save();
-                if (closing) { SessionData.CleanBackups(_docs.Select(x => x.Backup).ToList()); }
+                if (closing) { SessionData.CleanBackups(new HashSet<string>(_docs.Select(x => x.Backup).Concat(ProjectBackups()))); }
                 _backupFailed = false;
             }
             catch (Exception ex) when (!closing && (ex is IOException || ex is UnauthorizedAccessException))
@@ -687,9 +698,10 @@ namespace ArtCore.Notepad
 
         bool _backupFailed;
 
-        void RestoreSession()
+        void RestoreSession() => Restore(SessionData.Load());
+
+        void Restore(SessionData s)
         {
-            var s = SessionData.Load();
             foreach (var t in s.Tabs)
             {
                 bool backup = t.Backup.Length > 0 && File.Exists(SessionData.BackupPath(t.Backup));
@@ -698,7 +710,7 @@ namespace ArtCore.Notepad
                 var d = new Doc
                 {
                     Path = t.Path, Remote = t.Remote.Length > 0 ? RemoteFile.Parse(t.Remote) : null, Title = t.Title, Encoding = TextEnc.Get(t.Encoding), Eol = Enum.TryParse<Eol>(t.Eol, out var e) ? e : Eol.CrLf, Backup = backup ? t.Backup : "",
-                    Caret = t.Caret, Anchor = t.Anchor, FirstLine = t.FirstLine, Folds = t.Folds, Marks = t.Marks, Breaks = t.Breaks, Pinned = t.Pinned, Stamp = t.Stamp, ForcedDirty = backup,
+                    Caret = t.Caret, Anchor = t.Anchor, FirstLine = t.FirstLine, Folds = t.Folds, Picture = !backup && Ui.IsPicture(t.Path) ? t.Path : "", ReadOnly = !backup && Ui.IsPicture(t.Path), Marks = t.Marks, Breaks = t.Breaks, Pinned = t.Pinned, Stamp = t.Stamp, ForcedDirty = backup,
                     TabSize = S.TabSize, UseTabs = S.UseTabs, LangChosen = t.Language.Length > 0 && t.Path.Length > 0,
                 };
                 d.Lang = t.Language.Length > 0 ? Languages.Get(t.Language) : Languages.Detect(t.Path);
@@ -723,6 +735,7 @@ namespace ArtCore.Notepad
                     if (d.Path.Length == 0 || !d.Loaded || d.Stamp == 0 || d.Remote != null) continue;
                     long now = Doc.StampOf(d.Path);
                     if (now == d.Stamp || now == d.AskedStamp) continue;
+                    if (d.Picture.Length > 0 && now != 0) { Reload(d, null); continue; }
                     d.AskedStamp = now;
                     if (now == 0)
                     {
@@ -739,6 +752,7 @@ namespace ArtCore.Notepad
         void Reload(Doc d, TextEnc? enc)
         {
             if (d.Path.Length == 0) return;
+            if (d.Picture.Length > 0) { d.Stamp = Doc.StampOf(d.Path); if (d == Cur) ShowPicture(d); return; }
             string text;
             bool ro = d.ReadOnly;
             d.ReadOnly = false;

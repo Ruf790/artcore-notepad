@@ -178,6 +178,7 @@ namespace ArtCore.Notepad
             Check("set.complete", S.AutoComplete, v => S.AutoComplete = v);
             Check("set.phpTips", S.PhpTips, v => S.PhpTips = v);
             Check("set.colors", S.CssColors, v => { S.CssColors = v; _main.ColorsAgain(); });
+            Check("cmd.spell", S.Spell, v => { S.Spell = v; _main.LinesAgain(); });
             Check("set.emmet", S.Emmet, v => S.Emmet = v);
             Check("set.brackets", S.AutoBrackets, v => S.AutoBrackets = v);
             Check("set.indent", S.AutoIndent, v => S.AutoIndent = v);

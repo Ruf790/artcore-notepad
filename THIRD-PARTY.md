@@ -8,6 +8,8 @@
 | [SSH.NET 2026.0.1](https://github.com/sshnet/SSH.NET) © Renci and contributors | SFTP (`Renci.SshNet.dll`) | MIT |
 | [BouncyCastle.Cryptography](https://www.bouncycastle.org/csharp/) © The Legion of the Bouncy Castle Inc. | cryptography for SSH.NET | MIT |
 | Microsoft.Extensions.*, Microsoft.Bcl.*, System.* libraries © .NET Foundation | needed by SSH.NET | MIT |
+| [Russian dictionary for Hunspell](https://github.com/wooorm/dictionaries) © Alexander I. Lebedev | spelling (`data/spell/ru.*`) | BSD style, `data/spell/ru-license.txt` |
+| [English dictionary en_US](http://wordlist.sourceforge.net) (SCOWL) © Kevin Atkinson and others | spelling (`data/spell/en.*`) | BSD and MIT style, `data/spell/en-license.txt` |
 
 The MIT licence: permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files
 (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,

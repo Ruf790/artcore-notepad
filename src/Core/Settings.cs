@@ -56,6 +56,10 @@ namespace ArtCore.Notepad.Core
         public string DebugMode = "page";
         public bool DebugErrors = true;
         public List<string> Watches = new List<string>();
+        /// <summary>The log that is watched: a path here, or "server|path".</summary>
+        public string LogPath = "";
+        public List<string> Projects = new List<string>();
+        public bool Spell = true;
 
         public bool Sticky = true, BracketColors = true, Blame = true, Emmet = true;
 

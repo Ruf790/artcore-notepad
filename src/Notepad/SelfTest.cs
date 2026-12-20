@@ -31,7 +31,7 @@ namespace ArtCore.Notepad
         public static async void Run(MainWindow w, string? shots, bool quick)
         {
             var file = Path.Combine(Path.GetTempPath(), "artcore_notepad_selftest.txt");
-            var dog = new System.Threading.Timer(_ => { File.WriteAllText(file, Log + "FAIL  not finished in time"); Environment.Exit(3); }, null, 400000, -1);
+            var dog = new System.Threading.Timer(_ => { File.WriteAllText(file, Log + "FAIL  not finished in time"); Environment.Exit(3); }, null, 600000, -1);
             try { if (quick) await w.TestStart(); else await w.TestAll(shots); }
             catch (Exception ex) { Check("no exception", false, ex); }
             File.WriteAllText(file, Log.ToString());
@@ -134,6 +134,7 @@ namespace ArtCore.Notepad
             Height = Math.Min(860, SystemParameters.WorkArea.Height);
             var answers = new List<string>();
             answer = 1;
+            answers_ = answers;
             Msg.Auto = q => { answers.Add(q); return answer; };
 
             // ---------------------------------------------------------- a project to work on
@@ -569,6 +570,8 @@ namespace ArtCore.Notepad
             ShowSide();
 
             await Test3(dir, d);
+            await Test31(dir, d);
+            d = _docs.First(x => x.Name == "browse.php");
 
             // ---------------------------------------------------------- in files
             Show(d);
@@ -943,6 +946,264 @@ namespace ArtCore.Notepad
             Sci.Call(M.SetFirstVisibleLine, 0);
             Topmost = false;
         }
+
+        async Task Test31(string dir, Doc d)
+        {
+            void ok(string n, bool c, object? x = null) => SelfTest.Check(n, c, x);
+            void eq(string n, string a, string b) => SelfTest.Eq(n, a, b);
+            var keep = _docs.ToList();
+            Topmost = true;
+            var v = Path.Combine(dir, "v31");
+            Directory.CreateDirectory(v);
+            string P(string n) => Path.Combine(v, n);
+            void put(string n, string t) { Directory.CreateDirectory(Path.GetDirectoryName(P(n))!); File.WriteAllText(P(n), t.Replace("\r\n", "\n").Replace("\n", "\r\n"), new UTF8Encoding(false)); }
+            HideResults();
+            _infos.Children.Clear();
+
+            // ---------------------------------------------------------- members of a class
+            put("Store.php", "<?php\nclass Store extends Base\n{\n    public int $size = 0;\n    private $secret;\n    public function rows(string $sql, int $limit = 50): array { return []; }\n    public function reset(): void {}\n    public static function open(): static { return new static; }\n}\nabstract class Base { public function close(): void {} }\n");
+            put("work.php", "<?php\n$store = Store::open();\n");
+            var wk = Open(P("work.php"))!;
+            _indexedAt = DateTime.MinValue;
+            await UpdateIndex();
+            Sci.Call(M.GotoPos, Sci.Length);
+            TypeText("$store->");
+            ok("the list after ->", await Wait(() => Sci.Int(M.AutoCActive) != 0, 4000), TypesNow().At(Sci.Text, Sci.Text.Length)?.cls);
+            TypeText("ro");
+            await Idle(200);
+            await Shot("30-dark-members");
+            Sci.Call(M.AutoCComplete);
+            await Idle();
+            eq("a method is put in, the cursor between the brackets", "$store->rows()|1", Sci.LineText(2) + "|" + (Sci.LineEnd(2) - Sci.Caret));
+            ok("its parameters are shown", Sci.Int(M.CallTipActive) != 0);
+            Sci.Call(M.CallTipCancel); _tip = false;
+            Sci.Call(M.GotoPos, Sci.LineStart(2) + 10);
+            GoToDefinition();
+            ok("F12 goes to the method of this class", await Wait(() => Cur!.Name == "Store.php" && Sci.CaretLine == 5, 5000), Cur!.Name + " " + Sci.CaretLine);
+
+            // ---------------------------------------------------------- spelling
+            put("text.php", "<?php\n// Эта функцыя возвращает список раздач\n$a = get_usr('abcd efgh');\n");
+            var sp = Open(P("text.php"))!;
+            int bad = TextByte("функцыя");
+            ok("a misspelt word is marked", await Wait(() => Sci.Int(M.IndicatorValueAt, EditorStyle.IndSpell, bad + 2) != 0, 8000));
+            ok("right words and code are not", Sci.Int(M.IndicatorValueAt, EditorStyle.IndSpell, TextByte("возвращает") + 2) == 0 && Sci.Int(M.IndicatorValueAt, EditorStyle.IndSpell, TextByte("get_usr") + 1) == 0 && Sci.Int(M.IndicatorValueAt, EditorStyle.IndSpell, TextByte("efgh") + 1) == 0);
+            var items = SpellItems(bad + 2);
+            ok("the right word is proposed", items.OfType<MenuItem>().Any(i => (i.Header as TextBlock)?.Text == "функция"), string.Join(", ", items.OfType<MenuItem>().Select(i => (i.Header as TextBlock)?.Text)));
+            items.OfType<MenuItem>().First().RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            ok("and put in", Sci.Text.Contains("Эта функция "), Sci.LineText(1));
+
+            // ---------------------------------------------------------- conflicts
+            put("merge.php", "<?php\n<<<<<<< HEAD\n$limit = 50;\n=======\n$limit = 100;\n>>>>>>> dev\n$a = 1;\n<<<<<<< HEAD\n$b = 1;\n=======\n$b = 2;\n>>>>>>> dev\n");
+            var mg = Open(P("merge.php"))!;
+            ok("conflicts are seen", ConflictsOf(mg).Count == 2 && _conflictBar != null && (Sci.Int(M.MarkerGet, 2) & 1 << EditorStyle.MarkOurs) != 0 && (Sci.Int(M.MarkerGet, 4) & 1 << EditorStyle.MarkTheirs) != 0);
+            var cw = new ConflictWindow(this, mg) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 260, Top = 160 };
+            cw.Show();
+            await Idle(1200);
+            await Shot("31-dark-conflict");
+            cw.Take("theirs");
+            cw.Take("both");
+            eq("conflicts resolved", "<?php|$limit = 100;|$a = 1;|$b = 1;|$b = 2;|", Sci.Text.Replace("\r\n", "|"));
+            _infos.Children.Clear();
+
+            // ---------------------------------------------------------- a picture
+            using (var b = new System.Drawing.Bitmap(320, 200))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(b)) { g.Clear(System.Drawing.Color.Transparent); g.FillRectangle(System.Drawing.Brushes.Crimson, 40, 30, 240, 140); }
+                b.Save(P("logo.png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
+            var pc = Open(P("logo.png"))!;
+            await Idle(500);
+            ok("a picture in a tab", pc.Picture.Length > 0 && _pic.Visibility == Visibility.Visible && _picSource?.PixelWidth == 320 && _picInfo!.Text.StartsWith("320 × 200"), _picInfo?.Text);
+            ok("the colour of a pixel", PixelAt(_picSource!, 0.5, 0.5)?.rgb == 0xDC143C && PixelAt(_picSource!, 0.01, 0.01)?.a == 0);
+            await Shot("32-dark-picture");
+            var was = new FileInfo(pc.Path).Length;
+            ok("it cannot be written over", !Save(pc) && new FileInfo(pc.Path).Length == was);
+            Show(d);
+            ok("back to a text", _pic.Visibility != Visibility.Visible && _view.IsVisible);
+
+            // ---------------------------------------------------------- TODO, languages, regular expressions
+            put("todo.php", "<?php\n// TODO: проверить права\n# FIXME: утечка памяти\n");
+            S.SideView = "todo";
+            ShowSide();
+            ok("TODO", await Wait(() => _todo.Items.OfType<ListBoxItem>().Any(i => i.Tag is FileHit f && f.Text.Contains("утечка")), 8000), _todo.Items.Count);
+            put("languages/english/main.php", "<?php\n$lang['hi'] = 'Hello, {1}!';\n$lang['bye'] = 'Good bye';\n$lang['new'] = 'A new string';\n");
+            put("languages/russian/main.php", "<?php\n$lang['hi'] = 'Привет!';\n$lang['bye'] = 'Пока';\n");
+            await CheckLanguages(P("languages\\english"), P("languages\\russian"));
+            ok("language files", _ffHits.Count == 2 && _ffHits[0].Text.Contains("new"), string.Join(" | ", _ffHits.Select(h => h.Text)));
+            await Shot("33-dark-todo-languages");
+            AddMissing(new List<(string, string, string)> { (P("languages\\english\\main.php"), P("languages\\russian\\main.php"), "new") });
+            ok("the missing string is added", Cur!.IsDirty && Sci.Text.TrimEnd().EndsWith("$lang['new'] = 'A new string';"), Sci.Text);
+            Sci.Call(M.Undo);
+            _infos.Children.Clear();
+            HideResults();
+            var php = PhpPath_();
+            var rw = new RegexWindow(this, "/(?<имя>\\w+)@(\\w+)/u", "вася@mail и petya@site", php) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 300, Top = 60 };
+            rw.Show();
+            ok("a regular expression", await Wait(() => rw.Hits.Count == 2 && rw.Hits[0].Groups.Count == 2, 10000), rw.Hits.Count + " " + rw.Error + " " + php);
+            await Idle(700);
+            await Shot("34-dark-regex");
+            rw.Close();
+
+            // ---------------------------------------------------------- the log
+            File.WriteAllText(P("error.log"), "[20-Dec-2026 13:22:05 UTC] PHP Warning:  Undefined variable $x in /home/site/www/v31/todo.php on line 3\n[20-Dec-2026 13:22:06 UTC] PHP Warning:  Undefined variable $x in /home/site/www/v31/todo.php on line 3\n");
+            S.LogPath = P("error.log");
+            StartLog();
+            ok("the log", await Wait(() => _log.Count == 1 && _log[0].Times == 2, 5000), _log.Count + " " + _logNote.Text);
+            File.AppendAllText(P("error.log"), "[20-Dec-2026 13:25:00 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function nope() in /home/site/www/v31/text.php:3\nStack trace:\n#0 {main}\n");
+            ok("what is added comes by itself", await Wait(() => _log.Any(l => l.Level == "error"), 6000), _log.Count);
+            await Shot("35-dark-log");
+            await OpenLogLine(_log[0]);
+            ok("a line of the log opens its file", Cur!.Name == "todo.php" && Sci.CaretLine == 2, Cur!.Name);
+            StopLog();
+            S.LogPath = "";
+
+            // ---------------------------------------------------------- sending to a server, its shell
+            var ftp = Environment.GetEnvironmentVariable("ACN_FTP") ?? "";
+            var ssh = Environment.GetEnvironmentVariable("ACN_SFTP") ?? "";
+            if (ftp.Length == 0) SelfTest.Note("no FTP server here");
+            else
+            {
+                var site = new RemoteSite { Id = "dep", Name = "Мой сайт", Protocol = "ftp", Host = "127.0.0.1", Port = int.Parse(ftp), User = "user", Secret = ServerLink.Hide("пароль1"), Folder = "/" };
+                Sites.Add(site);
+                var dw = new DeployWindow(this, v, Sites, "dep") { WindowStartupLocation = WindowStartupLocation.Manual, Left = 320, Top = 40 };
+                dw.Show();
+                answer = 0;
+                await dw.Look();
+                int n = dw.Rows.Count;
+                ok("what is to be sent", n == 8 && !dw.Rows.Any(r => r.x.Path.EndsWith(".log")), n + " " + string.Join(" ", dw.Rows.Select(r => r.x.Path)));
+                await Idle(700);
+                await Shot("36-dark-deploy");
+                await dw.Go();
+                ok("sent", dw.Rows.Count == 0, dw.Rows.Count);
+                await dw.Look();
+                ok("the second time there is nothing to send", dw.Rows.Count == 0, dw.Rows.Count);
+                put("todo.php", "<?php\n// другое\n");
+                await dw.Look();
+                ok("only the changed file", dw.Rows.Count == 1 && dw.Rows[0].x.Path == "todo.php" && !dw.Rows[0].x.Foreign, dw.Rows.Count);
+                await dw.Go();
+                ok("the old one is kept here", Directory.GetFiles(Path.Combine(AppPaths.DataDir, "deploy"), "todo.php", SearchOption.AllDirectories).Any(f => File.ReadAllText(f).Contains("FIXME")));
+                dw.Close();
+                Link(site).Close();
+                Sites.Remove(site);
+                answer = 1;
+                _infos.Children.Clear();
+            }
+            if (ssh.Length == 0) SelfTest.Note("no SSH server here");
+            else
+            {
+                var site = new RemoteSite { Id = "shell", Name = "Windows SSH", Protocol = "sftp", Host = "127.0.0.1", Port = int.Parse(ssh), User = Environment.GetEnvironmentVariable("ACN_SFTP_USER") ?? "", KeyFile = Environment.GetEnvironmentVariable("ACN_SFTP_KEY") ?? "", Folder = "" };
+                Sites.Add(site);
+                answer = 0;
+                SshTerminal(site);
+                ok("the shell of a server", await Wait(() => _term?.Kind == "ssh" && _term.Screen.ScreenText().Contains(">"), 20000), _term?.Screen.ScreenText() ?? (_infos.Children.Count + " infos"));
+                if (_term?.Kind == "ssh")
+                {
+                    _term.Send("echo 6*7=%OS%\r");
+                    ok("it answers", await Wait(() => _term.Screen.ScreenText().Contains("6*7=Windows_NT"), 8000), _term.Screen.ScreenText());
+                    CloseTerminal(_term);
+                }
+                Sites.Remove(site);
+                answer = 1;
+                _infos.Children.Clear();
+            }
+
+            // ---------------------------------------------------------- the database
+            var my = Environment.GetEnvironmentVariable("ACN_MYSQL") ?? "";
+            if (my.Length == 0) SelfTest.Note("no MySQL here");
+            else
+            {
+                var site = new DbSite { Id = "t", Name = "Трекер", Port = int.Parse(my.Split(',')[0]), User = "acn", Secret = ServerLink.Hide("па роль\"1") };
+                DbSites.Add(site);
+                answer = 0;
+                var sq = NewDoc("", "tracker.sql", Languages.Get("sql"));
+                Sci.ReplaceAllText("DROP DATABASE IF EXISTS acn_ui;\r\nCREATE DATABASE acn_ui CHARACTER SET utf8mb4;\r\nUSE acn_ui;\r\nCREATE TABLE torrents (id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(200) NOT NULL, size BIGINT, seeders INT NOT NULL DEFAULT 0, added DATETIME NULL);\r\nINSERT INTO torrents (name, size, seeders, added) VALUES ('Ubuntu 26.04 Desktop', 6120328192, 152, '2026-12-01 10:00'), ('Debian 13 netinst', 702545920, 48, '2026-11-20 08:30'), ('Старая раздача', NULL, 0, NULL);\r\nSELECT id, name, seeders FROM torrents WHERE seeders > 0 ORDER BY seeders DESC;\r\n");
+                _infos.Children.Clear();
+                await SqlKey(true);
+                ok("SQL from a file", _gridRows.Count == 2 && _bottom == "db" && DbCell.Show(_gridRows[0][1]) == "Ubuntu 26.04 Desktop", _gridRows.Count + " " + _dbNote.Text + " " + _infos.Children.Count);
+                S.SideView = "db";
+                ShowSide();
+                ((TreeViewItem)_dbTree.Items[0]).IsExpanded = true;
+                ok("the tree of the databases", await Wait(() => ((TreeViewItem)_dbTree.Items[0]).Items.OfType<TreeViewItem>().Any(i => (i.Tag as DbNode)?.Database == "acn_ui"), 8000));
+                var node = ((TreeViewItem)_dbTree.Items[0]).Items.OfType<TreeViewItem>().FirstOrDefault(i => (i.Tag as DbNode)?.Database == "acn_ui");
+                if (node != null)
+                {
+                    node.IsExpanded = true;
+                    ok("its tables", await Wait(() => node.Items.OfType<TreeViewItem>().Any(i => (i.Tag as DbNode)?.Table == "torrents"), 8000));
+                    foreach (var i in node.Items.OfType<TreeViewItem>()) i.IsExpanded = true;
+                }
+                await ShowTable(_db!, "acn_ui", "torrents");
+                ok("a table", _gridRows.Count == 3 && Writable, _dbNote.Text);
+                SetCell(_gridRows[2], 1, "Новое 'имя'");
+                SetCell(_gridRows[2], 3, "7");
+                AddRow();
+                SetCell(_gridRows[3], 1, "Добавлено");
+                _grid.SelectedItem = _gridRows[1];
+                DeleteRows();
+                await Idle(500);
+                await Shot("37-dark-database");
+                eq("the commands", "DELETE FROM `acn_ui`.`torrents` WHERE `id` = '2' LIMIT 1|UPDATE `acn_ui`.`torrents` SET `name` = 'Новое \\'имя\\'', `seeders` = '7' WHERE `id` = '3' LIMIT 1|INSERT INTO `acn_ui`.`torrents` (`name`) VALUES ('Добавлено')", string.Join("|", GridSql()));
+                await ApplyRows();
+                eq("written", "1:Ubuntu 26.04 Desktop:152 3:Новое 'имя':7 4:Добавлено:0", string.Join(" ", _gridRows.Select(r => r[0] + ":" + r[1] + ":" + r[3])));
+                _dbWhere.Text = "seeders > 100";
+                await Reread();
+                ok("a filter", _gridRows.Count == 1, _gridRows.Count);
+                Show(sq);
+                Sci.ReplaceAllText("DELETE FROM torrents;\r\nSELECT COUNT(*) FROM torrents;");
+                Sci.Call(M.GotoPos, 3);
+                answer = 1;
+                int asked = answers_.Count;
+                await SqlKey(false);
+                ok("a command for the whole table is asked about", answers_.Count == asked + 1);
+                Sci.Call(M.GotoPos, Sci.Length);
+                await SqlKey(false);
+                eq("only the query under the cursor runs", "3", DbCell.Show(_gridRows[0][0]));
+                Sci.ReplaceAllText("SELECT sea");
+                Sci.Call(M.GotoPos, Sci.Length);
+                Complete(true);
+                ok("names of the columns while typing", Sci.Int(M.AutoCActive) != 0 || _dbWords.Contains("seeders"));
+                Sci.Call(M.AutoCCancel);
+                await _db!.Query("DROP DATABASE acn_ui", 0);
+                CloseDbs();
+                DbSites.Remove(site);
+                _dbTree.Items.Clear();
+                Sci.ReplaceAllText("");
+            }
+            _dbOpen = false; _gridData = null; _gridTable = ""; _gridRows.Clear();
+            HideResults();
+
+            // ---------------------------------------------------------- projects
+            answer = 1;
+            foreach (var x in _docs.Except(keep).ToList()) CloseDoc(x);
+            var names = string.Join(" ", _docs.Select(x => x.Name));
+            var one = NewDoc("", "черновик");
+            Sci.ReplaceAllText("не сохранено");
+            S.SiteUrl = "http://localhost/one";
+            SwitchProject(v);
+            ok("another project: its own tabs", Same(S.Folder, v) && _docs.Count == 1 && !_docs[0].IsDirty && S.SiteUrl == "" && S.Projects.Count == 2, _docs.Count + " " + S.Projects.Count);
+            Open(P("Store.php"));
+            SwitchProject(dir);
+            eq("back: the same tabs", names + " черновик", string.Join(" ", _docs.Select(x => x.Name)));
+            var dr = _docs.First(x => x.Name == "черновик");
+            Show(dr);
+            ok("with the text that was not saved", Sci.Text == "не сохранено" && dr.IsDirty && S.SiteUrl == "http://localhost/one", Sci.Text);
+            SwitchProject(v);
+            ok("the second one too", _docs.Any(x => x.Name == "Store.php"), string.Join(" ", _docs.Select(x => x.Name)));
+            SwitchProject(dir);
+            S.SiteUrl = "";
+            dr = _docs.First(x => x.Name == "черновик");
+            Show(dr);
+            Sci.ReplaceAllText("");
+            CloseDoc(dr);
+            S.Projects.Clear();
+            foreach (var f in Directory.GetFiles(AppPaths.DataDir, "project-*.json")) File.Delete(f);
+            S.SideView = "folder";
+            ShowSide();
+            foreach (var f in new[] { "todo.php", "text.php", "work.php", "merge.php" }) File.Delete(P(f));
+            _infos.Children.Clear();
+            Topmost = false;
+        }
+
+        List<string> answers_ = new List<string>();
 
         int TextByte(string part) => new Utf8Map(Sci.Text).ToByte(Sci.Text.IndexOf(part, StringComparison.Ordinal));
 

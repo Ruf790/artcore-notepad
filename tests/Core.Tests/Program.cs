@@ -19,9 +19,9 @@ namespace ArtCore.Notepad.Tests
         {
             if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new Exception($"expected <{expected}> got <{actual}> {what}");
         }
-        public static void Throws<E>(Action a) where E : Exception
+        public static E Throws<E>(Action a) where E : Exception
         {
-            try { a(); } catch (E) { return; }
+            try { a(); } catch (E ex) { return ex; }
             throw new Exception("expected " + typeof(E).Name);
         }
     }
@@ -805,6 +805,235 @@ namespace ArtCore.Notepad.Tests
             l.Stop();
         }
 
+        // ------------------------------------------------------------------ 3.1
+
+        [Test] static void MySql()
+        {
+            var ports = (Environment.GetEnvironmentVariable("ACN_MYSQL") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            if (ports.Length == 0) Console.WriteLine("     (no MySQL here)");
+            foreach (var port in ports)
+                foreach (var tls in new[] { false, true })
+                    using (var c = new MySqlClient())
+                    {
+                        try { c.Connect("127.0.0.1", int.Parse(port), "acn", "па роль\"1", "", tls); }
+                        catch (DbException ex) when (tls && ex.Message == Loc.T("db.noTls")) { continue; }
+                        Console.WriteLine("     " + c.Version + (tls ? " TLS" : ""));
+                        c.Query("DROP DATABASE IF EXISTS acn_test; CREATE DATABASE acn_test CHARACTER SET utf8mb4; USE acn_test", 0);
+                        c.Query("CREATE TABLE t (id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(200), data BLOB, price DECIMAL(8,2), at DATETIME NULL)", 0);
+                        var nasty = "Жук 😀 'кавычки' \"two\" \\ back\r\nline\0zero %_";
+                        var bin = Enumerable.Range(0, 256).Select(i => (byte)i).ToArray();
+                        var r = c.Query("INSERT INTO t (name, data, price) VALUES (" + SqlText.Value(nasty) + ", " + SqlText.Value(bin) + ", 12.50), (NULL, NULL, NULL)", 0)[0];
+                        A.Eq("2 1", r.Affected + " " + r.LastId);
+                        r = c.Query("SELECT * FROM t ORDER BY id", 100)[0];
+                        A.Eq("id name data price at", string.Join(" ", r.Columns.Select(x => x.Name)));
+                        A.Eq(nasty, (string)r.Rows[0][1]!);
+                        A.True(((byte[])r.Rows[0][2]!).SequenceEqual(bin));
+                        A.Eq("12.50", (string)r.Rows[0][3]!);
+                        A.True(r.Rows[1][1] == null && r.Columns[0].Key && r.Columns[0].Number && !r.Columns[1].Binary);
+                        A.Eq("t", r.EditTable(new[] { "id" }));
+                        A.Eq("", c.Query("SELECT name FROM t", 9)[0].EditTable(new[] { "id" }));
+                        A.Eq("", c.Query("SELECT a.*, b.id AS x FROM t a, t b", 9)[0].EditTable(new[] { "id" }));
+                        var two = c.Query("SELECT 1; SELECT id FROM t", 1);
+                        A.True(two.Count == 2 && two[1].Rows.Count == 1 && two[1].More);
+                        var big = new string('я', 9000000);
+                        c.Query("SET SESSION group_concat_max_len = 1000000", 0);
+                        try { A.Eq(big.Length, ((string)c.Query("SELECT " + SqlText.Value(big), 1)[0].Rows[0][0]!).Length); } catch (DbException ex) when (ex.Code == 1153 || ex.Code == 2013) { c.Connect("127.0.0.1", int.Parse(port), "acn", "па роль\"1", "acn_test", tls); }
+                        A.Eq(1064, A.Throws<DbException>(() => c.Query("SELEC 1", 1)).Code);
+                        A.Eq("1", (string)c.Query("SELECT 1", 1)[0].Rows[0][0]!);
+                        c.Query("SET sql_mode = 'NO_BACKSLASH_ESCAPES'", 0);
+                        A.Eq("a\\'b", (string)c.Query("SELECT " + SqlText.Value("a\\'b", true), 1)[0].Rows[0][0]!);
+                        c.Query("DROP DATABASE acn_test", 0);
+                        A.Eq(1045, A.Throws<DbException>(() => new MySqlClient().Connect("127.0.0.1", int.Parse(port), "acn", "wrong", "", tls)).Code);
+                    }
+            A.Throws<DbException>(() => new MySqlClient().Connect("127.0.0.1", 1, "a", "", "", false, 3000));
+        }
+
+        [Test] static void SqlParts()
+        {
+            string p(string s) => string.Join("|", SqlText.Split(s).Select(x => s.Substring(x.from, x.to - x.from)));
+            A.Eq("select ';' a|update t set b = \"x;\"", p("select ';' a;\n\n update t set b = \"x;\" ; -- end;\n"));
+            A.Eq("create procedure p() begin select 1; end|select 2", p("DELIMITER //\ncreate procedure p() begin select 1; end//\nDELIMITER ;\nselect 2;"));
+            var q = "select 1;\nselect 2;\nselect 3";
+            A.Eq("select 2", q.Substring(SqlText.At(q, 12)!.Value.from, 8));
+            A.Eq("", SqlText.Danger("delete from t where id = 1"));
+            A.True(SqlText.Danger("UPDATE t SET a = 'where'").Length > 0 && SqlText.Danger("/* x */ drop table t").Length > 0 && SqlText.Danger("delete from t").Length > 0);
+            A.Eq("`a``b`", SqlText.Name("a`b"));
+            var r = new DbResult { Columns = { new DbColumn { Name = "a", Field = "a" }, new DbColumn { Name = "b", Field = "b" } }, Rows = { new object?[] { "1;2", null } } };
+            A.Eq("a;b\r\n\"1;2\";\r\n", SqlText.Csv(r));
+            A.Eq("INSERT INTO `t` (`a`, `b`) VALUES ('1;2', NULL);\r\n", SqlText.Insert(r, "t", r.Rows, false));
+        }
+
+        static string Types(string text, params string[] others)
+        {
+            int pos = text.IndexOf('§');
+            text = text.Remove(pos, 1);
+            var php = new PhpFunctions();
+            php.Load(File.ReadAllText(Path.Combine(Root, "data", "php-functions.txt")));
+            var d = Path.Combine(_tmp, "types" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(d);
+            for (int i = 0; i < others.Length; i++) File.WriteAllText(Path.Combine(d, "f" + i + ".php"), others[i]);
+            var ix = new ProjectIndex();
+            ix.Update(d, CancellationToken.None);
+            var ty = ix.Types(PhpTypes.Scan(text, "x.php"), "x.php", php);
+            var at = ty.At(text, pos);
+            return at == null ? "-" : at.Value.cls + " " + string.Join(",", ty.Members(at.Value.cls).Where(m => m.Name.StartsWith(at.Value.word.TrimStart('$'), StringComparison.OrdinalIgnoreCase)).Select(m => m.Name).Take(6));
+        }
+
+        [Test] static void PhpMembers()
+        {
+            const string lib = "<?php\nnamespace App;\nabstract class Base { protected ?Db $db; public function log(string $x): void {} const MAX = 5; }\n/** @property int $magic */\nclass Torrent extends Base {\n  use Named;\n  private $files = [];\n  /** @var User */\n  public $owner;\n  public function __construct(private Db $base) { $this->cache = new Cache(); }\n  /** @return User|null */\n  public function user() {}\n  public static function find(int $id): ?static {}\n}\ntrait Named { public function title(): string {} }\nclass User { public string $name; function torrent(): Torrent {} }\nclass Db { function query($s): \\mysqli_result|bool {} }\nclass Cache { function get() {} }\n$db = new Db();\nfunction current_user(): User {}\n";
+            A.Eq("Torrent magic,files,owner,__construct,base,cache", Types("<?php $t = new Torrent($x); $t->§", lib));
+            A.Eq("User name", Types("<?php $t = new Torrent(); $t->user()->n§", lib));
+            A.Eq("User name", Types("<?php $t->owner; function f(Torrent $t) { return $t->owner->n§", lib));
+            A.Eq("Torrent user", Types("<?php $u = Torrent::find(5); if ($u) { $u->us§", lib));
+            A.Eq("Torrent find", Types("<?php Torrent::f§", lib).Replace("files,", ""));
+            A.Eq("mysqli_result fetch_assoc,fetch_array,fetch_all".Split(' ')[0], Types("<?php function x() { global $db; $r = $db->query('SELECT 1'); while ($a = $r->fetch_a§", lib).Split(' ')[0]);
+            A.Eq("Db query", Types("<?php echo $db->q§", lib));
+            A.Eq("-", Types("<?php function x() { $db->q§", lib));
+            A.Eq("Db query", Types("<?php function x() { global $database; $database->q§", lib, "<?php function y(Db $database) {}"));
+            A.Eq("User torrent", Types("<?php current_user()->t§", lib));
+            A.Eq("Cache get", Types("<?php class My extends Torrent { function a() { $this->cache->g§ } }", lib));
+            A.Eq("My own", Types("<?php class My extends Torrent { private $own; function a() { $this->ow§", lib).Replace(",owner", ""));
+            A.Eq("Torrent title", Types("<?php class My extends Torrent { function a() { parent::ti§", lib));
+            A.Eq("User name", Types("<?php (new Torrent)->user()?->n§", lib));
+            A.Eq("mysqli prepare", Types("<?php function f(mysqli $d) { $d->prep§"));
+            A.Eq("DateTime format", Types("<?php /** @var DateTime $q */ foreach ($a as $q) { echo $q->for§"));
+            A.Eq("mysqli_stmt execute,execute_query".Split(',')[0], Types("<?php function f(mysqli $d) { $s = $d->prepare('x'); $s->exe§").Split(',')[0]);
+            A.Eq("-", Types("<?php $a['x']->b§"));
+            A.Eq("-", Types("<?php $unknown->b§"));
+            A.Eq("RuntimeException getMessage".Split(' ')[0], Types("<?php try {} catch (RuntimeException $e) { $e->getM§").Split(' ')[0]);
+        }
+
+        [Test] static void SpellCheck()
+        {
+            var w = System.Diagnostics.Stopwatch.StartNew();
+            Spelling.Load(Path.Combine(Root, "data", "spell"));
+            Console.WriteLine("     loaded in " + w.ElapsedMilliseconds + " ms");
+            foreach (var x in "раздача раздачами категория скачивающий Москва москвич елка ёлка переделать неправильный программистов проверяется файлы running translated unhappy cities wouldn't Torrent's books SQL HTTP fileName делаю".Split(' ')) A.True(Spelling.Good(x), x);
+            foreach (var x in "раздочка котегория превет пограмма recieve teh seperate Teh".Split(' ')) A.True(!Spelling.Good(x), x);
+            A.True(!Spelling.Good("cловарь"), "a Latin c");
+            A.True(Spelling.Suggest("превет").Contains("привет"), string.Join(",", Spelling.Suggest("превет")));
+            A.True(Spelling.Suggest("Recieve").Contains("Receive"), string.Join(",", Spelling.Suggest("Recieve")));
+            string f(string t) => string.Join(" ", Spelling.Find(t, 0, t.Length).Select(x => t.Substring(x.start, x.len)));
+            A.Eq("ошыбка", f("// ошыбка в get_usr() и $prce, см. http://exmple.com/abcd user@mial.ru config.jsn a.k.a xyzzy_1"));
+        }
+
+        [Test] static void DeployFolder()
+        {
+            var local = Path.Combine(_tmp, "deploy");
+            foreach (var x in new[] { "inc", ".git", "node_modules/x" }) Directory.CreateDirectory(Path.Combine(local, x));
+            foreach (var x in new[] { "a.php", "inc/b.php", "inc/c.php", ".git/config", "node_modules/x/y.js", "err.log" }) File.WriteAllText(Path.Combine(local, x), x);
+            var r = new FakeRemote();
+            r.F["/site/a.php"] = Encoding.UTF8.GetBytes("a.php");
+            r.F["/site/inc/b.php"] = Encoding.UTF8.GetBytes("old!!!!!!");
+            var d = Deploy.Load(local, "s1");
+            d.Target("/site");
+            string list(List<DeployItem> l) => string.Join(" ", l.OrderBy(x => x.Path).Select(x => x.Path + (x.New ? "+" : "") + (x.Foreign ? "!" : "")));
+            var c = d.Compare(r, _ => { }, CancellationToken.None);
+            A.Eq("inc/b.php inc/c.php+", list(c));
+            var bak = Path.Combine(_tmp, "bak");
+            foreach (var x in c) d.Send(r, x, bak);
+            d.Save();
+            A.Eq("old!!!!!!", File.ReadAllText(Path.Combine(bak, "inc", "b.php")));
+            A.Eq("inc/b.php", Encoding.UTF8.GetString(r.F["/site/inc/b.php"]));
+            d = Deploy.Load(local, "s1");
+            A.Eq("", list(d.Compare(r, _ => { }, CancellationToken.None)));
+            File.WriteAllText(Path.Combine(local, "a.php"), "new one");
+            Directory.CreateDirectory(Path.Combine(local, "x/y"));
+            File.WriteAllText(Path.Combine(local, "x/y/z.php"), "z");
+            r.F["/site/a.php"] = Encoding.UTF8.GetBytes("changed there");
+            c = d.Compare(r, _ => { }, CancellationToken.None);
+            A.Eq("a.php! x/y/z.php+", list(c));
+            foreach (var x in c) d.Send(r, x, bak);
+            A.True(r.F.ContainsKey("/site/x/y/z.php") && r.D.Contains("/site/x/y"));
+        }
+
+        sealed class FakeRemote : IRemote
+        {
+            public Dictionary<string, byte[]> F = new Dictionary<string, byte[]>();
+            public HashSet<string> D = new HashSet<string> { "/site", "/site/inc" };
+            public void Connect() { }
+            public bool Connected => true;
+            public string Home => "/";
+            RemoteItem It(string p) => new RemoteItem { Name = p.Substring(p.LastIndexOf('/') + 1), Path = p, Size = F[p].Length, Time = DateTime.MinValue };
+            public List<RemoteItem> List(string dir) => D.Contains(dir) ? F.Keys.Where(k => RemoteSite.Parent(k) == dir).Select(It).ToList() : throw new RemoteException("no", 550);
+            public RemoteItem? Stat(string p) => F.ContainsKey(p) ? It(p) : D.Contains(p) ? new RemoteItem { Path = p, Dir = true } : null;
+            public byte[] Read(string p) => F[p];
+            public byte[] ReadFrom(string p, long o) => F[p].Skip((int)o).ToArray();
+            public void Write(string p, byte[] d) { if (!D.Contains(RemoteSite.Parent(p))) throw new RemoteException("no dir", 550); F[p] = d; }
+            public void Rename(string a, string b) { }
+            public void Delete(string p, bool d) { }
+            public void MakeDir(string p) { if (!D.Contains(RemoteSite.Parent(p))) throw new RemoteException("no dir", 550); D.Add(p); }
+            public void Dispose() { }
+        }
+
+        [Test] static void ErrorLog()
+        {
+            var l = LogLine.Parse("[20-Dec-2026 13:22:05 Europe/Sofia] PHP Warning:  Undefined variable $x in /home/me/site/inc/b.php on line 12");
+            A.Eq("warning /home/me/site/inc/b.php 12 13:22", l.Level + " " + l.File + " " + l.Line + " " + l.Time?.ToString("HH:mm"));
+            l = LogLine.Parse("PHP Fatal error:  Uncaught Error: Call to undefined function a() in C:\\xampp\\htdocs\\a.php:7");
+            A.Eq("error C:\\xampp\\htdocs\\a.php 7", l.Level + " " + l.File + " " + l.Line);
+            l = LogLine.Parse("[Sun Dec 20 13:22:05.123456 2026] [php:error] [pid 12] [client 1.2.3.4:5] PHP Fatal error:  x in /var/www/q w.php on line 3");
+            A.Eq("error /var/www/q w.php 3", l.Level + " " + l.File + " " + l.Line);
+            A.Eq("2026", l.Time?.Year.ToString() ?? "-");
+            A.Eq("/a/b.php 9", LogLine.Parse("#0 /a/b.php(9): f()").File + " " + LogLine.Parse("#0 /a/b.php(9): f()").Line);
+            A.Eq("", LogLine.Parse("hello").File);
+            var all = new List<LogLine>();
+            for (int i = 0; i < 3; i++) LogLine.Add(all, LogLine.Parse("[20-Dec-2026 13:22:0" + i + " UTC] same"));
+            A.Eq("1 3", all.Count + " " + all[0].Times);
+            var d = Path.Combine(_tmp, "logsite");
+            Directory.CreateDirectory(Path.Combine(d, "inc"));
+            File.WriteAllText(Path.Combine(d, "inc", "b.php"), "");
+            A.Eq(Path.Combine(d, "inc", "b.php"), LogLine.Find("/home/me/site/inc/b.php", d));
+            A.Eq("", LogLine.Find("/home/me/../../b.php", d));
+        }
+
+        [Test] static void GitConflicts()
+        {
+            var t = "a\r\n<<<<<<< HEAD\r\nmine\r\n=======\r\ntheirs\r\n>>>>>>> dev\r\nb\r\n<<<<<<< x\r\n||||||| base\r\nold\r\n=======\r\nnew\r\n>>>>>>> y";
+            var c = Conflict.Find(t);
+            A.Eq(2, c.Count);
+            A.Eq("HEAD mine|theirs|dev 2", c[0].OurName + " " + c[0].Ours.Trim() + "|" + c[0].Theirs.Trim() + "|" + c[0].TheirName + " " + c[0].Line);
+            A.Eq("|new", c[1].Ours + "|" + c[1].Theirs.Trim());
+            foreach (var x in ((IEnumerable<Conflict>)c).Reverse()) t = t.Substring(0, x.Start) + x.Result(x.Line == 2 ? "both" : "theirs") + t.Substring(x.End);
+            A.Eq("a\r\nmine\r\ntheirs\r\nb\r\nnew\r\n", t);
+            A.Eq(0, Conflict.Find("=======\n<<<<<<< \nx").Count);
+        }
+
+        [Test] static void LanguageFiles()
+        {
+            var a = LangFiles.Read("<?php\n$l['hello'] = 'Hello, {1}!';\n$l['bye'] = \"Bye \" . $x . \"!\";\n$l['only'] = 'Only here';\n$l['a']['b'] = 'x';\n$l['same'] = 'The same text';\n$l['e'] = 'E';", false);
+            A.Eq("hello=2 bye=3 only=4 a.b=5 same=6 e=7", string.Join(" ", a.Select(x => x.Key + "=" + x.Value.line)));
+            var b = LangFiles.Read("<?php $l['hello'] = 'Привет!'; $l['bye'] = 'Пока'; $l['a']['b'] = 'й'; $l['same'] = 'The same text'; $l['e'] = ''; $l['x'] = 'лишнее';", false);
+            A.Eq("hello:holes only:missing same:same e:empty x:extra", string.Join(" ", LangFiles.Compare("f", a, b).Select(p => p.Key + ":" + p.Kind)));
+            A.Eq("a.b=1 a.c=2 d=3", string.Join(" ", LangFiles.Read("<?php return ['a' => ['b' => '1', 'c' => '2'], 'd' => '3'];", false).Select(x => x.Key + "=" + x.Value.value)));
+            A.Eq("a.b=1 d=3", string.Join(" ", LangFiles.Read("<?php return array('a' => array('b' => '1'), 'd' => '3');", false).Select(x => x.Key + "=" + x.Value.value)));
+            A.Eq("A_B=x", string.Join(" ", LangFiles.Read("<?php define('A_B', 'x');", false).Select(x => x.Key + "=" + x.Value.value)));
+            A.Eq("a.b=1", string.Join(" ", LangFiles.Read("{\"a\":{\"b\":\"1\"}}", true).Select(x => x.Key + "=" + x.Value.value)));
+        }
+
+        [Test] static void TodoList()
+        {
+            var l = Todo.Find("<?php\n// TODO: убрать\n$todo = 1; # FIXME сломано\n/* HACK */ \n$x = 'TODO list';\n", "a.php");
+            A.Eq("2 TODO  убрать|3 FIXME  сломано|4 HACK", string.Join("|", l.Select(x => x.Line + " " + x.Text)));
+        }
+
+        [Test] static void RegexTry()
+        {
+            A.Eq("a/b iu", RegexLab.Cut("~a/b~iu").pattern + " " + RegexLab.Cut("~a/b~iu").flags);
+            A.Eq("'/a\\\\d\\'/i'".Replace("\\\\", "\\\\"), RegexLab.PhpString("a\\d'", "i"));
+            var t = "Жук 12, кот 345";
+            var h = RegexLab.Net("(?<w>\\w+) (\\d+)", "", t);
+            A.Eq("Жук 12|кот 345", string.Join("|", h.Select(x => t.Substring(x.Start, x.Length))));
+            var php = Checks.Find("php", "");
+            if (php.Length == 0) return;
+            var p = RegexLab.Php(php, "(?<w>\\w+) (\\d+)(x)?", "u", t, "$2");
+            A.Eq("Жук 12|кот 345", string.Join("|", p.hits.Select(x => t.Substring(x.Start, x.Length))));
+            A.Eq("w:Жук:0 2:12:4", string.Join(" ", p.hits[0].Groups.Where(g => g.start >= 0).Select(g => g.name + ":" + g.text + ":" + g.start)));
+            A.Eq("12, 345", p.replaced!);
+            A.True(A.Throws<FormatException>(() => RegexLab.Php(php, "(a", "", "a", null)).Message.Contains("parenthes"));
+        }
+
         // ------------------------------------------------------------------ servers
 
         [Test] static void ServerLists()
@@ -855,6 +1084,7 @@ namespace ArtCore.Notepad.Tests
                     var data = Enumerable.Range(0, 300000).Select(i => (byte)i).ToArray();
                     c.Write(f, data);
                     A.True(c.Read(f).SequenceEqual(data), "the same bytes");
+                    A.True(c.ReadFrom(f, 5).SequenceEqual(data.Skip(5)), "from the 5th byte");
                     c.Write(f, new byte[] { 1, 2, 3 });
                     A.Eq(3L, c.Stat(f)!.Size, "overwritten with a shorter one");
                     A.True(Math.Abs((c.Stat(f)!.Time - DateTime.UtcNow).TotalMinutes) < 2, "time " + c.Stat(f)!.Time);

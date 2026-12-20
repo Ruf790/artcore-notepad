@@ -8,8 +8,8 @@ namespace ArtCore.Notepad
     /// <summary>Colours, margins and behaviour of a Scintilla window: everything that belongs to the window, and what belongs to the document.</summary>
     static class EditorStyle
     {
-        public const int MarkBookmark = 1, MarkView = 2, MarkError = 3, MarkWarning = 4, MarkBreak = 5, MarkStop = 6, MarkStopBack = 7;
-        public const int IndWord = 8, IndFind = 9, IndError = 10, IndWarning = 11, IndColor = 12, IndBracket = 13 /* and 14, 15 */;
+        public const int MarkBookmark = 1, MarkView = 2, MarkError = 3, MarkWarning = 4, MarkBreak = 5, MarkStop = 6, MarkStopBack = 7, MarkOurs = 8, MarkTheirs = 9;
+        public const int IndWord = 8, IndFind = 9, IndError = 10, IndWarning = 11, IndColor = 12, IndBracket = 13 /* and 14, 15 */, IndSpell = 16;
         /// <summary>The grey text after a line; no lexer uses this number.</summary>
         public const int StyleNote = 240;
         public const int MarginLines = 0, MarginMarks = 1, MarginChanges = 2, MarginFold = 3;
@@ -50,8 +50,8 @@ namespace ArtCore.Notepad
                 s.Call(M.SetMarginLeft, 0, 4);
                 s.Call(M.MarkerDefine, MarkView, C.SC_MARK_BACKGROUND);
                 s.Call(M.MarkerDefine, MarkError, C.SC_MARK_EMPTY);
-                foreach (var m in new[] { MarkWarning, MarkBreak, MarkStop, MarkStopBack }) s.Call(M.MarkerDefine, m, C.SC_MARK_EMPTY);
-                for (int i = 0; i < 3; i++) s.Call(M.IndicSetStyle, IndBracket + i, C.INDIC_HIDDEN);
+                foreach (var m in new[] { MarkWarning, MarkBreak, MarkStop, MarkStopBack, MarkOurs, MarkTheirs }) s.Call(M.MarkerDefine, m, C.SC_MARK_EMPTY);
+                for (int i = 0; i < 4; i++) s.Call(M.IndicSetStyle, IndBracket + i, C.INDIC_HIDDEN);
                 s.Call(M.IndicSetStyle, IndError, C.INDIC_FULLBOX);
                 s.Call(M.IndicSetStyle, IndWarning, C.INDIC_HIDDEN);
                 s.Call(M.IndicSetStyle, IndColor, C.INDIC_HIDDEN);
@@ -76,7 +76,11 @@ namespace ArtCore.Notepad
             s.Call(M.MarkerDefine, MarkBreak, C.SC_MARK_ROUNDRECT);
             s.Call(M.MarkerDefine, MarkStop, C.SC_MARK_SHORTARROW);
             s.Call(M.MarkerDefine, MarkStopBack, C.SC_MARK_BACKGROUND);
-            s.Call(M.MarkerSetLayer, MarkStopBack, C.SC_LAYER_UNDER_TEXT);
+            s.Call(M.MarkerDefine, MarkOurs, C.SC_MARK_BACKGROUND);
+            s.Call(M.MarkerDefine, MarkTheirs, C.SC_MARK_BACKGROUND);
+            foreach (var m in new[] { MarkStopBack, MarkOurs, MarkTheirs }) s.Call(M.MarkerSetLayer, m, C.SC_LAYER_UNDER_TEXT);
+            s.Call(M.IndicSetStyle, IndSpell, C.INDIC_DOTS);
+            s.Call(M.IndicSetUnder, IndSpell, 1);
             for (int i = 0; i < 3; i++) s.Call(M.IndicSetStyle, IndBracket + i, C.INDIC_TEXTFORE);
             s.Call(M.EOLAnnotationSetVisible, C.EOLANNOTATION_STANDARD);
             s.Call(M.AnnotationSetVisible, C.ANNOTATION_STANDARD);
@@ -102,6 +106,7 @@ namespace ArtCore.Notepad
             s.Call(M.IndicSetStyle, IndFind, C.INDIC_ROUNDBOX);
             foreach (var i in new[] { IndWord, IndFind }) s.Call(M.IndicSetUnder, i, 1);
             s.Call(M.AutoCSetIgnoreCase, 1);
+            s.Call(M.AutoCSetStyle, C.SC_AUTOCOMPLETE_FIXED_SIZE);       // a resizable one has a white strip at the top
             s.Call(M.AutoCSetOrder, C.SC_ORDER_PERFORMSORT);
             s.Call(M.AutoCSetMaxHeight, 10);
             s.Call(M.AutoCSetDropRestOfWord, 0);
@@ -175,6 +180,9 @@ namespace ArtCore.Notepad
             s.Call(M.MarkerSetFore, MarkStop, SciWindow.Bgr(0xe0a800));
             s.Call(M.MarkerSetBack, MarkStop, SciWindow.Bgr(0xffcc00));
             s.Call(M.MarkerSetBack, MarkStopBack, SciWindow.Bgr(t.Dark ? 0x4b4a1d : 0xfff3b0));
+            s.Call(M.MarkerSetBack, MarkOurs, SciWindow.Bgr(t.Dark ? 0x1f3a2a : 0xdff5e3));
+            s.Call(M.MarkerSetBack, MarkTheirs, SciWindow.Bgr(t.Dark ? 0x23344f : 0xdcebfd));
+            s.Call(M.IndicSetFore, IndSpell, SciWindow.Bgr(0x4f8ff7));
             foreach (var b in new[] { (0, "number"), (1, "function"), (2, "keyword") }) s.Call(M.IndicSetFore, IndBracket + b.Item1, c(b.Item2));
             s.Call(M.StyleSetFore, StyleNote, c("muted"));
             s.Call(M.StyleSetItalic, StyleNote, 1);

@@ -19,6 +19,8 @@ namespace ArtCore.Notepad
         public int TabSize = 4;
         public bool UseTabs;
         public bool ReadOnly, Pinned;
+        /// <summary>The path again when the tab shows a picture, "" for a text.</summary>
+        public string Picture = "";
         /// <summary>A file of a server: Path is its copy here.</summary>
         public RemoteFile? Remote;
 

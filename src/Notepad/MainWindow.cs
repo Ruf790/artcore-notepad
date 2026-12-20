@@ -105,6 +105,7 @@ namespace ArtCore.Notepad
             _backupTimer.Tick += (s, e) => { _backupTimer.Stop(); SaveSession(false); };
             _analyseTimer.Tick += (s, e) => { _analyseTimer.Stop(); Analyse(); };
             _wordTimer.Tick += (s, e) => { _wordTimer.Stop(); HighlightWord(); ShowBlame(); };
+            _logTimer.Tick += (s, e) => { var _ = ReadLog(); };
             _aiTimer.Tick += (s, e) => { _aiTimer.Stop(); var _ = AiComplete(false); };
             _msgTimer.Tick += (s, e) => { _msgTimer.Stop(); _stMsg.Text = ""; };
             ComponentDispatcher.ThreadFilterMessage += OnMessage;
@@ -166,6 +167,7 @@ namespace ArtCore.Notepad
             _sticky.VerticalAlignment = VerticalAlignment.Top;
             _sticky.Height = 1;
             _editors.Children.Add(_sticky.At(0, 0));
+            _editors.Children.Add(_pic.At(0, 0));
             _center.Children.Add(_editors.At(2));
             _resSplit = new GridSplitter { Height = 3, HorizontalAlignment = HorizontalAlignment.Stretch, ResizeBehavior = GridResizeBehavior.PreviousAndNext, Focusable = false, Visibility = Visibility.Collapsed }.Bg("border");
             _resSplit.DragCompleted += (s, e) => S.ResultsHeight = (int)_center.RowDefinitions[4].ActualHeight;

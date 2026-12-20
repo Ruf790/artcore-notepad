@@ -20,6 +20,7 @@ namespace ArtCore.Notepad
         public const int AutoCSetIgnoreCase = 2115;
         public const int AutoCSetMaxHeight = 2210;
         public const int AutoCSetOrder = 2660;
+        public const int AutoCSetStyle = 2109;
         public const int AutoCShow = 2100;
         public const int BeginUndoAction = 2078;
         public const int BraceBadLight = 2352;
@@ -47,6 +48,7 @@ namespace ArtCore.Notepad
         public const int Cut = 2177;
         public const int DeleteRange = 2645;
         public const int DocLineFromVisible = 2221;
+        public const int DocumentEnd = 2318;
         public const int EOLAnnotationClearAll = 2744;
         public const int EOLAnnotationSetStyle = 2742;
         public const int EOLAnnotationSetText = 2740;
@@ -94,7 +96,9 @@ namespace ArtCore.Notepad
         public const int IndicSetStyle = 2080;
         public const int IndicSetUnder = 2510;
         public const int IndicatorClearRange = 2505;
+        public const int IndicatorEnd = 2509;
         public const int IndicatorFillRange = 2504;
+        public const int IndicatorStart = 2508;
         public const int IndicatorValueAt = 2507;
         public const int InsertText = 2003;
         public const int IsRangeWord = 2691;
@@ -232,6 +236,7 @@ namespace ArtCore.Notepad
         public const int ANNOTATION_STANDARD = 1;
         public const int EOLANNOTATION_STANDARD = unchecked((int)0x1);
         public const int INDIC_COMPOSITIONTHICK = 14;
+        public const int INDIC_DOTS = 10;
         public const int INDIC_FULLBOX = 16;
         public const int INDIC_HIDDEN = 5;
         public const int INDIC_ROUNDBOX = 7;
@@ -242,6 +247,7 @@ namespace ArtCore.Notepad
         public const int SCFIND_WHOLEWORD = unchecked((int)0x2);
         public const int SCMOD_CTRL = 2;
         public const int SCMOD_SHIFT = 1;
+        public const int SCN_AUTOCCOMPLETED = 2030;
         public const int SCN_CHARADDED = 2001;
         public const int SCN_DWELLEND = 2017;
         public const int SCN_DWELLSTART = 2016;
@@ -257,6 +263,7 @@ namespace ArtCore.Notepad
         public const int SCVS_RECTANGULARSELECTION = 1;
         public const int SCWS_INVISIBLE = 0;
         public const int SCWS_VISIBLEALWAYS = 1;
+        public const int SC_AUTOCOMPLETE_FIXED_SIZE = 1;
         public const int SC_AUTOMATICFOLD_CHANGE = unchecked((int)0x0004);
         public const int SC_AUTOMATICFOLD_CLICK = unchecked((int)0x0002);
         public const int SC_AUTOMATICFOLD_SHOW = unchecked((int)0x0001);
@@ -346,6 +353,7 @@ namespace ArtCore.Notepad
     static class Fa
     {
         public const string AlignLeft = "\uf036";
+        public const string AngleLeft = "\uf104";
         public const string AngleRight = "\uf105";
         public const string ArrowDown = "\uf063";
         public const string ArrowDown19 = "\uf162";
@@ -355,6 +363,7 @@ namespace ArtCore.Notepad
         public const string ArrowRight = "\uf061";
         public const string ArrowRightLong = "\uf178";
         public const string ArrowUp = "\uf062";
+        public const string Asterisk = "\u002a";
         public const string Bars = "\uf0c9";
         public const string Book = "\uf02d";
         public const string Bookmark = "\uf02e";
@@ -366,6 +375,7 @@ namespace ArtCore.Notepad
         public const string CircleInfo = "\uf05a";
         public const string ClockRotateLeft = "\uf1da";
         public const string Clone = "\uf24d";
+        public const string CloudArrowUp = "\uf0ee";
         public const string Code = "\uf121";
         public const string CodeBranch = "\uf126";
         public const string CodeCompare = "\ue13a";
@@ -391,6 +401,7 @@ namespace ArtCore.Notepad
         public const string Globe = "\uf0ac";
         public const string Image = "\uf03e";
         public const string Indent = "\uf03c";
+        public const string Key = "\uf084";
         public const string Language = "\uf1ab";
         public const string ListCheck = "\uf0ae";
         public const string ListOl = "\uf0cb";
@@ -417,13 +428,16 @@ namespace ArtCore.Notepad
         public const string RotateRight = "\uf2f9";
         public const string Scissors = "\uf0c4";
         public const string Server = "\uf233";
+        public const string SpellCheck = "\uf891";
         public const string Square = "\uf0c8";
         public const string Stop = "\uf04d";
+        public const string Table = "\uf0ce";
         public const string TableColumns = "\uf0db";
         public const string Terminal = "\uf120";
         public const string TextWidth = "\uf035";
         public const string Thumbtack = "\uf08d";
         public const string TrashCan = "\uf2ed";
+        public const string TriangleExclamation = "\uf071";
         public const string TurnDown = "\uf3be";
         public const string UpRightFromSquare = "\uf35d";
         public const string Upload = "\uf093";
