@@ -42,9 +42,7 @@ namespace ArtCore.Notepad
             var g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(196) });
-            for (int i = 0; i < 6; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (int i = 0; i < 4; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             FrameworkElement row(int r, string key, TextBox box, List<string>? history, UIElement? extra = null)
             {
@@ -115,9 +113,9 @@ namespace ArtCore.Notepad
             _ext = radio(right, "fw.extended", "mode", false);
             var rxRow = new StackPanel { Orientation = Orientation.Horizontal };
             _rx = radio(rxRow, "fw.regex", "mode", false);
-            _dot = check(rxRow, "fw.dot", S.FindDot, v => S.FindDot = v);
-            _dot.Margin = new Thickness(14, 0, 0, 7);
             right.Children.Add(rxRow);
+            _dot = check(right, "fw.dot", S.FindDot, v => S.FindDot = v);
+            _dot.Margin = new Thickness(26, 0, 0, 7);
             foreach (var r in new[] { _normal, _ext, _rx }) r.Checked += (o, e) => _dot.IsEnabled = _rx.IsChecked == true;
             var tr = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
             _alpha = check(tr, "fw.alpha", S.FindAlphaMode != "off", v => { if (!v) S.FindAlphaMode = "off"; else S.FindAlphaMode = _always!.IsChecked == true ? "always" : "focus"; Opaque(); });
@@ -133,12 +131,15 @@ namespace ArtCore.Notepad
             tr.Children.Add(_level);
             right.Children.Add(tr);
             opts.Children.Add(right.At(0, 1));
-            g.Children.Add(opts.At(4, 0));
-            Grid.SetColumnSpan(opts, 2);
-
-            g.Children.Add(_buttons.At(0, 3));
-            Grid.SetRowSpan(_buttons, 6);
-            Body.Children.Add(g);
+            var leftSide = new StackPanel();
+            leftSide.Children.Add(g);
+            leftSide.Children.Add(opts);
+            var all = new DockPanel();
+            _buttons.Width = 196;
+            _buttons.Margin = new Thickness(16, 0, 0, 0);
+            all.Children.Add(_buttons.DockTo(Dock.Right));
+            all.Children.Add(leftSide);
+            Body.Children.Add(all);
             _state.TextWrapping = TextWrapping.Wrap;
             _state.MinHeight = 18;
             _state.Margin = new Thickness(0, 10, 0, 0);

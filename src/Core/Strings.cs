@@ -916,7 +916,7 @@ namespace ArtCore.Notepad.Core
             Add("fw.normal", "Обычный", "Normal");
             Add("fw.extended", "Расширенный (\\n, \\r, \\t, \\0, \\x…)", "Extended (\\n, \\r, \\t, \\0, \\x…)");
             Add("fw.regex", "Регулярное выражение", "Regular expression");
-            Add("fw.dot", ". и перевод строки", ". matches newline");
+            Add("fw.dot", ". находит и перевод строки", ". matches newline");
             Add("fw.alpha", "Прозрачность", "Transparency");
             Add("fw.onBlur", "При потере фокуса", "On losing focus");
             Add("fw.always", "Всегда", "Always");
