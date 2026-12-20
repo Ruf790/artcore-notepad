@@ -267,7 +267,10 @@ namespace ArtCore.Notepad.Core
         static string Str(byte[] b, ref int p) { int n = (int)Number(b, ref p); var s = Encoding.UTF8.GetString(b, p, n); p += n; return s; }
 
         /// <summary>Runs one or several statements. Rows past "max" of each are read and thrown away.</summary>
-        public List<DbResult> Query(string sql, int max)
+        public List<DbResult> Query(string sql, int max) => Run(Encoding.UTF8.GetBytes(sql), max, null, sql);
+
+        /// <summary>A command as bytes: what stands in a file goes to the server as it is. With "each" the rows go there one after another and are not kept.</summary>
+        public List<DbResult> Run(byte[] command, int max, Action<DbResult, object?[]>? each, string sql = "")
         {
             if (_s == null) throw new DbException(Loc.T("remote.closed"));
             var all = new List<DbResult>();
@@ -275,7 +278,10 @@ namespace ArtCore.Notepad.Core
             try
             {
                 _seq = 0;
-                Write(new byte[] { 3 }.Concat(Encoding.UTF8.GetBytes(sql)).ToArray());
+                var packet = new byte[command.Length + 1];
+                packet[0] = 3;
+                Buffer.BlockCopy(command, 0, packet, 1, command.Length);
+                Write(packet);
                 while (true)
                 {
                     var r = new DbResult { Sql = sql };
@@ -317,7 +323,7 @@ namespace ArtCore.Notepad.Core
                             b = Read();
                             if (b[0] == 0xFF) throw Error(b);
                             if (b[0] == 0xFE && b.Length < 9) { status = BitConverter.ToUInt16(b, 3); break; }
-                            if (r.Rows.Count >= max) { r.More = true; continue; }
+                            if (each == null && r.Rows.Count >= max) { r.More = true; continue; }
                             var row = new object?[n];
                             p = 0;
                             for (int i = 0; i < n; i++)
@@ -328,7 +334,7 @@ namespace ArtCore.Notepad.Core
                                 else row[i] = Encoding.UTF8.GetString(b, p, (int)l);
                                 p += (int)l;
                             }
-                            r.Rows.Add(row);
+                            if (each != null) each(r, row); else r.Rows.Add(row);
                         }
                     }
                     r.Seconds = w.Elapsed.TotalSeconds;
@@ -336,6 +342,7 @@ namespace ArtCore.Notepad.Core
                     if ((status & 8) == 0) return all;
                 }
             }
+            catch (OperationCanceledException) { Dispose(); throw; }         // the rest of the rows is still on its way: this connection is of no use any more
             catch (Exception ex) when (ex is IOException && !(ex is DbException) || ex is SocketException || ex is ObjectDisposedException || ex is IndexOutOfRangeException || ex is ArgumentException) { Dispose(); throw new DbException(Loc.T("db.lost", ex.Message), 2013, ex); }
         }
 
@@ -398,7 +405,7 @@ namespace ArtCore.Notepad.Core
         }
 
         /// <summary>Past a string or a comment.</summary>
-        static bool Skip(string s, ref int i)
+        internal static bool Skip(string s, ref int i)
         {
             char c = s[i], n = i + 1 < s.Length ? s[i + 1] : '\0';
             if (c == '\'' || c == '"' || c == '`') { i++; while (i < s.Length && s[i] != c) i += s[i] == '\\' && c != '`' ? 2 : 1; i = Math.Min(s.Length, i + 1); return true; }

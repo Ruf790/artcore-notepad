@@ -34,6 +34,7 @@ jobs:
           ACN_FTP=2121 ACN_FTPS=2122 ACN_MYSQL=3306 dotnet run -c Release --project tests/Core.Tests
 
       - name: SFTP against a real sshd
+        timeout-minutes: 5
         run: |
           sudo apt-get install -y -q openssh-server > /dev/null
           sudo useradd -m -s /bin/bash acntest && echo 'acntest:pa ss1' | sudo chpasswd

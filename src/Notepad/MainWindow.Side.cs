@@ -142,6 +142,7 @@ namespace ArtCore.Notepad
             _dbPanel.Visibility = vis(v == "db");
             _todo.Visibility = vis(v == "todo");
             if (v == "db" && S.SidePanel) ShowDbs();
+            if (v == "search" && _ffWhere.Items.Count != Sites.Count(x => x.Protocol == "sftp") + 1) FillWhere();
             if (v == "todo" && S.SidePanel && _ready) ShowTodo();
             _sideTitle.Text = Loc.T("side." + v);
             _sideTools.Children.Clear();

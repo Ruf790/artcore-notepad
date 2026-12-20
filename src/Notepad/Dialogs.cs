@@ -23,6 +23,7 @@ namespace ArtCore.Notepad
         protected Dialog(Window owner, string title, double width)
         {
             Owner = owner;
+            title = title.TrimEnd('…');
             Title = title;
             Width = width;
             SizeToContent = SizeToContent.Height;
@@ -204,6 +205,10 @@ namespace ArtCore.Notepad
             Check("set.session", S.KeepSession, v => S.KeepSession = v);
 
             Head("set.program");
+            var kb = Ui.TextButton(Loc.T("cmd.keys"), () => new KeysWindow(_main).ShowDialog());
+            kb.HorizontalAlignment = HorizontalAlignment.Left;
+            kb.Margin = new Thickness(0, 4, 0, 4);
+            Body.Children.Add(kb);
             Check("set.update", S.AutoUpdate, v => S.AutoUpdate = v);
             var b = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
             b.Children.Add(Ui.TextButton(Loc.T("cmd.update"), () => { Close(); var _ = _main.CheckUpdate(false); }));

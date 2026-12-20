@@ -491,7 +491,7 @@ namespace ArtCore.Notepad
             return Write(d, dlg.FileName, d.Encoding);
         }
 
-        static string Clean(string name) => string.Concat(name.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        public static string Clean(string name) => string.Concat(name.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
 
         bool Write(Doc d, string path, TextEnc enc)
         {

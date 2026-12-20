@@ -322,7 +322,7 @@ namespace ArtCore.Notepad
         }
 
         /// <summary>A terminal takes nearly every key for itself; these stay with the window.</summary>
-        bool ForWindow(int vk, int mods) => vk == 0xC0 && mods == ModCtrl || vk == 0x09 && (mods & ModCtrl) != 0 || mods == (ModCtrl | ModShift) && vk >= 'A' && vk <= 'Z' && vk != 'C' && vk != 'V' || vk >= 0x74 && vk <= 0x7B && _dbg != null;
+        bool ForWindow(int vk, int mods) => _cmd["terminal"].Vk == vk && _cmd["terminal"].Mods == mods || vk == 0x09 && (mods & ModCtrl) != 0 || mods == (ModCtrl | ModShift) && vk >= 'A' && vk <= 'Z' && vk != 'C' && vk != 'V' || vk >= 0x74 && vk <= 0x7B && _dbg != null;
 
         const int ModCtrl = 1, ModShift = 2, ModAlt = 4;
         static int Mods() => (Native.GetKeyState(0x11) < 0 ? ModCtrl : 0) | (Native.GetKeyState(0x10) < 0 ? ModShift : 0) | (Native.GetKeyState(0x12) < 0 ? ModAlt : 0)

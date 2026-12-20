@@ -59,6 +59,8 @@ namespace ArtCore.Notepad.Core
         /// <summary>The log that is watched: a path here, or "server|path".</summary>
         public string LogPath = "";
         public List<string> Projects = new List<string>();
+        /// <summary>Shortcuts that the user changed: "command=Ctrl+K", "command=" for none.</summary>
+        public List<string> Keys = new List<string>();
         public bool Spell = true;
 
         public bool Sticky = true, BracketColors = true, Blame = true, Emmet = true;

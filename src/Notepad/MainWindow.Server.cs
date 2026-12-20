@@ -284,6 +284,7 @@ namespace ArtCore.Notepad
             l.Add(Item(Loc.T("tree.newFolder"), Fa.FolderPlus, () => Ask("tree.newFolder", "", n => ServerDo(s, dirItem, c => c.MakeDir(RemoteSite.Join(dir, n))))));
             l.Add(new Separator());
             l.Add(Item(Loc.T("tab.copyPath"), Fa.Copy, () => Copy(r.Path)));
+            if (s.Protocol == "sftp") l.Add(Item(Loc.T("ff.inHere"), Fa.MagnifyingGlass, () => FindOnServer(s, dir)));
             if (!root)
             {
                 var parent = i.Parent as TreeViewItem ?? i;

@@ -346,6 +346,7 @@ namespace ArtCore.Notepad
                 p.Children.Add(l);
                 var t = new TextBox { Text = text };
                 t.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter) { var _ = FindFiles(); e.Handled = true; } };
+                t.Tag = l;
                 p.Children.Add(t);
                 return t;
             }
@@ -362,7 +363,13 @@ namespace ArtCore.Notepad
             var fl = Ui.Label(Loc.T("ff.folder"), "muted", 11.5);
             fl.Margin = new Thickness(0, 8, 0, 3);
             p.Children.Add(fl);
-            var fr = new DockPanel();
+            _ffWhere = new ComboBox { Margin = new Thickness(0, 0, 0, 5), ToolTip = Loc.T("ff.whereTip") };
+            _ffWhere.SelectionChanged += (s, e) => { if (!_whereFilling) { _ffRemote.Text = FindSite?.Folder ?? ""; WhereChanged(); } };
+            p.Children.Add(_ffWhere);
+            _ffRemote = new TextBox { ToolTip = Loc.T("server.folder") };
+            _ffRemote.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter) { var _ = FindFiles(); e.Handled = true; } };
+            p.Children.Add(_ffRemote);
+            var fr = _ffLocal = new DockPanel();
             fr.Children.Add(Ui.IconButton(Fa.FolderOpen, Loc.T("cmd.openFolder"), PickFolder, 12, 28, 26).DockTo(Dock.Right));
             _ffFolder = Ui.Label("");
             fr.Children.Add(_ffFolder);
@@ -375,11 +382,78 @@ namespace ArtCore.Notepad
             _ffGo = Ui.TextButton(Loc.T("ff.find"), () => { var _ = FindFiles(); }, true);
             _ffGo.Margin = new Thickness(0, 12, 0, 0);
             p.Children.Add(_ffGo);
-            var r = Ui.TextButton(Loc.T("ff.replace"), () => { var _ = ReplaceFiles(); });
+            var r = _ffReplace = Ui.TextButton(Loc.T("ff.replace"), () => { var _ = ReplaceFiles(); });
             r.Margin = new Thickness(0, 6, 0, 0);
             p.Children.Add(r);
             ShowFolderName();
+            FillWhere();
             return new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+        }
+
+        ComboBox _ffWhere = null!;
+        TextBox _ffRemote = null!;
+        DockPanel _ffLocal = null!;
+        Button _ffReplace = null!;
+        bool _whereFilling;
+
+        /// <summary>The server that is searched, null = this computer.</summary>
+        RemoteSite? FindSite => (_ffWhere.SelectedItem as ComboBoxItem)?.Tag as RemoteSite;
+
+        /// <summary>This computer and the servers with SSH: grep runs there, nothing is downloaded.</summary>
+        void FillWhere()
+        {
+            var was = FindSite?.Id;
+            _whereFilling = true;
+            _ffWhere.Items.Clear();
+            _ffWhere.Items.Add(new ComboBoxItem { Content = Loc.T("ff.here") });
+            foreach (var s in Sites.Where(s => s.Protocol == "sftp")) _ffWhere.Items.Add(new ComboBoxItem { Content = Loc.T("ff.onServer", s.Title), Tag = s, IsSelected = s.Id == was });
+            if (_ffWhere.SelectedIndex < 0) _ffWhere.SelectedIndex = 0;
+            _whereFilling = false;
+            WhereChanged();
+        }
+
+        void WhereChanged()
+        {
+            bool far = FindSite != null;
+            Visibility vis(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+            _ffWhere.Visibility = vis(_ffWhere.Items.Count > 1);
+            _ffRemote.Visibility = vis(far);
+            _ffLocal.Visibility = _ffTabs.Visibility = _ffReplace.Visibility = _ffWith.Visibility = ((UIElement)_ffWith.Tag).Visibility = vis(!far);
+        }
+
+        internal void FindOnServer(RemoteSite s, string folder)
+        {
+            ShowFindFiles();
+            FillWhere();
+            _ffWhere.SelectedItem = _ffWhere.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag == s);
+            _ffRemote.Text = folder;
+        }
+
+        async Task FindRemote(RemoteSite s, SearchQuery q)
+        {
+            string folder = _ffRemote.Text.Trim(), command;
+            Regex rx;
+            try { rx = q.Build(); command = Grep.Command(folder.Length > 0 ? folder : ".", q, _ffMasks.Text, _ffSub.IsChecked == true); }
+            catch (ArgumentException ex) { Info(ex.Message); return; }
+            Settings.Push(S.FindHistory, q.Text, 30);
+            var stop = _ffStop = new CancellationTokenSource();
+            _ffGo.Content = Loc.T("ff.stop");
+            ShowResults(Loc.T("ff.searchingOn", s.Title), new List<FileHit>());
+            try
+            {
+                List<FileHit> hits; string error; int code;
+                using (var l = await SshOf(s.Id))
+                    (hits, error, code) = await Task.Run(() => { var r = l.Run(command, stop.Token); return (Grep.Parse(r.data, folder.Length > 0 ? folder : ".", rx), r.error, r.code); });
+                if (code == 3 || hits.Count == 0 && error.Length > 0) { var e = error.Trim().Split('\n'); ShowResults(Loc.T("ff.serverSaid", s.Title, e[e.Length - 1]), hits, e.ToList()); return; }
+                foreach (var h in hits) h.Site = s.Id;
+                var title = s.Title + ":  " + (hits.Count == 0 ? Loc.T("ff.noneOn", q.Text) : Loc.T(hits.Count >= Grep.MaxLines ? "ff.foundMax" : "ff.found", q.Text, hits.Count, hits.Select(h => h.Path).Distinct().Count()));
+                var bad = error.Split('\n').Where(x => x.Trim().Length > 0).ToList();
+                if (bad.Count > 0) title += "  ·  " + Loc.T("ff.errors", bad.Count);
+                ShowResults(title, hits, bad);
+            }
+            catch (OperationCanceledException) { ShowResults(Loc.T("ff.stopped"), new List<FileHit>()); }
+            catch (IOException ex) { ShowResults(ex.Message, new List<FileHit>()); }
+            finally { _ffStop = null; _ffGo.Content = Loc.T("ff.find"); }
         }
 
         void ShowFolderName()
@@ -407,6 +481,7 @@ namespace ArtCore.Notepad
             _ffText.Text = text;
             _ffRegex.IsChecked = false;
             _ffTabs.IsChecked = openTabs;
+            _ffWhere.SelectedIndex = 0;
             _ffWord.IsChecked = word;
             if (word) { _ffCase.IsChecked = false; _ffMasks.Text = "*.php;*.inc;*.phtml;*.tpl;*.html;*.js"; }
             var _ = FindFiles();
@@ -419,6 +494,7 @@ namespace ArtCore.Notepad
             if (_ffStop != null) { _ffStop.Cancel(); return; }        // the button says "Stop" now
             var q = FileQuery();
             if (q.Text.Length == 0) return;
+            if (FindSite is RemoteSite far) { await FindRemote(far, q); return; }
             bool tabs = _ffTabs.IsChecked == true;
             if (!tabs && !Directory.Exists(S.Folder)) { PickFolder(); if (!Directory.Exists(S.Folder)) return; }
             Regex rx;
@@ -455,7 +531,7 @@ namespace ArtCore.Notepad
         {
             var q = FileQuery();
             var with = _ffWith.Text;
-            if (q.Text.Length == 0 || _ffStop != null) return;
+            if (q.Text.Length == 0 || _ffStop != null || FindSite != null) return;
             await FindFiles();
             var files = _ffHits.Select(h => h.Path).Distinct().ToList();
             if (files.Count == 0) return;
@@ -552,9 +628,27 @@ namespace ArtCore.Notepad
             _view.FocusEditor();
         }
 
+        async Task OpenRemoteHit(FileHit h)
+        {
+            var s = Sites.FirstOrDefault(x => x.Id == h.Site);
+            if (s == null) return;
+            // "./inc/a.php" of a server without a folder counts from the home folder, like SFTP does
+            await OpenRemote(s, new RemoteItem { Name = h.Path.Substring(h.Path.LastIndexOf('/') + 1), Path = h.Path });
+            if (Cur?.Remote?.Path != h.Path) return;
+            int line = Math.Min(h.Line - 1, Sci.LineCount - 1);
+            var t = Sci.LineText(line);
+            int i = Math.Min(h.Index, t.Length), e = Math.Min(t.Length, h.Index + h.MatchLength);
+            var m = new Utf8Map(t);
+            int from = Sci.LineStart(line), a = m.ToByte(i), b = m.ToByte(e);
+            Sci.Select(from + a, from + b);
+            Sci.Center();
+            _view.FocusEditor();
+        }
+
         void OpenHit(FileHit? h, bool focus)
         {
             if (h == null) return;
+            if (h.Site.Length > 0) { var _ = OpenRemoteHit(h); return; }
             var d = _docs.FirstOrDefault(x => Same(x.Path, h.Path) || x.Path.Length == 0 && x.Title == h.Path);
             if (d != null) Show(d); else d = Open(h.Path);
             if (d == null) return;
@@ -564,6 +658,7 @@ namespace ArtCore.Notepad
             int a = m.ToByte(i), b = m.ToByte(e);
             Sci.Select(a, b);
             Sci.Center();
+            if (h.Tag is SecurityHit danger) ShowDanger(d, danger);
             if (focus) _view.FocusEditor(); else Dispatcher.BeginInvoke(new Action(() => _resList.Focus()), DispatcherPriority.Input);
         }
     }
@@ -588,10 +683,12 @@ namespace ArtCore.Notepad
         void Fill(FileHit? h)
         {
             if (h == null) return;
-            _file.Text = Root.Length > 0 && h.Path.StartsWith(Root, StringComparison.OrdinalIgnoreCase) ? h.Path.Substring(Root.Length).TrimStart('\\') : Path.GetFileName(h.Path);
+            _file.Text = h.Shown.Length > 0 ? h.Shown : Root.Length > 0 && h.Path.StartsWith(Root, StringComparison.OrdinalIgnoreCase) ? h.Path.Substring(Root.Length).TrimStart('\\') : Path.GetFileName(h.Path);
             _file.ToolTip = h.Path;
             _line.Text = h.Line.ToString();
             _text.Inlines.Clear();
+            _text.ToolTip = (h.Tag as SecurityHit)?.Message;
+            if (h.Note.Length > 0) { var n = new Run(h.Note + "    "); n.SetResourceReference(TextElement.ForegroundProperty, "c.error"); _text.Inlines.Add(n); }
             _text.Inlines.Add(new Run(h.Text.Substring(0, h.Start)));
             var hit = new Run(h.Text.Substring(h.Start, h.Length)) { FontWeight = FontWeights.Bold };
             hit.SetResourceReference(TextElement.ForegroundProperty, "c.accent");

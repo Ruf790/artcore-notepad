@@ -571,6 +571,7 @@ namespace ArtCore.Notepad
 
             await Test3(dir, d);
             await Test31(dir, d);
+            await Test32(dir, _docs.First(x => x.Name == "browse.php"));
             d = _docs.First(x => x.Name == "browse.php");
 
             // ---------------------------------------------------------- in files
@@ -1199,6 +1200,187 @@ namespace ArtCore.Notepad
             S.SideView = "folder";
             ShowSide();
             foreach (var f in new[] { "todo.php", "text.php", "work.php", "merge.php" }) File.Delete(P(f));
+            _infos.Children.Clear();
+            Topmost = false;
+        }
+
+        async Task Test32(string dir, Doc d)
+        {
+            void ok(string n, bool c, object? x = null) => SelfTest.Check(n, c, x);
+            void eq(string n, string a, string b) => SelfTest.Eq(n, a, b);
+            var keep = _docs.ToList();
+            Topmost = true;
+            var v = Path.Combine(dir, "v32");
+            Directory.CreateDirectory(v);
+            string P(string n) => Path.Combine(v, n);
+            void put(string n, string t) => File.WriteAllText(P(n), t.Replace("\r\n", "\n").Replace("\n", "\r\n"), new UTF8Encoding(false));
+            void place(Window w, int x, int y) { w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = x; w.Top = y; }
+            HideResults();
+            _infos.Children.Clear();
+
+            // ---------------------------------------------------------- shortcuts
+            var kw = new KeysWindow(this);
+            place(kw, 320, 60);
+            kw.Show();
+            kw.Choose("duplicate");
+            kw.Take('M', Hotkey.Ctrl);
+            eq("another shortcut", "Ctrl+M", KeysOf("duplicate"));
+            kw.Take('F', Hotkey.Ctrl);
+            ok("taken keys are asked about", KeysOf("duplicate") == "Ctrl+M" && KeysOf("find") == "Ctrl+F", kw.Note);
+            kw.Take('F', Hotkey.Ctrl);
+            ok("and taken the second time", KeysOf("duplicate") == "Ctrl+F" && KeysOf("find") == "", KeysOf("duplicate") + " " + KeysOf("find"));
+            kw.Take('C', Hotkey.Ctrl);
+            eq("copying cannot be taken away", "Ctrl+F", KeysOf("duplicate"));
+            await Idle(600);
+            await Shot("38-dark-shortcuts");
+            kw.Close();
+            put("keys.txt", "one");
+            Open(P("keys.txt"));
+            ok("the new keys work", OnKey('F', ModCtrl, true));
+            await Idle();
+            eq("a line is doubled", "one|one", Sci.Text.Replace("\r\n", "|"));
+            ok("the old ones do not", !OnKey('D', ModCtrl, true));
+            ok("kept in the settings", Core.Settings.FromJson(S.ToJson()).Keys.Contains("duplicate=Ctrl+F") && S.Keys.Contains("find="), string.Join(" ", S.Keys));
+            ResetKeys();
+            ok("back again", KeysOf("duplicate") == "Ctrl+D" && KeysOf("find") == "Ctrl+F" && S.Keys.Count == 0);
+            Sci.Call(M.Undo);
+
+            // ---------------------------------------------------------- security
+            var folder = S.Folder;
+            put("user.php", "<?php\n// карточка пользователя\n$id = $_GET['id'];\n$name = $db->escape_string($_POST['name']);\n\n$row = find_user($id);\n$db->query(\"UPDATE users SET seen = 1 WHERE id = $name\");\n$db->query(\"SELECT * FROM users WHERE name = '$name'\");\n\necho \"<h1>\" . $_GET['title'] . \"</h1>\";\necho htmlspecialchars($_GET['title']);\n");
+            put("lib.php", "<?php\nfunction find_user($id)\n{\n    global $db;\n    return $db->query(\"SELECT * FROM users WHERE id = \" . $id);\n}\n");
+            S.Folder = v;
+            await CheckSecurity();
+            eq("dangerous places", "sql:6 quote:7 html:10", string.Join(" ", _ffHits.Select(h => ((SecurityHit)h.Tag!).Kind + ":" + h.Line)));
+            OpenHit(_ffHits.FirstOrDefault(), true);
+            ok("what is wrong in words", Cur!.Name == "user.php" && Sci.CaretLine == 5 && _infos.Children.Count == 1, Cur!.Name + " " + Sci.CaretLine + " " + _infos.Children.Count);
+            await Shot("39-dark-security");
+            _infos.Children.Clear();
+            S.Folder = folder;
+            HideResults();
+
+            // ---------------------------------------------------------- a request to a site
+            var ls = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            ls.Start();
+            string got = "";
+            var serve = Task.Run(() =>
+            {
+                using (var c = ls.AcceptTcpClient())
+                {
+                    var b = new byte[8192];
+                    var st = c.GetStream();
+                    got = Encoding.UTF8.GetString(b, 0, st.Read(b, 0, b.Length));
+                    var body = Encoding.ASCII.GetBytes("d8:completei12e10:incompletei3e8:intervali1800e5:peers12:").Concat(new byte[] { 10, 0, 0, 5, 0x1A, 0xE1, 10, 0, 0, 6, 0xC8, 0xD5 }).Concat(Encoding.ASCII.GetBytes("e")).ToArray();
+                    var h = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nSet-Cookie: sid=abc; path=/\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n");
+                    st.Write(h, 0, h.Length);
+                    st.Write(body, 0, body.Length);
+                }
+            });
+            var hw = new HttpWindow(this, new HttpCall { Url = "http://127.0.0.1:" + ((System.Net.IPEndPoint)ls.LocalEndpoint).Port + "/announce.php", Params = "passkey=0123456789abcdef\r\ninfo_hash=%01%0E%1B%28%35%42%4F%5C%69%76%83%90%9D%AA%B7%C4%D1%DE%EB%F8\r\npeer_id=-UT3550-123456789012\r\nport=51413\r\ncompact=1\r\nevent=started", Headers = "User-Agent: uTorrent/3.5.5" });
+            place(hw, 260, 40);
+            hw.Show();
+            await hw.Send();
+            await serve;
+            ls.Stop();
+            ok("the request", got.StartsWith("GET /announce.php?passkey=0123456789abcdef&info_hash=%01%0E%1B") && got.Contains("User-Agent: uTorrent/3.5.5"), got);
+            ok("the answer of a tracker is readable", hw.Shown.Contains("complete: 12") && hw.Shown.Contains("10.0.0.5:6881, 10.0.0.6:51413") && hw.State.StartsWith("200"), hw.State + " " + hw.Shown);
+            await Idle(600);
+            await Shot("40-dark-request");
+            hw.Close();
+            ok("recent requests are encrypted", File.Exists(AppPaths.DataFile("requests.json")) && !File.ReadAllText(AppPaths.DataFile("requests.json")).Contains("passkey"));
+
+            // ---------------------------------------------------------- the search on a server: the choice in the panel
+            var far = new RemoteSite { Id = "far", Name = "Мой сайт", Protocol = "sftp", Host = "127.0.0.1", Port = 1, User = "x", Secret = ServerLink.Hide("x"), Folder = "/var/www" };
+            Sites.Add(far);
+            FindOnServer(far, "/var/www/tracker");
+            await Idle();
+            ok("a server to search on", FindSite == far && _ffRemote.IsVisible && !_ffReplace.IsVisible && _ffRemote.Text == "/var/www/tracker");
+            _ffText.Text = "passkey";
+            await Shot("41-dark-search-server");
+            await FindFiles();
+            ok("no connection is said in words", _ffHits.Count == 0 && _resTitle.Text.Length > 5, _resTitle.Text);
+            Sites.Remove(far);
+            FillWhere();
+            ok("only this computer", FindSite == null && _ffLocal.Visibility == Visibility.Visible && _ffRemote.Visibility == Visibility.Collapsed);
+            HideResults();
+
+            // ---------------------------------------------------------- the database: why slow, copy, load
+            var my = Environment.GetEnvironmentVariable("ACN_MYSQL") ?? "";
+            if (my.Length == 0) SelfTest.Note("no MySQL here");
+            else
+            {
+                // through SSH, when there is a server for it
+                var ssh = Environment.GetEnvironmentVariable("ACN_SFTP") ?? "";
+                RemoteSite? way = ssh.Length == 0 ? null : new RemoteSite { Id = "way", Name = "Windows SSH", Protocol = "sftp", Host = "127.0.0.1", Port = int.Parse(ssh), User = Environment.GetEnvironmentVariable("ACN_SFTP_USER") ?? "", KeyFile = Environment.GetEnvironmentVariable("ACN_SFTP_KEY") ?? "", Folder = "" };
+                if (way != null) Sites.Add(way);
+                var site = new DbSite { Id = "t2", Name = "Трекер", Port = int.Parse(my.Split(',')[0]), User = "acn", Secret = ServerLink.Hide("па роль\"1"), Through = way?.Id ?? "" };
+                DbSites.Add(site);
+                answer = 0;
+                var sq = NewDoc("", "slow.sql", Languages.Get("sql"));
+                var rows = string.Join(",", Enumerable.Range(0, 500).Select(i => "('Раздача " + i + "', " + i % 40 + ", " + i * 1000 + ", " + i + ")"));
+                Sci.ReplaceAllText("DROP DATABASE IF EXISTS acn_v32;\r\nCREATE DATABASE acn_v32 CHARACTER SET utf8mb4;\r\nUSE acn_v32;\r\nCREATE TABLE torrents (id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(200), category INT, size BIGINT, added INT);\r\nCREATE TABLE peers (id INT PRIMARY KEY AUTO_INCREMENT, torrent INT, ip VARCHAR(45));\r\nINSERT INTO peers (torrent, ip) VALUES (1, '10.0.0.1');\r\nINSERT INTO torrents (name, category, size, added) VALUES " + rows + ";\r\n" + string.Concat(Enumerable.Repeat("INSERT INTO torrents (name, category, size, added) SELECT name, category, size, added + 1 FROM torrents;\r\n", 5)) + "ANALYZE TABLE torrents;");
+                await SqlKey(true);
+                ok("a database" + (way != null ? " through SSH" : ""), _db?.Database == "acn_v32" && _infos.Children.Count == 0, _db?.Database + " " + string.Join(" | ", _infos.Children.OfType<Border>().Select(b => string.Join(" ", ((DockPanel)b.Child).Children.OfType<TextBlock>().Select(t => t.Text)))));
+                _infos.Children.Clear();
+                HideResults();
+                put("list.php", "<?php\n$cat = (int)$_GET['cat'];\n$q = $db->query(\"SELECT * FROM torrents WHERE category = $cat ORDER BY added DESC LIMIT 50\");\n");
+                Open(P("list.php"));
+                Sci.Call(M.GotoPos, Sci.LineStart(2) + 30);
+                var ew = await Explain();
+                ok("why a query of PHP is slow", ew != null && _infos.Children.Count == 0, _stMsg.Text);
+                if (ew != null)
+                {
+                    ew.Left = 300; ew.Top = 60;
+                    await Idle(700);
+                    await Shot("42-dark-explain");
+                    ew.Close();
+                }
+                var bw = new BackupWindow(this, _db!, "acn_v32");
+                place(bw, 320, 60);
+                bw.Show();
+                ok("the tables to copy", await Wait(() => bw.Rows.Count == 2, 10000), bw.Rows.Count);
+                bw.Rows.First(r => r.t.Name == "peers").rows.IsChecked = false;
+                await Idle(600);
+                await Shot("43-dark-backup");
+                await bw.Go(P("копия базы.sql.gz"));
+                ok("a copy of the database", bw.Done && new FileInfo(P("копия базы.sql.gz")).Length > 10000, bw.Done);
+                bw.Close();
+                _infos.Children.Clear();
+                await _db!.Query("DELETE FROM acn_v32.torrents WHERE id > 5; UPDATE acn_v32.torrents SET name = 'испорчено'", 0);
+                var lw = new LoadWindow(this, _db!, "acn_v32", P("копия базы.sql.gz"));
+                place(lw, 340, 90);
+                lw.Show();
+                ok("what the file will do", await Wait(() => lw.Ready, 10000) && lw.Note.Contains("torrents"), lw.Note);
+                await Idle(600);
+                await Shot("44-dark-load");
+                await lw.Go();
+                ok("loaded", lw.Done, lw.Note);
+                var n = (await _db!.Query("SELECT COUNT(*), MAX(name) FROM acn_v32.torrents; SELECT COUNT(*) FROM acn_v32.peers", 9));
+                eq("everything is back, the peers are empty", "16000 Раздача 99 0", n[0].Rows[0][0] + " " + n[0].Rows[0][1] + " " + n[1].Rows[0][0]);
+                ok("the database as it was before is kept", File.Exists(lw.Safety), lw.Safety);
+                var before = lw.Safety;
+                lw.Close();
+                lw = new LoadWindow(this, _db!, "acn_v32", before);
+                lw.Show();
+                await Wait(() => lw.Ready, 10000);
+                await lw.Go();
+                eq("and can be put back", "5 испорчено", string.Join(" ", (await _db!.Query("SELECT COUNT(*), MAX(name) FROM acn_v32.torrents", 9))[0].Rows[0]));
+                lw.Close();
+                await _db!.Query("DROP DATABASE acn_v32", 0);
+                CloseDbs();
+                DbSites.Remove(site);
+                _dbTree.Items.Clear();
+                if (way != null) Sites.Remove(way);
+                Show(sq);
+                Sci.ReplaceAllText("");
+            }
+            _dbOpen = false; _gridData = null; _gridTable = ""; _gridRows.Clear();
+            HideResults();
+            answer = 1;
+            foreach (var x in _docs.Except(keep).ToList()) CloseDoc(x);
+            Directory.Delete(v, true);
+            S.SideView = "folder";
+            ShowSide();
             _infos.Children.Clear();
             Topmost = false;
         }

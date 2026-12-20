@@ -35,27 +35,9 @@ namespace ArtCore.Notepad
                     if (_recording != null && _mute == 0 && !id.StartsWith("macro")) _recording.Add(new MacroStep { Command = id });
                     Muted(go);
                 };
+            if (!native) keys = OwnKeys(id, keys);
             var c = new Command { Id = id, Title = Loc.T("cmd." + id), Icon = icon, Keys = keys, Run = run, Editor = editor, Native = native, Checked = check };
-            foreach (var p in keys.Split('+'))
-                switch (p)
-                {
-                    case "": break;
-                    case "Ctrl": c.Mods |= ModCtrl; break;
-                    case "Shift": c.Mods |= ModShift; break;
-                    case "Alt": c.Mods |= ModAlt; break;
-                    case "Up": c.Vk = 0x26; break;
-                    case "Down": c.Vk = 0x28; break;
-                    case "Left": c.Vk = 0x25; break;
-                    case "Space": c.Vk = 0x20; break;
-                    case "Tab": c.Vk = 0x09; break;
-                    case "Del": c.Vk = 0x2E; break;
-                    case ",": c.Vk = 0xBC; break;
-                    case "\\": c.Vk = 0xDC; break;
-                    case "`": c.Vk = 0xC0; break;
-                    case "Enter": c.Vk = 0x0D; break;
-                    case "Num+": break;
-                    default: c.Vk = p[0] == 'F' && p.Length > 1 ? 0x6F + int.Parse(p.Substring(1)) : p[0]; break;
-                }
+            (c.Vk, c.Mods) = Hotkey.Parse(keys);
             _cmd[id] = c;
         }
 
@@ -158,6 +140,12 @@ namespace ArtCore.Notepad
             Add("project", Fa.FolderTree, "Ctrl+Alt+O", () => ShowPalette(">" + Loc.T("menu.projects") + ": "));
             ed("sqlRun", Fa.Play, "Ctrl+Enter", () => { var _ = SqlKey(false); });
             ed("sqlAll", "", "Ctrl+Shift+Enter", () => { var _ = SqlKey(true); });
+            ed("sqlExplain", Fa.Stopwatch, "Ctrl+Alt+E", () => { var _ = Explain(); });
+            Add("dbBackup", Fa.Download, "", Backup);
+            Add("dbLoad", Fa.Upload, "", LoadSql);
+            Add("http", Fa.Globe, "Ctrl+Alt+H", HttpDialog);
+            Add("secCheck", Fa.ShieldHalved, "", () => { var _ = CheckSecurity(); });
+            Add("keys", Fa.Keyboard, "", () => new KeysWindow(this).ShowDialog());
             Add("deploy", Fa.CloudArrowUp, "Ctrl+Alt+U", DeployDialog);
             Add("ssh", Fa.Server, "", () => SshTerminal());
             Add("log", Fa.TriangleExclamation, "", LogPanel);
@@ -242,12 +230,13 @@ namespace ArtCore.Notepad
                 if (i < _docs.Count) Show(_docs[i]);
                 return true;
             }
-            // F11 is the full screen until there is something to step through; F5 in the tree reads the folder again
-            if (vk == 0x7A && mods == 0 && _dbg?.Waiting != true) { Dispatcher.BeginInvoke(_cmd["full"].Run); return true; }
+            // F5 in the tree reads the folder again
             if (vk == 0x74 && mods == 0 && _tree.IsKeyboardFocusWithin) return false;
             foreach (var c in _cmd.Values)
             {
-                if (c.Native || c.Id == "full" || c.Vk != vk || c.Mods != mods || c.Vk == 0) continue;
+                if (c.Native || c.Vk != vk || c.Mods != mods || c.Vk == 0) continue;
+                // F11 is the full screen until there is something to step through
+                if ((c.Id == "full" || c.Id == "stepInto") && (c.Id == "full") == (_dbg?.Waiting == true) && Hotkey.Same(_cmd["full"].Keys, _cmd["stepInto"].Keys)) continue;
                 if (c.Editor && !editor) return false;
                 // after this message: a command may open a window
                 Dispatcher.BeginInvoke(c.Run);
@@ -320,9 +309,9 @@ namespace ArtCore.Notepad
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
             yield return Sub("menu.language", Fa.Code, LanguageItems);
             yield return Sub("menu.run", Fa.Play, () => List("run runStop log logPick - debug debugStop - stepOver stepInto stepOut - breakpoint -").Concat(new object[] { Cmd("terminal"), SubOf(Loc.T("term.new"), ShellItems) }));
-            yield return Sub("menu.server", Fa.Server, () => List("deploy ssh logPick - sqlRun sqlAll"));
+            yield return Sub("menu.server", Fa.Server, () => List("deploy ssh logPick http - sqlRun sqlAll sqlExplain - dbBackup dbLoad"));
             yield return Sub("menu.ai", Fa.WandMagicSparkles, () => List("aiComplete aiAsk aiAuto"));
-            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems) }.Concat(List("checkFolder langCheck regex manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
+            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems) }.Concat(List("checkFolder secCheck langCheck regex http manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
             yield return Sub("menu.macro", Fa.Play, MacroItems);
         }
 
@@ -423,7 +412,8 @@ namespace ArtCore.Notepad
                 l.Add(new Separator());
             }
             if (word.Length == 0 && Cur!.Lang.Id == "php" || Cur!.Lang.Id == "js") { l.AddRange(List("definition usages rename")); if (Cur.Lang.Id == "php") l.Add(Cmd("manual")); l.Add(new Separator()); }
-            if (Cur.Lang.Id == "sql" || Sci.HasSelection && Cur.Lang.Id == "php" && _db != null) l.Add(Cmd("sqlRun"));
+            if (Cur.Lang.Id == "sql" || Sci.HasSelection && Cur.Lang.Id == "php" && _db != null) { l.Add(Cmd("sqlRun")); l.Add(Cmd("sqlExplain")); }
+            else if (Cur.Lang.Id == "php" && SqlExplain.FromPhp(TextOf(Cur), Utf8Map.ToChar(TextOf(Cur), Sci.Caret)).Length > 0) l.Add(Cmd("sqlExplain"));
             if (ColorHere() != null) l.Add(Cmd("color"));
             if (Cur.Lang.Id == "php" && Cur.Path.Length > 0) l.Add(Cmd("breakpoint"));
             if (S.AiUrl.Length > 0) l.Add(Cmd("aiAsk"));
@@ -456,7 +446,7 @@ namespace ArtCore.Notepad
             {
                 var menu = new Menu { Background = System.Windows.Media.Brushes.Transparent, Margin = new Thickness(6, 4, 6, 0) };
                 foreach (var m in MainMenu()) { m.Icon = null; menu.Items.Add(m); }
-                var extra = Sub("menu.more", "", () => List("settings update about"));
+                var extra = Sub("menu.more", "", () => List("settings keys update about"));
                 menu.Items.Add(extra);
                 _menuRow.Child = menu;
                 const int blue = 0x2f7fd1, green = 0x2e9e5b, orange = 0xd98a1f, red = 0xd4453c, violet = 0x8a5cc4, grey = 0x7d8794;
@@ -480,7 +470,7 @@ namespace ArtCore.Notepad
             else
             {
                 var more = Ui.IconButton(Fa.Bars, Loc.T("menu"), () => { });
-                more.Click += (s, e) => OpenMenu(MenuOf(MainMenu().Cast<object>().Concat(List("- settings update about exit"))), more, PlacementMode.Bottom);
+                more.Click += (s, e) => OpenMenu(MenuOf(MainMenu().Cast<object>().Concat(List("- settings keys update about exit"))), more, PlacementMode.Bottom);
                 row.Children.Add(more.DockTo(Dock.Left));
                 sep(Dock.Left);
                 foreach (var id in "new open save".Split(' ')) btn(id, Dock.Left);

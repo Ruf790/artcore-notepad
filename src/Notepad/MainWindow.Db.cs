@@ -90,6 +90,11 @@ namespace ArtCore.Notepad
             finally { _one.Release(); }
         }
 
+        /// <summary>Another connection with the same login, for long work: the first one stays free.</summary>
+        public DbLink Twin(string database) => new DbLink(_w, Site) { Database = database, _password = _password };
+        /// <summary>The next work begins with a new connection.</summary>
+        public void Renew() => Close();
+
         public Task<List<DbResult>> Query(string sql, int max) => Do(c => c.Query(sql, max));
 
         async Task Connect()
@@ -296,9 +301,10 @@ namespace ArtCore.Notepad
                     try { var r = (await n.Link.Query("SHOW CREATE TABLE " + SqlText.Name(n.Database) + "." + full, 1))[0]; NewDoc(Cell(r, 0, 1).Replace("\n", "\r\n") + ";\r\n", n.Table + ".sql", Languages.Get("sql")); }
                     catch (IOException ex) { Info(ex.Message); }
                 }));
+                if (n.Column.Length == 0) l.Add(Item(Loc.T("bak.table"), Fa.Download, () => new BackupWindow(this, n.Link, n.Database, n.Table).Show()));
                 l.Add(new Separator());
             }
-            else if (n.Database.Length > 0) { l.Add(Item(Loc.T("db.query"), Fa.Code, async () => { try { await UseDb(n.Link, n.Database); } catch (IOException ex) { Info(ex.Message); return; } NewDoc("-- " + n.Link.Site.Title + " / " + n.Database + ", Ctrl+Enter\r\nSELECT ", n.Database + ".sql", Languages.Get("sql")); Sci.Call(M.DocumentEnd); _view.FocusEditor(); })); l.Add(new Separator()); }
+            else if (n.Database.Length > 0) { l.Add(Item(Loc.T("db.query"), Fa.Code, async () => { try { await UseDb(n.Link, n.Database); } catch (IOException ex) { Info(ex.Message); return; } NewDoc("-- " + n.Link.Site.Title + " / " + n.Database + ", Ctrl+Enter\r\nSELECT ", n.Database + ".sql", Languages.Get("sql")); Sci.Call(M.DocumentEnd); _view.FocusEditor(); })); l.Add(Item(Loc.T("cmd.dbBackup"), Fa.Download, () => new BackupWindow(this, n.Link, n.Database).Show())); l.Add(Item(Loc.T("cmd.dbLoad"), Fa.Upload, () => LoadSql(n.Link, n.Database))); l.Add(new Separator()); }
             if (n.Database.Length > 0) l.Add(Item(Loc.T("db.copyName"), Fa.Copy, () => Copy(n.Column.Length > 0 ? n.Column : n.Table.Length > 0 ? n.Table : n.Database)));
             else
             {
