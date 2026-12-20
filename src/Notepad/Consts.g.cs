@@ -210,8 +210,11 @@ namespace ArtCore.Notepad
         public const int StartStyling = 2032;
         public const int StopRecord = 3002;
         public const int StyleClearAll = 2050;
+        public const int StyleGetBack = 2482;
+        public const int StyleGetEOLFilled = 2487;
         public const int StyleSetBack = 2052;
         public const int StyleSetBold = 2053;
+        public const int StyleSetEOLFilled = 2057;
         public const int StyleSetFont = 2056;
         public const int StyleSetFore = 2051;
         public const int StyleSetItalic = 2054;
@@ -392,6 +395,7 @@ namespace ArtCore.Notepad
         public const string FileCircleQuestion = "\ue4ef";
         public const string FileExport = "\uf56e";
         public const string FileLines = "\uf15c";
+        public const string FillDrip = "\uf576";
         public const string FloppyDisk = "\uf0c7";
         public const string Folder = "\uf07b";
         public const string FolderOpen = "\uf07c";

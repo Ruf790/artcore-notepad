@@ -112,6 +112,9 @@ namespace ArtCore.Notepad
             s.Call(M.AutoCSetDropRestOfWord, 0);
         }
 
+        /// <summary>The styles of the PHP part of the lexer "hypertext": &lt;?php ?&gt;, the code, its strings, words, comments, variables.</summary>
+        static readonly int[] PhpStyles = { 18, 104, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127 };
+
         /// <summary>Colours and options of the window for this document.</summary>
         public static void Apply(SciWindow s, ThemeDef t, Language lang, Settings o, bool mini)
         {
@@ -128,6 +131,15 @@ namespace ArtCore.Notepad
             {
                 s.Call(M.StyleSetFore, p.Key, SciWindow.Bgr(t.Token(p.Value)));
                 if (p.Value == Tok.Header) s.Call(M.StyleSetBold, p.Key, 1);
+            }
+            // PHP inside a page: the styles of the lexer for PHP get a ground of their own, to the end of each line
+            if (o.PhpTint && lang.Lexer == "hypertext")
+            {
+                int e = t["editor"], x = 0xF5C518, r = 0;
+                double k = t.Dark ? 0.055 : 0.06;
+                for (int sh = 0; sh <= 16; sh += 8) r |= (int)((e >> sh & 255) * (1 - k) + (x >> sh & 255) * k) << sh;
+                var back = SciWindow.Bgr(r);
+                foreach (var st in PhpStyles) { s.Call(M.StyleSetBack, st, back); s.Call(M.StyleSetEOLFilled, st, 1); }
             }
             s.Call(M.SetSelectionLayer, C.SC_LAYER_UNDER_TEXT);
             foreach (var e in new[] { C.SC_ELEMENT_SELECTION_BACK, C.SC_ELEMENT_SELECTION_ADDITIONAL_BACK, C.SC_ELEMENT_SELECTION_INACTIVE_BACK, C.SC_ELEMENT_SELECTION_SECONDARY_BACK })
