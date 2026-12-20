@@ -34,7 +34,9 @@ namespace ArtCore.Notepad
 
         static string Quote(string a) => a.Length > 0 && a.IndexOfAny(new[] { ' ', '\t', '"' }) < 0 ? a : "\"" + System.Text.RegularExpressions.Regex.Replace(a, "(\\\\*)(\"|$)", m => new string('\\', m.Groups[1].Length * 2) + (m.Groups[2].Length > 0 ? "\\\"" : "")) + "\"";
 
-        public static Task<Answer> Run(string dir, string input, params string[] args) => Task.Run(() =>
+        public static Task<Answer> Run(string dir, string input, params string[] args) => Run(dir, new UTF8Encoding(false).GetBytes(input), args);
+
+        public static Task<Answer> Run(string dir, byte[] input, params string[] args) => Task.Run(() =>
         {
             var psi = new ProcessStartInfo(Exe, string.Join(" ", new[] { "-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "-c", "i18n.logOutputEncoding=utf-8" }.Concat(args).Select(Quote)))
             {
@@ -46,7 +48,7 @@ namespace ArtCore.Notepad
             using (var p = Process.Start(psi)!)
             {
                 var err = p.StandardError.ReadToEndAsync();
-                var feed = Task.Run(() => { try { var b = new UTF8Encoding(false).GetBytes(input); p.StandardInput.BaseStream.Write(b, 0, b.Length); p.StandardInput.Close(); } catch (IOException) { } });
+                var feed = Task.Run(() => { try { p.StandardInput.BaseStream.Write(input, 0, input.Length); p.StandardInput.Close(); } catch (IOException) { } });
                 var m = new MemoryStream();
                 p.StandardOutput.BaseStream.CopyTo(m);
                 p.WaitForExit();
@@ -126,6 +128,9 @@ namespace ArtCore.Notepad
             _gitForm.Visibility = no.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
             if (no.Length > 0) { _gitNote.Text = Loc.T(no); _gitNote.Visibility = Visibility.Visible; _gitBranch.Text = ""; _gitList.Items.Clear(); return; }
             var a = await Git.Run(_repo, "", "status", "--porcelain=v1", "-b", "-z", "--untracked-files=all");
+            // a commit, a pull, another branch: the authors of the lines are asked for again
+            _noRepo.Clear();
+            foreach (var x in _docs) x.BlameVersion = -1;
             if (a.Code != 0) { _gitNote.Text = a.Text; _gitNote.Visibility = Visibility.Visible; return; }
             _git = GitStatus.Parse(a.Out);
             _gitBranch.Text = _git.Branch + (_git.Ahead > 0 ? "  ↑" + _git.Ahead : "") + (_git.Behind > 0 ? "  ↓" + _git.Behind : "");

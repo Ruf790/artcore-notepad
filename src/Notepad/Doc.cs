@@ -40,7 +40,7 @@ namespace ArtCore.Notepad
 
         // the place in the text while the tab is not shown
         public int Caret, Anchor, FirstLine;
-        public List<int> Folds = new List<int>(), Marks = new List<int>();
+        public List<int> Folds = new List<int>(), Marks = new List<int>(), Breaks = new List<int>();
 
         // caches for this Version
         public string? Text;
@@ -51,6 +51,10 @@ namespace ArtCore.Notepad
 
         public List<Problem> Problems = new List<Problem>();
         public int CheckedVersion = -1;
+
+        /// <summary>Who wrote each line; for the text of BlameVersion. Null = not asked yet or not in a repository.</summary>
+        public List<BlameLine>? Blame;
+        public int BlameVersion = -1;
 
         // the tab on the strip
         public Border? Tab;

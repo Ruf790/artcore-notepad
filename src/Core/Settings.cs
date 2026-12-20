@@ -49,6 +49,19 @@ namespace ArtCore.Notepad.Core
         public bool CheckVars = true, PhpTips = true, CssColors = true;
         public string Server = "";
 
+        /// <summary>The shell of a new terminal: powershell, pwsh, cmd, bash.</summary>
+        public string Shell = "powershell";
+        /// <summary>The address of the site on the user's own web server; "" = PHP's built-in server.</summary>
+        public string SiteUrl = "";
+        public string DebugMode = "page";
+        public bool DebugErrors = true;
+        public List<string> Watches = new List<string>();
+
+        public bool Sticky = true, BracketColors = true, Blame = true, Emmet = true;
+
+        public bool AiAuto;
+        public string AiUrl = "", AiKey = "", AiModel = "";
+
         public bool KeepSession = true;
         public bool AutoUpdate = true;
         public string LastUpdateCheck = "";
@@ -129,7 +142,7 @@ namespace ArtCore.Notepad.Core
         public string Backup = "";
         public int Caret, Anchor, FirstLine;
         public bool Pinned;
-        public List<int> Folds = new List<int>(), Marks = new List<int>();
+        public List<int> Folds = new List<int>(), Marks = new List<int>(), Breaks = new List<int>();
         /// <summary>When the text was taken from the disk (ticks): the file may have changed since.</summary>
         public long Stamp;
     }
@@ -149,7 +162,7 @@ namespace ArtCore.Notepad.Core
                 {
                     ["path"] = t.Path, ["remote"] = t.Remote, ["title"] = t.Title, ["language"] = t.Language, ["encoding"] = t.Encoding, ["eol"] = t.Eol, ["backup"] = t.Backup,
                     ["caret"] = t.Caret, ["anchor"] = t.Anchor, ["firstLine"] = t.FirstLine, ["pinned"] = t.Pinned, ["stamp"] = t.Stamp.ToString(),
-                    ["folds"] = t.Folds, ["marks"] = t.Marks,
+                    ["folds"] = t.Folds, ["marks"] = t.Marks, ["breaks"] = t.Breaks,
                 });
             return Json.Write(new JObj { ["active"] = Active, ["tabs"] = tabs });
         }
@@ -166,7 +179,7 @@ namespace ArtCore.Notepad.Core
                 {
                     Path = t.Str("path"), Remote = t.Str("remote"), Title = t.Str("title"), Language = t.Str("language"), Encoding = t.Str("encoding", "utf-8"), Eol = t.Str("eol", "CrLf"),
                     Backup = t.Str("backup"), Caret = t.Int("caret"), Anchor = t.Int("anchor"), FirstLine = t.Int("firstLine"), Pinned = t.Bool("pinned"), Stamp = stamp,
-                    Folds = t.Arr("folds").OfType<double>().Select(d => (int)d).ToList(), Marks = t.Arr("marks").OfType<double>().Select(d => (int)d).ToList(),
+                    Folds = t.Arr("folds").OfType<double>().Select(d => (int)d).ToList(), Marks = t.Arr("marks").OfType<double>().Select(d => (int)d).ToList(), Breaks = t.Arr("breaks").OfType<double>().Select(d => (int)d).ToList(),
                 });
             }
             return s;

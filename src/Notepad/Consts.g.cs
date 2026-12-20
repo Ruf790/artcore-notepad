@@ -6,6 +6,11 @@ namespace ArtCore.Notepad
         public const int AddSelection = 2573;
         public const int AddText = 2001;
         public const int Allocate = 2446;
+        public const int AnnotationClearAll = 2547;
+        public const int AnnotationGetLines = 2546;
+        public const int AnnotationSetStyle = 2542;
+        public const int AnnotationSetText = 2540;
+        public const int AnnotationSetVisible = 2548;
         public const int AppendText = 2282;
         public const int AssignCmdKey = 2070;
         public const int AutoCActive = 2102;
@@ -42,6 +47,10 @@ namespace ArtCore.Notepad
         public const int Cut = 2177;
         public const int DeleteRange = 2645;
         public const int DocLineFromVisible = 2221;
+        public const int EOLAnnotationClearAll = 2744;
+        public const int EOLAnnotationSetStyle = 2742;
+        public const int EOLAnnotationSetText = 2740;
+        public const int EOLAnnotationSetVisible = 2745;
         public const int EmptyUndoBuffer = 2175;
         public const int EndUndoAction = 2079;
         public const int EnsureVisibleEnforcePolicy = 2234;
@@ -57,11 +66,13 @@ namespace ArtCore.Notepad
         public const int GetFirstVisibleLine = 2152;
         public const int GetFoldExpanded = 2230;
         public const int GetFoldLevel = 2223;
+        public const int GetFoldParent = 2225;
         public const int GetLength = 2006;
         public const int GetLineCount = 2154;
         public const int GetLineEndPosition = 2136;
         public const int GetLineIndentPosition = 2128;
         public const int GetLineIndentation = 2127;
+        public const int GetMarginWidthN = 2243;
         public const int GetRangePointer = 2643;
         public const int GetSelText = 2161;
         public const int GetSelectionEnd = 2145;
@@ -104,6 +115,7 @@ namespace ArtCore.Notepad
         public const int MarkerPrevious = 2048;
         public const int MarkerSetBack = 2042;
         public const int MarkerSetFore = 2041;
+        public const int MarkerSetLayer = 2735;
         public const int MoveSelectedLinesDown = 2621;
         public const int MoveSelectedLinesUp = 2620;
         public const int MultipleSelectAddNext = 2688;
@@ -172,6 +184,7 @@ namespace ArtCore.Notepad
         public const int SetSel = 2160;
         public const int SetSelection = 2572;
         public const int SetSelectionLayer = 2763;
+        public const int SetStylingEx = 2073;
         public const int SetTabIndents = 2260;
         public const int SetTabWidth = 2036;
         public const int SetTargetRange = 2686;
@@ -190,6 +203,7 @@ namespace ArtCore.Notepad
         public const int SetXOffset = 2397;
         public const int SetZoom = 2373;
         public const int StartRecord = 3001;
+        public const int StartStyling = 2032;
         public const int StopRecord = 3002;
         public const int StyleClearAll = 2050;
         public const int StyleSetBack = 2052;
@@ -215,12 +229,15 @@ namespace ArtCore.Notepad
 
     static class C
     {
+        public const int ANNOTATION_STANDARD = 1;
+        public const int EOLANNOTATION_STANDARD = unchecked((int)0x1);
         public const int INDIC_COMPOSITIONTHICK = 14;
         public const int INDIC_FULLBOX = 16;
         public const int INDIC_HIDDEN = 5;
         public const int INDIC_ROUNDBOX = 7;
         public const int INDIC_SQUIGGLE = 1;
         public const int INDIC_STRAIGHTBOX = 8;
+        public const int INDIC_TEXTFORE = 17;
         public const int SCFIND_MATCHCASE = unchecked((int)0x4);
         public const int SCFIND_WHOLEWORD = unchecked((int)0x2);
         public const int SCMOD_CTRL = 2;
@@ -276,6 +293,7 @@ namespace ArtCore.Notepad
         public const int SC_IV_LOOKBOTH = 3;
         public const int SC_IV_NONE = 0;
         public const int SC_LAYER_UNDER_TEXT = 1;
+        public const int SC_MARGIN_BACK = 2;
         public const int SC_MARGIN_NUMBER = 1;
         public const int SC_MARGIN_RTEXT = 5;
         public const int SC_MARGIN_SYMBOL = 0;
@@ -300,6 +318,8 @@ namespace ArtCore.Notepad
         public const int SC_MARK_EMPTY = 5;
         public const int SC_MARK_FULLRECT = 26;
         public const int SC_MARK_LCORNER = 10;
+        public const int SC_MARK_ROUNDRECT = 1;
+        public const int SC_MARK_SHORTARROW = 4;
         public const int SC_MARK_TCORNER = 11;
         public const int SC_MARK_VLINE = 9;
         public const int SC_MOD_DELETETEXT = unchecked((int)0x2);
@@ -338,6 +358,7 @@ namespace ArtCore.Notepad
         public const string Bars = "\uf0c9";
         public const string Book = "\uf02d";
         public const string Bookmark = "\uf02e";
+        public const string Bug = "\uf188";
         public const string Calendar = "\uf133";
         public const string ChevronDown = "\uf078";
         public const string Circle = "\uf111";
@@ -367,6 +388,7 @@ namespace ArtCore.Notepad
         public const string FolderTree = "\uf802";
         public const string Font = "\uf031";
         public const string Gear = "\uf013";
+        public const string Globe = "\uf0ac";
         public const string Image = "\uf03e";
         public const string Indent = "\uf03c";
         public const string Language = "\uf1ab";
@@ -389,12 +411,14 @@ namespace ArtCore.Notepad
         public const string Print = "\uf02f";
         public const string PuzzlePiece = "\uf12e";
         public const string RightLeft = "\uf362";
+        public const string Robot = "\uf544";
         public const string Rotate = "\uf2f1";
         public const string RotateLeft = "\uf2ea";
         public const string RotateRight = "\uf2f9";
         public const string Scissors = "\uf0c4";
         public const string Server = "\uf233";
         public const string Square = "\uf0c8";
+        public const string Stop = "\uf04d";
         public const string TableColumns = "\uf0db";
         public const string Terminal = "\uf120";
         public const string TextWidth = "\uf035";
@@ -403,6 +427,7 @@ namespace ArtCore.Notepad
         public const string TurnDown = "\uf3be";
         public const string UpRightFromSquare = "\uf35d";
         public const string Upload = "\uf093";
+        public const string WandMagicSparkles = "\ue2ca";
         public const string WindowRestore = "\uf2d2";
         public const string Wrench = "\uf0ad";
         public const string Xmark = "\uf00d";

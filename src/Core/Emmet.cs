@@ -15,7 +15,7 @@ namespace ArtCore.Notepad.Core
             public List<string> Classes = new List<string>();
             public List<(string k, string? v)> Attrs = new List<(string, string?)>();
             public int Times = 1;
-            public bool Close, Group;
+            public bool Group;
             public List<Node> Children = new List<Node>();
             public Node? Parent;
         }

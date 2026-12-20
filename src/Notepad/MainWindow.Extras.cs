@@ -147,8 +147,15 @@ namespace ArtCore.Notepad
         {
             var s = Sci;
             if (s.Int(M.AutoCActive) != 0) return false;
+            if (_ghost != null && TakeGhost()) return true;
             if (_fields != null) { NextField(); return true; }
             if (s.HasSelection || s.Int(M.GetSelections) > 1 || Cur!.ReadOnly) return false;
+            return Snippet() || EmmetKey();
+        }
+
+        bool Snippet()
+        {
+            var s = Sci;
             int pos = s.Caret, a = pos;
             while (a > 0 && (char.IsLetterOrDigit((char)s.ByteAt(a - 1)) || s.ByteAt(a - 1) == '_') && s.ByteAt(a - 1) < 128) a--;
             if (a == pos || a > 0 && (s.ByteAt(a - 1) == '$' || s.ByteAt(a - 1) == '>' || s.ByteAt(a - 1) >= 128)) return false;
@@ -304,7 +311,7 @@ namespace ArtCore.Notepad
             if (d.Lang.Id == "markdown" || _md != null) { TogglePreview(); return; }
             // a page needs a real browser
             if (d.Lang.Id != "html" && d.Lang.Id != "php" && d.Lang.Id != "xml") { Say(Loc.T("prev.no")); return; }
-            if (d.Lang.Id == "php") { Info(Loc.T("prev.php")); return; }
+            if (d.Lang.Id == "php") { var _ = RunSite(false); return; }
             if (d.Path.Length == 0 || d.IsDirty && d.Remote != null) { Info(Loc.T("prev.save")); return; }
             if (d.IsDirty) Save(d);
             var b = ArtCoreBrowser();

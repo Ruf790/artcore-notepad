@@ -45,6 +45,7 @@ namespace ArtCore.Notepad
             add("marks", Fa.Bookmark, Loc.T("side.marks"));
             add("server", Fa.Server, Loc.T("side.server"));
             add("git", Fa.CodeBranch, Loc.T("side.git"));
+            add("debug", Fa.Bug, Loc.T("side.debug") + " (F5)");
             add("history", Fa.ClockRotateLeft, Loc.T("side.history"));
             return b;
         }
@@ -106,6 +107,7 @@ namespace ArtCore.Notepad
             _gitPanel = (FrameworkElement)BuildGit();
             g.Children.Add(_gitPanel);
             g.Children.Add((FrameworkElement)BuildHistory());
+            g.Children.Add(BuildDebug());
             p.Children.Add(g);
             return p;
         }
@@ -129,6 +131,8 @@ namespace ArtCore.Notepad
             _serverPanel.Visibility = vis(v == "server");
             _gitPanel.Visibility = vis(v == "git");
             _history.Visibility = vis(v == "history");
+            _dbgPanel.Visibility = vis(v == "debug");
+            if (v == "debug") ShowDebug();
             _sideTitle.Text = Loc.T("side." + v);
             _sideTools.Children.Clear();
             void tool(string icon, string tip, Action a) => _sideTools.Children.Add(Ui.IconButton(icon, tip, a, 11.5, 26, 24));

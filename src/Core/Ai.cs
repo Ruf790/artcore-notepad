@@ -36,6 +36,7 @@ namespace ArtCore.Notepad.Core
 #pragma warning restore SYSLIB0014
             r.Timeout = r.ReadWriteTimeout = timeout;
             r.Proxy = null;
+            r.ServicePoint.Expect100Continue = false;
             r.AllowAutoRedirect = false;
             if (Key.Length > 0) r.Headers[HttpRequestHeader.Authorization] = "Bearer " + Key;
             return r;

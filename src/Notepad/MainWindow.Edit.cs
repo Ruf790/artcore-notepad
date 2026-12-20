@@ -25,6 +25,7 @@ namespace ArtCore.Notepad
                 case C.SCN_MODIFIED:
                     d.Version++;
                     if (v == _view) MoveFields((int)(long)n.position, (int)(long)n.length, (n.modificationType & C.SC_MOD_INSERTTEXT) != 0);
+                    if (v == _view && S.AiAuto && S.AiUrl.Length > 0 && _ready && (n.modificationType & C.SC_MOD_INSERTTEXT) != 0 && (long)n.length < 50) { _aiTimer.Stop(); _aiTimer.Start(); }
                     _backupTimer.Stop(); _backupTimer.Start();
                     _analyseTimer.Stop(); _analyseTimer.Start();
                     if ((long)n.linesAdded != 0) EditorStyle.LineNumberWidth(v.Sci, S);
@@ -37,11 +38,13 @@ namespace ArtCore.Notepad
                         Braces(v.Sci);
                         UpdatePosition();
                         CheckFields();
+                        LinesMoved();
                         if (_tip) Signature();
                         _wordTimer.Stop(); _wordTimer.Start();
                     }
                     if (_md != null && (n.updated & C.SC_UPDATE_V_SCROLL) != 0) SyncPreview();
                     UpdateMap();
+                    UpdateSticky();
                     break;
                 case C.SCN_ZOOM:
                     S.Zoom = v.Sci.Int(M.GetZoom);
@@ -52,8 +55,9 @@ namespace ArtCore.Notepad
                     break;
                 case C.SCN_MARGINCLICK:
                     if (n.margin == EditorStyle.MarginMarks) ToggleMark(v.Sci.LineOf((int)(long)n.position));
+                    else if (n.margin == EditorStyle.MarginLines && d.Lang.Id == "php" && d.Path.Length > 0) ToggleBreak(d, v.Sci.LineOf((int)(long)n.position));
                     break;
-                case C.SCN_DWELLSTART: if (!_tip && v.Sci.Int(M.CallTipActive) == 0 && !ProblemTip(v, (int)(long)n.position) && (long)n.position >= 0) NameTip(v, (int)(long)n.position); break;
+                case C.SCN_DWELLSTART: if (!_tip && v.Sci.Int(M.CallTipActive) == 0 && !ValueTip(v, (int)(long)n.position) && !ProblemTip(v, (int)(long)n.position) && (long)n.position >= 0) NameTip(v, (int)(long)n.position); break;
                 case C.SCN_DWELLEND: if (!_tip) v.Sci.Call(M.CallTipCancel); break;
                 case C.SCN_MODIFYATTEMPTRO: Say(Loc.T("edit.readonly")); break;
             }
@@ -187,6 +191,9 @@ namespace ArtCore.Notepad
             ShowOutline();
             UpdateCrumbs();
             MarkColors(d);
+            MarkBrackets(d);
+            UpdateSticky();
+            ShowBlame();
             UpdatePreview();
             StartCheck();
             if (_findRow.Visibility == Visibility.Visible) MarkAll();

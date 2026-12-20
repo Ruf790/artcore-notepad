@@ -24,6 +24,9 @@ namespace ArtCore.Notepad.Core
 
         static readonly HashSet<string> Fixed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "$this", "$GLOBALS", "$_SERVER", "$_GET", "$_POST", "$_FILES", "$_COOKIE", "$_SESSION", "$_REQUEST", "$_ENV", "self", "static", "parent", "true", "false", "null" };
 
+        /// <summary>The same thing under another name: is there one already?</summary>
+        public PhpName Named(string name) { var n = (PhpName)MemberwiseClone(); n.Name = name; return n; }
+
         public static bool Good(string name) => Regex.IsMatch(name, @"^[\p{L}_][\p{L}\p{N}_]*$");
 
         static bool Member(List<PhpToken> t, int i) => i > 0 && (t[i - 1].Is("->") || t[i - 1].Is("?->") || t[i - 1].Is("::"));
