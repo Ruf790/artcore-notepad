@@ -20,6 +20,7 @@ namespace ArtCore.Notepad
         public const int AutoCSetIgnoreCase = 2115;
         public const int AutoCSetMaxHeight = 2210;
         public const int AutoCSetOrder = 2660;
+        public const int AutoCSetStyle = 2109;
         public const int AutoCShow = 2100;
         public const int BeginUndoAction = 2078;
         public const int BraceBadLight = 2352;
@@ -262,6 +263,7 @@ namespace ArtCore.Notepad
         public const int SCVS_RECTANGULARSELECTION = 1;
         public const int SCWS_INVISIBLE = 0;
         public const int SCWS_VISIBLEALWAYS = 1;
+        public const int SC_AUTOCOMPLETE_FIXED_SIZE = 1;
         public const int SC_AUTOMATICFOLD_CHANGE = unchecked((int)0x0004);
         public const int SC_AUTOMATICFOLD_CLICK = unchecked((int)0x0002);
         public const int SC_AUTOMATICFOLD_SHOW = unchecked((int)0x0001);

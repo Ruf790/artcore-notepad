@@ -8,6 +8,8 @@
 
 ![Ошибка в PHP](docs/errors.png)
 
+![База данных](docs/database.png)
+
 ![Отладка PHP](docs/debug.png)
 
 ![Светлая тема с классической панелью](docs/classic.png)
@@ -24,6 +26,12 @@
 - **Сравнение** двух текстов рядом: с другой вкладкой, с диском, с сервером, с коммитом, с прежней версией. Отличия переносятся кнопкой.
 - **Git**: изменённые файлы, коммит, push и pull, ветки. **История файла**: копия перед каждым сохранением.
 - **PHP**: параметры функций при наборе (из вашего `php.exe`), `F12` к объявлению, `Shift+F12` где используется, проверка всей папки, переменные, которым нигде не дали значения.
+- **Базы MySQL и MariaDB**: таблицы в боковой панели, правка строк, фильтр, CSV. Запрос из файла `.sql` выполняет `Ctrl+Enter`. Если база открыта только на сервере, соединение идёт через SSH.
+- **Подсказки по классам PHP**: после `$db->` и `Torrent::` видны методы именно этого класса, `F12` ведёт к ним.
+- **Отправка на сервер** `Ctrl+Alt+U`: сравнивает папку с сервером, отправляет только изменённое, прежние версии сохраняет. **Терминал сервера** по SSH.
+- **Журнал ошибок** с компьютера или сервера обновляется сам, щелчок открывает файл и строку.
+- **Проекты** `Ctrl+Alt+O`: у каждой папки свои вкладки, точки останова и адрес сайта.
+- **Конфликты Git** с кнопками «Моё», «Их», «Оба», сравнение языковых файлов, список TODO, проверка регулярок через PCRE вашего PHP, орфография (русский и английский), картинки во вкладке.
 - **Отладчик PHP** (нужен Xdebug): точки останова щелчком по номеру строки, шаги, значения переменных, вызовы, слежение за выражениями.
 - **Сайт одной кнопкой**: `Ctrl+F5` запускает встроенный сервер PHP и открывает страницу в браузере. Можно указать адрес своего сервера.
 - **Терминал** внизу: PowerShell, cmd, Git Bash, сразу в папке проекта.
@@ -71,6 +79,6 @@
 
 ## English
 
-Tabs that keep unsaved texts between starts, highlighting and folding for 30+ languages, find and replace with regular expressions (text, tabs, folder), encodings with detection (UTF-8, UTF-16, Windows-1251, KOI8, OEM 866 …), multiple cursors and column selection, line tools, word completion, error checking (PHP through your `php.exe`, JavaScript through Node.js, JSON, XML, CSS, HTML), bookmarks, files on servers over SFTP, FTP + TLS and FTP, side-by-side comparing, Git (changes, commit, push, pull), file history, PHP help (parameters, go to declaration, check of a whole folder, unset variables), a PHP debugger (Xdebug), the site on PHP's own server with one key, a terminal, a command palette and quick open, renaming across the project, formatting, Emmet, coloured brackets, sticky headers, Git blame, code suggestions from a model on your own computer, snippets, macros, CSS colours, Markdown preview, printing, folder tree, list of functions, document map, split window, 10 themes plus your own in JSON, Russian and English, installer and portable version. Windows 10 / 11 x64.
+Tabs that keep unsaved texts between starts, highlighting and folding for 30+ languages, find and replace with regular expressions (text, tabs, folder), encodings with detection (UTF-8, UTF-16, Windows-1251, KOI8, OEM 866 …), multiple cursors and column selection, line tools, word completion, error checking (PHP through your `php.exe`, JavaScript through Node.js, JSON, XML, CSS, HTML), bookmarks, files on servers over SFTP, FTP + TLS and FTP, side-by-side comparing, Git (changes, commit, push, pull), file history, PHP help (parameters, go to declaration, check of a whole folder, unset variables), MySQL and MariaDB (tables, editing, queries with Ctrl+Enter, through SSH), members of PHP classes while typing, sending a folder to a server, an SSH terminal, a live error log, projects, Git conflicts, language file comparison, TODO list, regular expression tester, spelling (Russian, English), pictures in a tab, a PHP debugger (Xdebug), the site on PHP's own server with one key, a terminal, a command palette and quick open, renaming across the project, formatting, Emmet, coloured brackets, sticky headers, Git blame, code suggestions from a model on your own computer, snippets, macros, CSS colours, Markdown preview, printing, folder tree, list of functions, document map, split window, 10 themes plus your own in JSON, Russian and English, installer and portable version. Windows 10 / 11 x64.
 
 Licence: GNU GPL v3. Third-party parts: [THIRD-PARTY.md](THIRD-PARTY.md).

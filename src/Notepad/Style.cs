@@ -106,6 +106,7 @@ namespace ArtCore.Notepad
             s.Call(M.IndicSetStyle, IndFind, C.INDIC_ROUNDBOX);
             foreach (var i in new[] { IndWord, IndFind }) s.Call(M.IndicSetUnder, i, 1);
             s.Call(M.AutoCSetIgnoreCase, 1);
+            s.Call(M.AutoCSetStyle, C.SC_AUTOCOMPLETE_FIXED_SIZE);       // a resizable one has a white strip at the top
             s.Call(M.AutoCSetOrder, C.SC_ORDER_PERFORMSORT);
             s.Call(M.AutoCSetMaxHeight, 10);
             s.Call(M.AutoCSetDropRestOfWord, 0);
