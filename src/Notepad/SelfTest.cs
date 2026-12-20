@@ -31,7 +31,7 @@ namespace ArtCore.Notepad
         public static async void Run(MainWindow w, string? shots, bool quick)
         {
             var file = Path.Combine(Path.GetTempPath(), "artcore_notepad_selftest.txt");
-            var dog = new System.Threading.Timer(_ => { File.WriteAllText(file, Log + "FAIL  not finished in time"); Environment.Exit(3); }, null, 180000, -1);
+            var dog = new System.Threading.Timer(_ => { File.WriteAllText(file, Log + "FAIL  not finished in time"); Environment.Exit(3); }, null, 400000, -1);
             try { if (quick) await w.TestStart(); else await w.TestAll(shots); }
             catch (Exception ex) { Check("no exception", false, ex); }
             File.WriteAllText(file, Log.ToString());
@@ -48,6 +48,7 @@ namespace ArtCore.Notepad
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
 
         string? _shots;
+        int answer = 1;
 
         static async Task Idle(int ms = 250)
         {
@@ -132,7 +133,7 @@ namespace ArtCore.Notepad
             Width = Math.Min(1440, SystemParameters.WorkArea.Width);
             Height = Math.Min(860, SystemParameters.WorkArea.Height);
             var answers = new List<string>();
-            int answer = 1;
+            answer = 1;
             Msg.Auto = q => { answers.Add(q); return answer; };
 
             // ---------------------------------------------------------- a project to work on
@@ -567,6 +568,8 @@ namespace ArtCore.Notepad
             S.SideView = "folder";
             ShowSide();
 
+            await Test3(dir, d);
+
             // ---------------------------------------------------------- in files
             Show(d);
             _ffText.Text = "$category";
@@ -639,6 +642,8 @@ namespace ArtCore.Notepad
             set.Show();
             ok("settings window", set.IsVisible);
             await Shot("07-dark-settings");
+            foreach (var v in LogicalTreeHelper.GetChildren((DependencyObject)((Border)set.Content).Child).OfType<ScrollViewer>()) v.ScrollToVerticalOffset(720);
+            await Shot("28-dark-settings-model");
             set.Close();
             S.Language = "en";
             ApplyLanguage();
@@ -668,6 +673,275 @@ namespace ArtCore.Notepad
             int asked = answers.Count;
             OnClosing(null, new System.ComponentModel.CancelEventArgs());
             ok("closing asks nothing", _closing && answers.Count == asked);
+        }
+
+        static async Task<bool> Wait(Func<bool> f, int ms = 15000)
+        {
+            for (int i = 0; i < ms / 50; i++) { if (f()) return true; await Task.Delay(50); }
+            return f();
+        }
+
+        static Task<string> Get(string url) => Task.Run(() => { try { using (var w = new System.Net.WebClient { Encoding = Encoding.UTF8, Proxy = null }) return w.DownloadString(url); } catch (System.Net.WebException ex) { return "! " + ex.Message; } });
+
+        async Task Test3(string dir, Doc d)
+        {
+            void ok(string n, bool c, object? x = null) => SelfTest.Check(n, c, x);
+            void eq(string n, string a, string b) => SelfTest.Eq(n, a, b);
+            var keep = _docs.ToList();
+            SetFolder(dir);
+            Directory.CreateDirectory(Path.Combine(dir, "v3"));
+            string P(string n) => Path.Combine(dir, "v3", n);
+            void put(string n, string t) => File.WriteAllText(P(n), t.Replace("\n", "\r\n"), new UTF8Encoding(false));
+
+            // ---------------------------------------------------------- the list of commands and files
+            // the console window of a server of the CI may stand in front
+            Topmost = true;
+            Show(d);
+            Activate();
+            Native.SetForegroundWindow(Hwnd);
+            _view.FocusEditor();
+            await Idle();
+            await Keys(0x11, 0x50);
+            await Wait(() => _palette != null && _files.Count > 10);
+            ok("Ctrl+P opens the list of files", _palette != null && _files.Count > 10, _files.Count);
+            if (_palette != null)
+            {
+                _palette.Box.Text = "clator";
+                await Idle(100);
+                eq("a file by a few letters", "class_torrent.php", (_palette.List.SelectedItem as PaletteItem)?.Title ?? "-");
+                await Shot("20-dark-quick-open");
+                _palette.Box.Text = "@get";
+                await Idle(100);
+                eq("a function of the text", "get_torrents", (_palette.List.SelectedItem as PaletteItem)?.Title.Split('(')[0] ?? "-");
+                _palette.Box.Text = ":7";
+                await Idle(100);
+                _palette.Press(System.Windows.Input.Key.Enter);
+                await Idle();
+                ok("a line", _palette == null && Sci.CaretLine == 6, Sci.CaretLine);
+            }
+            await Keys(0x70);
+            await Idle();
+            if (_palette != null)
+            {
+                _palette.Box.Text = ">" + Fuzzy.OtherLayout("терминал");
+                await Idle(100);
+                var first = (_palette.List.SelectedItem as PaletteItem)?.Title ?? "-";
+                ok("a command typed in the wrong layout", first.ToLower().Contains("терминал"), first);
+                _palette.Box.Text = ">тема";
+                await Idle(100);
+                await Shot("21-dark-commands");
+                _palette.Press(System.Windows.Input.Key.Escape);
+            }
+            else ok("F1 opens the list of commands", false);
+            await Idle();
+
+            // ---------------------------------------------------------- headers at the top, brackets, the author
+            Show(d);
+            Sci.Call(M.SetFirstVisibleLine, 17);
+            await Idle(400);
+            ok("the header of the function stays at the top", _stickyLines.Count == 1 && Sci.LineText(_stickyLines[0]).StartsWith("function get_torrents") && _sticky.Visibility == Visibility.Visible && _sticky.Sci.Text.StartsWith("function get_torrents"), string.Join(",", _stickyLines) + " " + _sticky.Sci.Text);
+            int br = TextByte("get_torrents($db, $category, $page);") + 12;
+            ok("brackets have their colours", Sci.Int(M.IndicatorValueAt, EditorStyle.IndBracket, br) != 0);
+            ok("not in strings", Sci.Int(M.IndicatorValueAt, EditorStyle.IndBracket, TextByte("ORDER BY")) == 0);
+            if (Git.Exe.Length > 0)
+            {
+                S.SideView = "git";
+                await LoadGit();
+                S.SideView = "folder";
+                ShowSide();
+                Sci.Call(M.GotoPos, Sci.LineStart(22));
+                var got = await Wait(() => _noteDoc == d && _noteLine == 22, 8000);
+                ok("the author of the line", got && d.Blame != null && d.Blame[22].Author == "Тест", d.Blame?.Count + " " + _noRepo.Count + " " + _noteLine + " " + (d.Blame?.Count > 22 ? d.Blame[22].Author : ""));
+            }
+            await Shot("22-dark-sticky");
+            Run("sticky");
+            ok("the header is switched off", _sticky.Visibility != Visibility.Visible);
+            Run("sticky");
+
+            // ---------------------------------------------------------- Emmet, format
+            var h = NewDoc("", "", Languages.Get("html"));
+            TypeText("ul>li.item$*2");
+            await Press(0x09);
+            eq("Emmet", "<ul>|    <li class=\"item1\"></li>|    <li class=\"item2\"></li>|</ul>", Sci.Text.Replace("\r\n", "|"));
+            TypeText("А");
+            await Press(0x09);
+            TypeText("Б");
+            ok("Emmet: the fields", Sci.Text.Contains("item1\">А<") && Sci.Text.Contains("item2\">Б<"), Sci.Text);
+            _fields = null;
+            SetLanguage(h, Languages.Get("css"), true);
+            Sci.ReplaceAllText("a {\r\n    m10-a\r\n}");
+            Sci.Call(M.GotoPos, Sci.LineEnd(1));
+            await Press(0x09);
+            eq("Emmet for CSS", "a {|    margin: 10px auto;|}", Sci.Text.Replace("\r\n", "|"));
+            SetLanguage(h, Languages.Get("php"), true);
+            Sci.ReplaceAllText("<?php\r\nif($a==1){\r\nf($a,$b);\r\n}else{\r\ng();\r\n}");
+            ToggleMark(4);
+            Run("format");
+            eq("format", "<?php|if ($a == 1) {|    f($a, $b);|} else {|    g();|}", Sci.Text.Replace("\r\n", "|"));
+            ok("the bookmark stays", MarksOf(Sci).SequenceEqual(new[] { 4 }));
+            Sci.Call(M.Undo);
+            ok("one undo step", Sci.Text.Contains("if($a==1){"));
+            Sci.ReplaceAllText("");
+            answer = 1;
+
+            // ---------------------------------------------------------- rename
+            put("lib.php", "<?php\nfunction price_of($item, $count)\n{\n    $sum = $item['price'] * $count;\n    return $sum;\n}\n");
+            put("use.php", "<?php\nrequire 'lib.php';\necho price_of(['price' => 2], 3);\nusort($a, 'price_of');\n");
+            var lib = Open(P("lib.php"))!;
+            Sci.Call(M.GotoPos, TextByte("price_of") + 3);
+            RenameWindow? seen = null;
+            AutoName = _ => "cost_of";
+            AutoRename = w => { seen = w; return w.Rows.Where(r => r.box.IsChecked == true).Select(r => r.o).ToList(); };
+            await RenameSymbol();
+            ok("rename: the list", seen != null && seen.Rows.Count == 3 && seen.Rows.Count(r => r.box.IsChecked != true) == 1, seen?.Rows.Count);
+            ok("rename: the open text, with undo", Sci.Text.Contains("function cost_of(") && lib.IsDirty);
+            eq("rename: the other file on the disk", "<?php|require 'lib.php';|echo cost_of(['price' => 2], 3);|usort($a, 'price_of');|", File.ReadAllText(P("use.php")).Replace("\r\n", "|"));
+            Sci.Call(M.GotoPos, TextByte("$sum") + 2);
+            AutoName = _ => "$total";
+            AutoRename = w =>
+            {
+                w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = 300; w.Top = 120;
+                w.Show(); w.UpdateLayout();
+                seen = w;
+                return w.Rows.Select(r => r.o).ToList();
+            };
+            await RenameSymbol();
+            ok("rename a variable", Sci.Text.Contains("$total = $item") && Sci.Text.Contains("return $total;"), Sci.Text);
+            await Idle(1500);
+            await Shot("23-dark-rename");
+            seen!.Close();
+            AutoName = null; AutoRename = null;
+            Save(lib);
+
+            // ---------------------------------------------------------- the terminal
+            HideResults();
+            Run("terminal");
+            ok("a terminal", _terms.Count == 1 && _bottom == "terminal");
+            if (_terms.Count == 1)
+            {
+                var t = _term!;
+                ok("the shell answers", await Wait(() => t.Screen.ScreenText().Contains("PS "), 40000), t.Screen.ScreenText());
+                ok("in the folder of the project", t.Screen.ScreenText().Replace("\n", "").Contains("tracker"), t.Screen.ScreenText());
+                t.Send("Write-Host 'Привет, терминал' -ForegroundColor Green; 6*7\r");
+                ok("commands, Russian, colours", await Wait(() => t.Screen.ScreenText().Split('\n').Any(l => l.Trim() == "42") && t.Screen.ScreenText().Contains("\nПривет, терминал")), t.Screen.ScreenText());
+                Activate();
+                Native.SetForegroundWindow(Hwnd);
+                t.TakeFocus();
+                await Idle();
+                var before = Sci.Text;
+                await Keys(0x39); await Keys(0xBD); await Keys(0x31); await Keys(0x0D);
+                ok("the keyboard goes to the terminal", await Wait(() => t.Screen.ScreenText().Split('\n').Any(l => l.Trim() == "8"), 6000) && Sci.Text == before, t.Screen.ScreenText());
+                if (Git.Exe.Length > 0) { t.Send("git log --oneline --color -3\r"); await Idle(1200); }
+                await Shot("24-dark-terminal");
+                SetTheme("light");
+                await Shot("25-light-terminal");
+                SetTheme("dark");
+                NewTerminal("cmd");
+                var c = _term!;
+                ok("a second one, cmd", _terms.Count == 2 && await Wait(() => c.Screen.ScreenText().Contains(">")), c.Screen.ScreenText());
+                c.Send("exit\r");
+                ok("exit closes its tab", await Wait(() => _terms.Count == 1), _terms.Count);
+                CloseTerminal(t);
+                ok("the panel closes with the last one", _terms.Count == 0 && _results.Visibility != Visibility.Visible);
+            }
+
+            // ---------------------------------------------------------- the site and the debugger
+            put("page.php", "<?php\nfunction total(array $rows, string $name)\n{\n    $sum = 0;\n    foreach ($rows as $row) {\n        $sum += $row['price'];\n    }\n    return $name . ': ' . $sum;\n}\n\n$goods = [['id' => 1, 'price' => 10], ['id' => 2, 'price' => 32]];\necho total($goods, $_GET['name'] ?? 'Итого');\n");
+            var pg = Open(P("page.php"))!;
+            var php = await Task.Run(() => Checks.Find("php", S.PhpPath));
+            if (php.Length == 0) SelfTest.Note("no PHP here");
+            else
+            {
+                ok("the site starts", await RunSite(false), _infos.Children.Count);
+                eq("its page", "Итого: 42", await Get(LastUrl));
+                ok("the address", LastUrl.EndsWith("/v3/page.php"), LastUrl);
+                bool x = Checks.Ask(php, "-v", "").Contains("Xdebug");
+                if (!x) { SelfTest.Note("no Xdebug here"); await StartDebug("page"); ok("without Xdebug it says so", _dbg == null && _infos.Children.Count > 0); _infos.Children.Clear(); }
+                else
+                {
+                    ToggleBreak(pg, 5);
+                    ok("a breakpoint", AllBreaks().Count == 1 && AllBreaks()[0].line == 6);
+                    S.Watches.Clear();
+                    S.Watches.Add("count($rows)");
+                    await StartDebug("page");
+                    ok("the debugger waits", _dbg != null && _siteDebug, _dbgState.Text);
+                    var page = Get(LastUrl + "?name=%D0%92%D1%81%D0%B5%D0%B3%D0%BE");
+                    ok("PHP stops at the breakpoint", await Wait(() => _dbg?.Waiting == true && _locals.Count > 0), _dbgState.Text);
+                    ok("at its line", Cur == pg && Sci.CaretLine == 5 && (Sci.Int(M.MarkerGet, 5) & 1 << EditorStyle.MarkStop) != 0, Sci.CaretLine);
+                    string val(string n) => _locals.FirstOrDefault(l => l.Name == n)?.Show ?? "-";
+                    eq("the values", "0 array(2) \"Всего\"", val("$sum") + " " + val("$row") + " " + val("$name"));
+                    ok("the watched expression", ((TreeViewItem)_dbgVars.Items[0]).Tag as string == "2", ((TreeViewItem)_dbgVars.Items[0]).Tag);
+                    foreach (var i in _dbgVars.Items.OfType<TreeViewItem>().Where(i => ((i.Header as TextBlock)!.Inlines.FirstInline as System.Windows.Documents.Run)!.Text == "$rows")) i.IsExpanded = true;
+                    ok("the calls", _frames.Count == 2 && _dbgStack.Items.Count == 2, _frames.Count);
+                    await Shot("26-dark-debug");
+                    await Keys(0x74);
+                    ok("F5 goes on to the next stop", await Wait(() => _dbg?.Waiting == true && _locals.Any(l => l.Name == "$sum" && l.Show == "10")), val("$sum"));
+                    ToggleBreak(pg, 5);
+                    await Idle(400);
+                    Step("run");
+                    eq("the page comes to its end", "Всего: 42", await page);
+                    ok("and the mark goes away", await Wait(() => Sci.Int(M.MarkerNext, 0, 1 << EditorStyle.MarkStop) < 0));
+                    StopDebug();
+                    ok("the end of debugging", _dbg == null);
+                }
+                StopSite();
+                ok("the server is stopped", _site == null && (await Get(LastUrl)).StartsWith("!"));
+            }
+            HideResults();
+            CloseDoc(pg);
+
+            // ---------------------------------------------------------- a local model (one that only pretends)
+            var l0 = new System.Net.HttpListener();
+            int port = SiteRun.FreePort(18900);
+            l0.Prefixes.Add("http://127.0.0.1:" + port + "/");
+            l0.Start();
+            var _ = Task.Run(() =>
+            {
+                try
+                {
+                    while (true)
+                    {
+                        var c = l0.GetContext();
+                        var q = new StreamReader(c.Request.InputStream, Encoding.UTF8).ReadToEnd();
+                        string say(string x) => "data: " + Json.Write(new JObj { ["choices"] = new List<object?> { new JObj { ["delta"] = new JObj { ["content"] = x } } } }, false) + "\n\n";
+                        var a = c.Request.HttpMethod == "GET" ? "{\"data\":[{\"id\":\"test-model\"}]}"
+                              : q.Contains("<before>") ? say("$total = 0;\n") + say("    foreach ($rows as $r) $total += $r;\n    return $total;") + "data: [DONE]\n\n"
+                              : say("Функция **складывает** ") + say("числа.") + "data: [DONE]\n\n";
+                        var b = Encoding.UTF8.GetBytes(a);
+                        c.Response.OutputStream.Write(b, 0, b.Length);
+                        c.Response.Close();
+                    }
+                }
+                catch (Exception ex) when (ex is System.Net.HttpListenerException || ex is ObjectDisposedException || ex is InvalidOperationException) { }
+            });
+            S.AiUrl = "http://127.0.0.1:" + port + "/v1";
+            S.AiModel = "";
+            var m1 = NewDoc("", "", Languages.Get("php"));
+            Sci.ReplaceAllText("<?php\r\nfunction sum_of(array $rows)\r\n{\r\n    \r\n}\r\n");
+            Sci.Call(M.GotoPos, Sci.LineEnd(3));
+            await AiComplete(true);
+            ok("the model proposes", _ghost != null && Sci.Int(M.AnnotationGetLines, 3) == 2, _ghost?.Text);
+            ok("nothing is in the text yet", !Sci.Text.Contains("$total"));
+            await Shot("27-dark-model");
+            await Press(0x09);
+            eq("Tab takes it", "<?php|function sum_of(array $rows)|{|    $total = 0;|    foreach ($rows as $r) $total += $r;|    return $total;|}|", Sci.Text.Replace("\r\n", "|"));
+            await AiComplete(true);
+            await Press(0x1B);
+            ok("Esc refuses it", _ghost == null && Sci.Int(M.AnnotationGetLines, 5) == 0);
+            AutoName = n => "Что это?";
+            await AiAsk();
+            AutoName = null;
+            await Idle();
+            eq("a question and its answer", "# Что это?||Функция **складывает** числа.", TextOf(Cur!).Replace("\r\n", "|").Replace("\n", "|"));
+            l0.Stop();
+            S.AiUrl = S.AiModel = "";
+            _infos.Children.Clear();
+            answer = 1;
+            foreach (var x in _docs.Except(keep).ToList()) CloseDoc(x);
+            ok("3.0: nothing is left open", _docs.Count == keep.Count, _docs.Count);
+            Show(d);
+            Sci.Call(M.SetFirstVisibleLine, 0);
+            Topmost = false;
         }
 
         int TextByte(string part) => new Utf8Map(Sci.Text).ToByte(Sci.Text.IndexOf(part, StringComparison.Ordinal));

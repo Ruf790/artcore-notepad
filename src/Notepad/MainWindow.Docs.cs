@@ -80,6 +80,7 @@ namespace ArtCore.Notepad
             _scratch.Call(M.SetSavePoint);
             _scratch.Call(M.SetChangeHistory, d.Huge ? 0 : C.SC_CHANGE_HISTORY_ENABLED | C.SC_CHANGE_HISTORY_MARKERS);
             foreach (var m in d.Marks) _scratch.Call(M.MarkerAdd, m, EditorStyle.MarkBookmark);
+            foreach (var m in d.Breaks) _scratch.Call(M.MarkerAdd, m, EditorStyle.MarkBreak);
             d.Version++;
             d.SavedVersion = forced ? -1 : d.Version;
             d.BackupVersion = forced && d.Backup.Length > 0 ? d.Version : -1;
@@ -144,8 +145,11 @@ namespace ArtCore.Notepad
                 ShowHistory();
                 UpdatePreview();
                 MarkColors(d);
+                MarkBrackets(d);
                 UpdateStatus();
                 UpdateMap();
+                UpdateSticky();
+                _wordTimer.Start();
                 _backupTimer.Start();
             }
         }
@@ -160,12 +164,13 @@ namespace ArtCore.Notepad
             d.Folds.Clear();
             for (int l = v.Sci.Int(M.ContractedFoldNext, 0); l >= 0 && d.Folds.Count < 2000; l = v.Sci.Int(M.ContractedFoldNext, l + 1)) d.Folds.Add(l);
             d.Marks = MarksOf(v.Sci);
+            d.Breaks = MarksOf(v.Sci, EditorStyle.MarkBreak);
         }
 
-        static List<int> MarksOf(SciWindow s)
+        static List<int> MarksOf(SciWindow s, int mark = EditorStyle.MarkBookmark)
         {
             var r = new List<int>();
-            for (int l = s.Int(M.MarkerNext, 0, 1 << EditorStyle.MarkBookmark); l >= 0; l = s.Int(M.MarkerNext, l + 1, 1 << EditorStyle.MarkBookmark)) r.Add(l);
+            for (int l = s.Int(M.MarkerNext, 0, 1 << mark); l >= 0; l = s.Int(M.MarkerNext, l + 1, 1 << mark)) r.Add(l);
             return r;
         }
 
@@ -525,6 +530,7 @@ namespace ArtCore.Notepad
             UpdateStatus();
             _backupTimer.Start();
             Say(Loc.T("save.done", d.Name));
+            _noRepo.Remove(path);
             if (Same(path, Snippets.FilePath)) LoadSnippets();
             if (d.Remote != null) { var _ = SendRemote(d); }
             if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); }
@@ -623,6 +629,9 @@ namespace ArtCore.Notepad
                 if (_docs.Any(x => x.IsDirty) && Msg.Ask(this, Loc.T("session.failed", ex.Message), Loc.T("session.closeAnyway"), Loc.T("cancel")) != 0) { e.Cancel = true; return; }
             }
             _closing = true;
+            CloseTerminals();
+            _dbg?.Dispose();
+            _dbg = null;
             S.Maximized = WindowState == WindowState.Maximized && !_full;
             var r = RestoreBounds;
             if (!r.IsEmpty && !_full) { S.X = (int)r.X; S.Y = (int)r.Y; S.W = (int)r.Width; S.H = (int)r.Height; }
@@ -639,7 +648,7 @@ namespace ArtCore.Notepad
         SessionTab ToSession(Doc d) => new SessionTab
         {
             Path = d.Path, Remote = d.Remote?.ToString() ?? "", Title = d.Title, Language = d.LangChosen || d.Path.Length == 0 ? d.Lang.Id : "", Encoding = d.Encoding.Id, Eol = d.Eol.ToString(), Backup = d.Backup,
-            Caret = d.Caret, Anchor = d.Anchor, FirstLine = d.FirstLine, Pinned = d.Pinned, Stamp = d.Stamp, Folds = d.Folds.ToList(), Marks = d.Marks.ToList(),
+            Caret = d.Caret, Anchor = d.Anchor, FirstLine = d.FirstLine, Pinned = d.Pinned, Stamp = d.Stamp, Folds = d.Folds.ToList(), Marks = d.Marks.ToList(), Breaks = d.Breaks.ToList(),
         };
 
         /// <summary>Writes the texts that are not on the disk yet and the list of tabs. Throws when the disk refuses (only when closing).</summary>
@@ -689,7 +698,7 @@ namespace ArtCore.Notepad
                 var d = new Doc
                 {
                     Path = t.Path, Remote = t.Remote.Length > 0 ? RemoteFile.Parse(t.Remote) : null, Title = t.Title, Encoding = TextEnc.Get(t.Encoding), Eol = Enum.TryParse<Eol>(t.Eol, out var e) ? e : Eol.CrLf, Backup = backup ? t.Backup : "",
-                    Caret = t.Caret, Anchor = t.Anchor, FirstLine = t.FirstLine, Folds = t.Folds, Marks = t.Marks, Pinned = t.Pinned, Stamp = t.Stamp, ForcedDirty = backup,
+                    Caret = t.Caret, Anchor = t.Anchor, FirstLine = t.FirstLine, Folds = t.Folds, Marks = t.Marks, Breaks = t.Breaks, Pinned = t.Pinned, Stamp = t.Stamp, ForcedDirty = backup,
                     TabSize = S.TabSize, UseTabs = S.UseTabs, LangChosen = t.Language.Length > 0 && t.Path.Length > 0,
                 };
                 d.Lang = t.Language.Length > 0 ? Languages.Get(t.Language) : Languages.Detect(t.Path);

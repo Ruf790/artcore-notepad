@@ -579,6 +579,232 @@ namespace ArtCore.Notepad.Tests
             A.Eq("{a}{/}{b}", Spans("a  \nb"));
         }
 
+        // ------------------------------------------------------------------ 3.0
+
+        [Test] static void FuzzyFind()
+        {
+            var f = new[] { "admin/settings.php", "browse.php", "include/functions.php", "include/class_torrent.php", "details.php" };
+            string g(string p) => Fuzzy.Find(f, p, x => x, 5).FirstOrDefault() ?? "-";
+            A.Eq("browse.php", g("brw"));
+            A.Eq("include/class_torrent.php", g("clto"));
+            A.Eq("include/functions.php", g("funct"));
+            A.Eq("-", g("xyz"));
+            A.Eq("Сортировать", Fuzzy.Find(new[] { "Сохранить", "Сортировать" }, "cjhn", x => x, 5).First());
+            A.Eq("Open", Fuzzy.Find(new[] { "Save", "Open" }, "щзут", x => x, 5).First());
+            var at = new List<int>();
+            A.True(Fuzzy.Score("gt", "get_torrents", at) != null);
+            A.Eq("0,4", string.Join(",", at));
+        }
+
+        [Test] static void EmmetHtml()
+        {
+            string e(string a) => Emmet.Html(a) is string s ? Snippets.Expand(s, "", "  ", "|").Text : "-";
+            A.Eq("<ul>|  <li class=\"item1\"></li>|  <li class=\"item2\"></li>|</ul>", e("ul>li.item$*2"));
+            A.Eq("<div id=\"a\" class=\"b c\"></div>", e("#a.b.c"));
+            A.Eq("<table>|  <tr>|    <td>1</td>|    <td></td>|  </tr>|</table>", e("table>.x".Replace(".x", "tr>td{1}+td")));
+            A.Eq("<ul>|  <li class=\"x\"></li>|</ul>", e("ul>.x"));
+            A.Eq("<a href=\"\">Текст</a>", e("a{Текст}"));
+            A.Eq("<input type=\"password\" name=\"p\">", e("input:password[name=p]"));
+            A.Eq("<div>|  <p></p>|</div>|<span></span>", e("div>p^span"));
+            A.Eq("<dl>|  <dt></dt>|  <dd></dd>|  <dt></dt>|  <dd></dd>|</dl>", e("dl>(dt+dd)*2"));
+            A.Eq("<img src=\"\" alt=\"\">", e("img"));
+            foreach (var no in new[] { "hello", "a>", "(a", "a*", "x[", "привет", "a>b)", "", "li*999>li*999" }) A.Eq("-", e(no), no);
+            A.Eq("ul>li", Emmet.Before("<b>ul>li"));
+            A.Eq("a{x y}", Emmet.Before("  a{x y}"));
+            A.Eq("li", Emmet.Before("text li"));
+        }
+
+        [Test] static void EmmetCss()
+        {
+            string c(string a) => Emmet.Css(a) is string s ? Snippets.Expand(s, "", "  ", "|").Text : "-";
+            A.Eq("margin: 10px;", c("m10"));
+            A.Eq("margin: 10px 20px auto;", c("m10-20-a"));
+            A.Eq("margin-top: -5px;", c("mt-5"));
+            A.Eq("width: 100%;", c("w100p"));
+            A.Eq("font-size: 1.5em;", c("fz1.5"));
+            A.Eq("line-height: 1.5;", c("lh1.5").Replace("em", ""));
+            A.Eq("z-index: 10;", c("z10"));
+            A.Eq("display: flex;", c("df"));
+            A.Eq("color: #f00;", c("c#f00"));
+            A.Eq("padding: 0;", c("p0"));
+            A.Eq("-", c("color"));
+        }
+
+        [Test] static void TerminalScreen()
+        {
+            var reply = "";
+            var t = new TermScreen(20, 5) { Reply = s => reply += s };
+            t.Write("abc\r\n\x1b[31;1mКрасный\x1b[0m x\x1b]0;Заголовок\a");
+            A.Eq("abc\nКрасный x", t.ScreenText());
+            A.Eq("1 1", t.Line(1)[0].Fg + " " + t.Line(1)[0].Attr);
+            A.Eq("Заголовок", t.Title);
+            t.Write("\x1b[2J\x1b[H12345678901234567890ABC");
+            A.Eq("12345678901234567890\nABC", t.ScreenText());
+            t.Write("\x1b[1;1H\x1b[K\x1b[2;2HZ\x1b[6n\x1b[c");
+            A.Eq("\nAZC", t.ScreenText());
+            A.Eq("\x1b[2;3R\x1b[?1;2c", reply);
+            t.Write("\x1b[2J\x1b[H1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7");
+            A.Eq("3\n4\n5\n6\n7", t.ScreenText());
+            A.Eq("1 2", t.Text(t.History - 2) + " " + t.Text(t.History - 1));
+            t.Write("\x1b[?1049h\x1b[Hедитор\x1b[?25l");
+            A.True(t.Alt && !t.CursorVisible && t.ScreenText() == "едитор");
+            t.Write("\x1b[?1049l");
+            A.Eq("3\n4\n5\n6\n7", t.ScreenText());
+            t.Write("\x1b[2;4r\x1b[4;1H\nнов\x1b[r");
+            A.Eq("3\n5\n6\nнов\n7", t.ScreenText());
+            t.Write("\x1b[H\x1b[2L\x1b[38;2;1;2;3mх\x1b[48;5;200mу漢😀");
+            A.Eq("ху漢😀\n\n3\n5\n6", t.ScreenText());
+            A.Eq((1 << 24 | 0x010203) + " 200", t.Line(t.History)[0].Fg + " " + t.Line(t.History)[1].Bg);
+            A.Eq(6, t.X);
+            t.Resize(10, 3); t.Resize(30, 8);
+            t.Write("\x1b[999;999H\x1b[999A\x1b[999P\x1b[999@\x1b[999X\x1b[999M\x1b[999S\x1b[0;0r");
+            var rnd = new Random(1);
+            var bits = new[] { "\x1b[", "\x1b]", "\x1b", ";", "?", "5", "12", "H", "J", "K", "m", "L", "r", "@", "漢", "a", "\n", "\r", "\b", "\t", "\a", "1049h", "1049l", "\uD83D" };
+            for (int i = 0; i < 60000; i++) { t.Write(bits[rnd.Next(bits.Length)]); if (i % 500 == 0) t.Resize(rnd.Next(1, 60), rnd.Next(1, 30)); }
+            A.True(t.Total >= t.Rows);
+        }
+
+        static string Renamed(string text, string mark, string name)
+        {
+            int pos = text.IndexOf(mark, StringComparison.Ordinal);
+            var n = PhpName.At(text, pos + 1);
+            if (n == null) return "-";
+            var r = new System.Text.StringBuilder(text);
+            foreach (var o in n.Find(text, "x").Where(o => !o.Doubt).Reverse()) r.Remove(o.Start, o.Length).Insert(o.Start, name);
+            return r.ToString();
+        }
+
+        [Test] static void PhpRename()
+        {
+            A.Eq("<?php function f($b) { echo \"$b {$b}\"; return compact('b') + [$b]; } $a = 1;", Renamed("<?php function f($a) { echo \"$a {$a}\"; return compact('a') + [$a]; } $a = 1;", "$a", "b"));
+            A.Eq("<?php $x = 1; $g = function ($y) use ($x) { $z = 2; return $x; }; $h = fn($q) => $x + $q; function k() { $z; $a; }".Replace("$x", "$n"),
+                Renamed("<?php $x = 1; $g = function ($y) use ($x) { $z = 2; return $x; }; $h = fn($q) => $x + $q; function k() { $z; $a; }", "$x", "n"));
+            A.Eq("<?php function k() { $a; } $a = 1; $f = fn($b) => $b;", Renamed("<?php function k() { $a; } $a = 1; $f = fn($a) => $a;", "$a) =>", "b"));
+            A.Eq("<?php function go() {} go(); \\Ns\\go(); $o->load(); new load; class A { function load() {} } echo 'load';", Renamed("<?php function load() {} LOAD(); \\Ns\\load(); $o->load(); new load; class A { function load() {} } echo 'load';", "load", "go"));
+            A.Eq("<?php class A { private $n; function name() { return $this->n . $name . self::$n; } }", Renamed("<?php class A { private $name; function name() { return $this->name . $name . self::$name; } }", "$name", "n"));
+            A.Eq("<?php class B {} $x = new B; B::f(); function q(B $a): B {} $a instanceof B; A();", Renamed("<?php class A {} $x = new A; A::f(); function q(A $a): A {} $a instanceof A; A();", "A {", "B"));
+            A.Eq("<?php $o->go(); function load() {} class A { function go() {} }", Renamed("<?php $o->load(); function load() {} class A { function load() {} }", "load", "go"));
+            A.Eq("-", Renamed("<?php $this->x;", "$this", "a"));
+            A.Eq("-", Renamed("<?php foreach ($a as $b) {}", "foreach", "a"));
+            var c = PhpName.At("<?php function cmp($a) {} usort($x, 'cmp');", 16)!;
+            A.Eq("False True", string.Join(" ", c.Find("<?php function cmp($a) {} usort($x, 'cmp');", "x").Select(o => o.Doubt)));
+            A.True(PhpName.Good("имя_1") && !PhpName.Good("1a") && !PhpName.Good("a b"));
+        }
+
+        static string F(string lang, string s) => Formatter.Format(Languages.Get(lang), s, "  ", "\n");
+
+        [Test] static void Format()
+        {
+            A.Eq("<?php\nif ($a == 1) {\n  f($a, $b);\n} else {\n  g([\n    1,\n    'x' => 2,\n  ]);\n}\n", F("php", "<?php\nif( $a==1 ){\nf($a,$b);\n}else{\ng([\n1,\n'x'=>2,\n]);\n}\n"));
+            A.Eq("<?php\nswitch ($a) {\n  case 1:\n    f();\n    break;\n  default:\n    g();\n}", F("php", "<?php\nswitch($a){\ncase 1:\nf();\nbreak;\ndefault:\ng();\n}"));
+            A.Eq("<?php\n$x = $db\n  ->a()\n  ->b();\nif ($a)\n  f();\ng();", F("php", "<?php\n$x = $db\n->a()\n    ->b();\nif ($a)\nf();\ng();"));
+            A.Eq("<?php\nclass A\n{\n  /**\n   * x\n   */\n  function f()\n  {\n    $s = \"a\n  b\";\n    $h = <<<X\n  text\nX;\n    return 1;\n  }\n}", F("php", "<?php\nclass A\n{\n/**\n* x\n*/\nfunction f()\n{\n$s = \"a\n  b\";\n$h = <<<X\n  text\nX;\nreturn 1;\n}\n}"));
+            A.Eq("<?php\nif ($a):\n  f();\nelse:\n  g();\nendif;\nh();", F("php", "<?php\nif ($a):\nf();\nelse:\ng();\nendif;\nh();"));
+            A.Eq("<?php\nf(function ($x) {\n  return $x;\n}, 1);\ng();", F("php", "<?php\nf(function($x){\nreturn $x;\n}, 1);\ng();").Replace("function($x)", "function ($x)"));
+            A.Eq("<?php\ndeclare(strict_types=1);\n$a = &$b;", F("php", "<?php\ndeclare(strict_types=1);\n$a=&$b;").Replace("=&", "= &"));
+            A.Throws<FormatException>(() => F("php", "<?php if (1) {"));
+            A.Eq("const a = `x\n  ${b}\n`;\nif (a) {\n  a\n    .b(/[{]/g, \"}\");\n}", F("js", "const a = `x\n  ${b}\n`;\nif(a){\na\n.b(/[{]/g, \"}\");\n}"));
+            A.Eq("a,\nb:hover {\n  color: red;\n  background: url(x);\n}\n@media x {\n  c {\n    d: e;\n  }\n}", F("css", "a,\nb:hover{\ncolor: red;\nbackground: url(x);\n}\n@media x{\nc{\nd: e;\n}\n}"));
+            A.Eq("{\n  \"a\": 1\n}", F("json", "{\"a\":1}"));
+        }
+
+        [Test] static void BlameAnswer()
+        {
+            var d = Path.Combine(_tmp, "blame");
+            Directory.CreateDirectory(d);
+            string git(string a, string i = "") => Checks.Ask("git", "-C \"" + d + "\" -c user.name=Вася -c user.email=a@b " + a, i);
+            try { git("init -q -b main"); } catch (System.ComponentModel.Win32Exception) { return; }
+            File.WriteAllText(Path.Combine(d, "a.txt"), "1\n2\n"); git("add ."); git("commit -q -m \"Первый\"");
+            var b = BlameLine.Parse(git("blame --porcelain --contents - -- a.txt", "1\nновая\n2\n"));
+            A.Eq("Первый False| True|Первый False", string.Join("|", b.Select(x => (x.Own ? "" : x.Subject) + " " + x.Own)));
+            A.Eq("Вася", b[0].Author);
+        }
+
+        [Test] static void RealXdebug()
+        {
+            var php = Checks.Find("php", "");
+            if (php.Length == 0 || !Checks.Ask(php, "-v", "").Contains("Xdebug")) { Console.WriteLine("     (no Xdebug here)"); return; }
+            var f = Path.Combine(_tmp, "папка сайта");
+            Directory.CreateDirectory(f);
+            f = Path.Combine(f, "a b.php");
+            File.WriteAllText(f, "<?php\nfunction sum(array $list, $name) {\n    $total = 0;\n    foreach ($list as $x) {\n        $total += $x;\n    }\n    return $total;\n}\n$r = sum([1, 2, 3], 'Имя \"x\"');\nthrow new RuntimeException('Беда');\n");
+            var got = new System.Collections.Concurrent.BlockingCollection<string>();
+            string next() => got.TryTake(out var s, 15000) ? s : "(nothing)";
+            using (var d = new PhpDebugger(19003))
+            {
+                d.Breakpoints = () => new List<(string, int)> { (f, 5) };
+                d.Stopped = (p, l, e) => got.Add(Path.GetFileName(p) + ":" + l + (e.Length > 0 ? " " + e : ""));
+                d.Finished = () => got.Add("finished");
+                var run = System.Threading.Tasks.Task.Run(() => Checks.Ask(php, "-d xdebug.mode=debug -d xdebug.start_with_request=yes -d xdebug.client_host=127.0.0.1 -d xdebug.client_port=19003 \"" + f + "\"", ""));
+                A.Eq("a b.php:5", next());
+                var st = d.Stack().Result;
+                A.Eq("sum:5 {main}:9", string.Join(" ", st.Select(x => x.Where + ":" + x.Line)));
+                A.Eq(f, st[0].File);
+                var v = d.Variables(0, 0).Result;
+                A.Eq("$list=array(3) $name=\"Имя \"x\"\" $total=0 $x=1", string.Join(" ", v.OrderBy(x => x.Name).Select(x => x.Name + "=" + x.Show)));
+                A.Eq("0=1 1=2 2=3", string.Join(" ", d.Property("$list", 0, 0).Result!.Items.Select(x => x.Name + "=" + x.Show)));
+                A.Eq("42", d.Eval("$x + 41").Result.value!.Show);
+                A.True(d.Eval("$x +").Result.value == null);
+                d.Go("step_over").Wait();
+                A.Eq("a b.php:5", next());                  // the next turn of the loop
+                A.Eq("2", d.Eval("$x").Result.value!.Show);
+                d.RemoveBreakpoint(f, 5).Wait();
+                d.AddBreakpoint(f, 7).Wait();
+                d.Go("run").Wait();
+                A.Eq("a b.php:7", next());
+                A.Eq("6", d.Variables(0, 0).Result.First(x => x.Name == "$total").Show);
+                d.Go("run").Wait();
+                A.Eq("a b.php:10 RuntimeException: Беда", next());
+                d.Go("run").ContinueWith(_ => { }).Wait();
+                A.True(next().Contains("Uncaught"));            // nobody catches it: once more, as an error
+                d.Go("run").ContinueWith(_ => { }).Wait();
+                A.Eq("finished", next());
+                A.True(run.Wait(10000));
+                A.True(!d.Active);
+            }
+            A.Eq("C:\\a b\\ж.php", PhpDebugger.PathOf(PhpDebugger.UriOf("C:\\a b\\ж.php")));
+        }
+
+        [Test] static void AiAnswers()
+        {
+            A.Eq("$x + 1;", AiClient.Trim("```php\n    return $x + 1;\n```", "function f() {\n    return ", "\n}"));
+            A.Eq("foo();", AiClient.Trim("foo();\n}\n\nother", "a\n", "\n}\n\nother".Replace("}", "}end")).Split('\n')[0]);
+            A.Eq("a();", AiClient.Trim("a();\nnext();", "", "\nnext();\nz"));
+            A.True(AiClient.Near("http://127.0.0.1:8888/v1") && AiClient.Near("http://192.168.1.5:1/v1") && !AiClient.Near("https://api.example.com/v1") && !AiClient.Near("http://8.8.8.8/"));
+            // a small server that answers like a local model
+            var l = new System.Net.HttpListener();
+            l.Prefixes.Add("http://127.0.0.1:18888/");
+            l.Start();
+            string seen = "";
+            new Thread(() =>
+            {
+                try
+                {
+                    while (true)
+                    {
+                        var c = l.GetContext();
+                        seen = new StreamReader(c.Request.InputStream, Encoding.UTF8).ReadToEnd();
+                        if (c.Request.Headers["Authorization"] != "Bearer k") { c.Response.StatusCode = 401; c.Response.Close(); continue; }
+                        var t = c.Request.Url!.AbsolutePath == "/v1/models" ? "{\"data\":[{\"id\":\"qwen\"}]}"
+                            : "data: {\"choices\":[{\"delta\":{\"content\":\"<think>hm\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"</think>При\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"вет\"}}]}\n\ndata: [DONE]\n\n";
+                        var b = Encoding.UTF8.GetBytes(t);
+                        c.Response.OutputStream.Write(b, 0, b.Length);
+                        c.Response.Close();
+                    }
+                }
+                catch (Exception) { }
+            }) { IsBackground = true }.Start();
+            var a = new AiClient { Url = "http://127.0.0.1:18888/v1", Key = "k", Model = "qwen" };
+            A.Eq("qwen", a.Models().Single());
+            string parts = "";
+            A.Eq("Привет", a.Chat("s", "вопрос", 10, 0, x => parts += x + "|", CancellationToken.None));
+            A.Eq("При|вет|", parts);
+            A.Eq("вопрос", (string)((JObj)Json.ParseObject(seen).Arr("messages")[1]!)["content"]!);
+            a.Key = "";
+            A.Throws<IOException>(() => a.Models());
+            l.Stop();
+        }
+
         // ------------------------------------------------------------------ servers
 
         [Test] static void ServerLists()

@@ -90,11 +90,12 @@ namespace ArtCore.Notepad
                 _scratch = new SciWindow(Hwnd, false);
                 _scratch.Call(M.SetModEventMask, 0);
             };
-            int wait = 3;
+            int wait = 4;
             void ready() { if (--wait == 0) EditorsReady(); }
             _ed1.Ready += ready;
             _ed2.Ready += ready;
             _map.Ready += ready;
+            _sticky.Ready += ready;
             StateChanged += (s, e) => OnState();
             Activated += (s, e) => { if (_ready) Dispatcher.BeginInvoke(new Action(() => { if (_editorFocus) _view.FocusEditor(); CheckDisk(); if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); } })); };
             Closing += OnClosing;
@@ -103,7 +104,8 @@ namespace ArtCore.Notepad
             Drop += OnDrop;
             _backupTimer.Tick += (s, e) => { _backupTimer.Stop(); SaveSession(false); };
             _analyseTimer.Tick += (s, e) => { _analyseTimer.Stop(); Analyse(); };
-            _wordTimer.Tick += (s, e) => { _wordTimer.Stop(); HighlightWord(); };
+            _wordTimer.Tick += (s, e) => { _wordTimer.Stop(); HighlightWord(); ShowBlame(); };
+            _aiTimer.Tick += (s, e) => { _aiTimer.Stop(); var _ = AiComplete(false); };
             _msgTimer.Tick += (s, e) => { _msgTimer.Stop(); _stMsg.Text = ""; };
             ComponentDispatcher.ThreadFilterMessage += OnMessage;
             Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/assets/icon.ico"));
@@ -161,6 +163,9 @@ namespace ArtCore.Notepad
             _mapBox.Child = _map;
             _mapBox.Line(new Thickness(1, 0, 0, 0));
             _editors.Children.Add(_mapBox.At(0, 3));
+            _sticky.VerticalAlignment = VerticalAlignment.Top;
+            _sticky.Height = 1;
+            _editors.Children.Add(_sticky.At(0, 0));
             _center.Children.Add(_editors.At(2));
             _resSplit = new GridSplitter { Height = 3, HorizontalAlignment = HorizontalAlignment.Stretch, ResizeBehavior = GridResizeBehavior.PreviousAndNext, Focusable = false, Visibility = Visibility.Collapsed }.Bg("border");
             _resSplit.DragCompleted += (s, e) => S.ResultsHeight = (int)_center.RowDefinitions[4].ActualHeight;
@@ -296,6 +301,7 @@ namespace ArtCore.Notepad
         {
             if (handled || !_ready || m.message < Native.WM_KEYDOWN || m.message > 0x109) return;
             if (Native.GetAncestor(m.hwnd, 2) != Hwnd) return;
+            if (_term?.HasFocus == true && (m.message == Native.WM_KEYDOWN || m.message == Native.WM_SYSKEYDOWN) && !ForWindow((int)(long)m.wParam, Mods())) return;
             bool ed = m.hwnd == _ed1.Sci.Handle || m.hwnd == _ed2.Sci.Handle;
             if (m.message == Native.WM_KEYDOWN || m.message == Native.WM_SYSKEYDOWN)
             {
@@ -313,6 +319,9 @@ namespace ArtCore.Notepad
             }
         }
 
+        /// <summary>A terminal takes nearly every key for itself; these stay with the window.</summary>
+        bool ForWindow(int vk, int mods) => vk == 0xC0 && mods == ModCtrl || vk == 0x09 && (mods & ModCtrl) != 0 || mods == (ModCtrl | ModShift) && vk >= 'A' && vk <= 'Z' && vk != 'C' && vk != 'V' || vk >= 0x74 && vk <= 0x7B && _dbg != null;
+
         const int ModCtrl = 1, ModShift = 2, ModAlt = 4;
         static int Mods() => (Native.GetKeyState(0x11) < 0 ? ModCtrl : 0) | (Native.GetKeyState(0x10) < 0 ? ModShift : 0) | (Native.GetKeyState(0x12) < 0 ? ModAlt : 0)
                           | (Native.GetKeyState(0xA5) < 0 && Native.GetKeyState(0x11) < 0 ? 8 : 0);      // AltGr types letters (ś, €): never a shortcut
@@ -326,6 +335,8 @@ namespace ArtCore.Notepad
                 EditorStyle.Init(e.Sci, e.Mini);
                 e.Menu = EditorMenu;
             }
+            StickyReady();
+            _sticky.Visibility = Visibility.Collapsed;
             _map.MiniDrag = MapDrag;
             _map.MiniWheel = w => Native.SendMessage(_view.Sci.Handle, Native.WM_MOUSEWHEEL, w, IntPtr.Zero);
             _ed2.Visibility = Visibility.Collapsed;
@@ -387,7 +398,10 @@ namespace ArtCore.Notepad
             foreach (var e in new[] { _ed1, _ed2, _map })
                 EditorStyle.Apply(e.Sci, Ui.Theme, e.Doc?.Lang ?? Languages.Plain, S, e.Mini);
             _mapBox.Visibility = S.MiniMap ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var t in _terms) t.Restyle();
+            _stickyKey = "?";
             UpdateMap();
+            UpdateSticky();
             UpdateStatus();
         }
 

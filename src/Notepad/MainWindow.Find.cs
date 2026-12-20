@@ -497,9 +497,14 @@ namespace ArtCore.Notepad
         UIElement BuildResults()
         {
             var p = new DockPanel();
-            var head = new DockPanel { Height = 32, Margin = new Thickness(14, 0, 6, 0) };
+            var head = new DockPanel { Height = 32, Margin = new Thickness(6, 0, 6, 0) };
             head.Children.Add(Ui.IconButton(Fa.Xmark, Loc.T("close"), HideResults, 13, 30, 26).DockTo(Dock.Right));
+            _botTools = new StackPanel { Orientation = Orientation.Horizontal };
+            head.Children.Add(_botTools.DockTo(Dock.Right));
+            _botTabs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            head.Children.Add(_botTabs.DockTo(Dock.Left));
             _resTitle = Ui.Label("");
+            _resTitle.Margin = new Thickness(10, 0, 10, 0);
             head.Children.Add(_resTitle);
             p.Children.Add(head.DockTo(Dock.Top));
             _resList = new ListBox { FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 12.5 };
@@ -507,7 +512,12 @@ namespace ArtCore.Notepad
             _resList.SelectionChanged += (s, e) => { if (_resList.IsMouseOver && Mouse.LeftButton == MouseButtonState.Pressed) OpenHit(_resList.SelectedItem as FileHit, false); };
             _resList.MouseDoubleClick += (s, e) => OpenHit(_resList.SelectedItem as FileHit, true);
             _resList.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter) { OpenHit(_resList.SelectedItem as FileHit, true); e.Handled = true; } };
-            p.Children.Add(_resList);
+            if (_termHost.Parent is Panel old) old.Children.Remove(_termHost);
+            var g = new Grid();
+            g.Children.Add(_resList);
+            g.Children.Add(_termHost);
+            p.Children.Add(g);
+            BottomTabs();
             return p;
         }
 
@@ -518,13 +528,17 @@ namespace ArtCore.Notepad
             _resTitle.Text = title;
             _resTitle.ToolTip = errors != null && errors.Count > 0 ? string.Join("\n", errors.Take(30)) : null;
             _resList.ItemsSource = hits;
-            if (_results.Visibility == Visibility.Visible) return;
-            _results.Visibility = _resSplit.Visibility = Visibility.Visible;
-            _center.RowDefinitions[4].Height = new GridLength(S.ResultsHeight);
-            _center.RowDefinitions[4].MinHeight = 60;
+            _resOpen = true;
+            ShowBottom("results");
         }
 
         void HideResults()
+        {
+            _resOpen = false;
+            HideBottom();
+        }
+
+        void HideBottom()
         {
             _results.Visibility = _resSplit.Visibility = Visibility.Collapsed;
             _center.RowDefinitions[4].MinHeight = 0;

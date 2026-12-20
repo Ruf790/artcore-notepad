@@ -8,6 +8,8 @@
 
 ![Ошибка в PHP](docs/errors.png)
 
+![Отладка PHP](docs/debug.png)
+
 ![Светлая тема с классической панелью](docs/classic.png)
 
 ![Сравнение](docs/compare.png)
@@ -22,6 +24,13 @@
 - **Сравнение** двух текстов рядом: с другой вкладкой, с диском, с сервером, с коммитом, с прежней версией. Отличия переносятся кнопкой.
 - **Git**: изменённые файлы, коммит, push и pull, ветки. **История файла**: копия перед каждым сохранением.
 - **PHP**: параметры функций при наборе (из вашего `php.exe`), `F12` к объявлению, `Shift+F12` где используется, проверка всей папки, переменные, которым нигде не дали значения.
+- **Отладчик PHP** (нужен Xdebug): точки останова щелчком по номеру строки, шаги, значения переменных, вызовы, слежение за выражениями.
+- **Сайт одной кнопкой**: `Ctrl+F5` запускает встроенный сервер PHP и открывает страницу в браузере. Можно указать адрес своего сервера.
+- **Терминал** внизу: PowerShell, cmd, Git Bash, сразу в папке проекта.
+- **Быстро открыть файл** `Ctrl+P`, **все команды** `F1`: по нескольким буквам, даже в чужой раскладке.
+- **Переименовать везде** `Shift+F6`: список мест с галочками до замены. **Порядок в коде** `Shift+Alt+F`: отступы и пробелы в PHP, JS, TS, CSS, JSON, C#, Java, C++.
+- **Emmet** (`ul>li*5` и Tab), **цветные пары скобок**, заголовок функции остаётся сверху при прокрутке, автор строки из Git.
+- **Нейросеть на своём компьютере** (Unsloth Desktop, LM Studio, Ollama, llama.cpp): предлагает продолжение и отвечает на вопросы про код. Без интернета и платы.
 - **Сниппеты** (`fore` и Tab), **макросы**, **цвет** под `#d4453c` и его выбор, **просмотр Markdown**, печать и экспорт в HTML.
 - **Проверка ошибок** прямо в тексте: PHP (через ваш `php.exe`), JavaScript (через Node.js, если он установлен), JSON, XML, CSS и HTML. Ошибка подчёркнута, `F8` ведёт к следующей.
 - **Правка**: несколько курсоров, выделение столбцом, сортировка и чистка строк, подсказка слов, парные скобки, комментарии, закладки.
@@ -48,6 +57,10 @@
 | F8, Shift+F8 | следующая, предыдущая ошибка | Ctrl+E | боковая панель |
 | F12, Alt+← | к объявлению функции, назад | Ctrl+Alt+C | сравнить |
 | Ctrl+Shift+R, P | записать, повторить макрос | Ctrl+F1 | справка PHP |
+| Ctrl+P, F1 | открыть файл, все команды | Ctrl+` | терминал |
+| Ctrl+F5 | сайт в браузере | Shift+F6 | переименовать везде |
+| F5, F9 | отладка, точка останова | Shift+Alt+F | привести в порядок |
+| F10, F11 | следующая строка, войти в функцию | Alt+\\, Ctrl+Alt+A | предложение модели, вопрос о коде |
 | Alt+мышь | выделение столбцом | Ctrl+щелчок | ещё один курсор |
 
 ## Сборка
@@ -58,6 +71,6 @@
 
 ## English
 
-Tabs that keep unsaved texts between starts, highlighting and folding for 30+ languages, find and replace with regular expressions (text, tabs, folder), encodings with detection (UTF-8, UTF-16, Windows-1251, KOI8, OEM 866 …), multiple cursors and column selection, line tools, word completion, error checking (PHP through your `php.exe`, JavaScript through Node.js, JSON, XML, CSS, HTML), bookmarks, files on servers over SFTP, FTP + TLS and FTP, side-by-side comparing, Git (changes, commit, push, pull), file history, PHP help (parameters, go to declaration, check of a whole folder, unset variables), snippets, macros, CSS colours, Markdown preview, printing, folder tree, list of functions, document map, split window, 10 themes plus your own in JSON, Russian and English, installer and portable version. Windows 10 / 11 x64.
+Tabs that keep unsaved texts between starts, highlighting and folding for 30+ languages, find and replace with regular expressions (text, tabs, folder), encodings with detection (UTF-8, UTF-16, Windows-1251, KOI8, OEM 866 …), multiple cursors and column selection, line tools, word completion, error checking (PHP through your `php.exe`, JavaScript through Node.js, JSON, XML, CSS, HTML), bookmarks, files on servers over SFTP, FTP + TLS and FTP, side-by-side comparing, Git (changes, commit, push, pull), file history, PHP help (parameters, go to declaration, check of a whole folder, unset variables), a PHP debugger (Xdebug), the site on PHP's own server with one key, a terminal, a command palette and quick open, renaming across the project, formatting, Emmet, coloured brackets, sticky headers, Git blame, code suggestions from a model on your own computer, snippets, macros, CSS colours, Markdown preview, printing, folder tree, list of functions, document map, split window, 10 themes plus your own in JSON, Russian and English, installer and portable version. Windows 10 / 11 x64.
 
 Licence: GNU GPL v3. Third-party parts: [THIRD-PARTY.md](THIRD-PARTY.md).

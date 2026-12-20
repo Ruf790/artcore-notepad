@@ -170,11 +170,15 @@ namespace ArtCore.Notepad
             Check("cmd.minimap", S.MiniMap, v => S.MiniMap = v, true);
             Check("cmd.guides", S.IndentGuides, v => S.IndentGuides = v, true);
             Check("set.caretLine", S.CaretLine, v => S.CaretLine = v, true);
+            Check("cmd.sticky", S.Sticky, v => { S.Sticky = v; _main.LinesAgain(); });
+            Check("cmd.bracketColors", S.BracketColors, v => { S.BracketColors = v; _main.LinesAgain(); });
+            Check("cmd.blame", S.Blame, v => { S.Blame = v; _main.LinesAgain(); });
 
             Head("set.typing");
             Check("set.complete", S.AutoComplete, v => S.AutoComplete = v);
             Check("set.phpTips", S.PhpTips, v => S.PhpTips = v);
             Check("set.colors", S.CssColors, v => { S.CssColors = v; _main.ColorsAgain(); });
+            Check("set.emmet", S.Emmet, v => S.Emmet = v);
             Check("set.brackets", S.AutoBrackets, v => S.AutoBrackets = v);
             Check("set.indent", S.AutoIndent, v => S.AutoIndent = v);
             Check("set.word", S.HighlightWord, v => S.HighlightWord = v);
@@ -184,6 +188,12 @@ namespace ArtCore.Notepad
             Check("set.checkVars", S.CheckVars, v => { S.CheckVars = v; _main.CheckAgain(); });
             ToolPath("set.php", "php", S.PhpPath, v => S.PhpPath = v);
             ToolPath("set.node", "node", S.NodePath, v => S.NodePath = v);
+
+            Head("set.run");
+            Field("set.siteUrl", S.SiteUrl, v => S.SiteUrl = v.Length == 0 || v.Contains("://") ? v : "http://" + v, "set.siteUrlTip");
+
+            Head("set.ai");
+            AiFields();
 
             Head("set.files");
             Choice("set.newEnc", TextEnc.All.Select(e => (e.Id, e.Title)), S.NewEncoding, v => S.NewEncoding = v);
@@ -264,6 +274,77 @@ namespace ArtCore.Notepad
                     text.Fg(v.Length > 0 ? "text" : "muted");
                 }));
             });
+        }
+
+        TextBox Field(string key, string value, Action<string> set, string tip = "")
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+            var t = new TextBox { Width = 330, Text = value, ToolTip = tip.Length > 0 ? Loc.T(tip) : null };
+            t.LostFocus += (s, e) => set(t.Text.Trim());
+            Closing += (s, e) => { if (t.IsKeyboardFocused) set(t.Text.Trim()); };
+            row.Children.Add(t.DockTo(Dock.Right));
+            row.Children.Add(Ui.Label(Loc.T(key)));
+            Body.Children.Add(row);
+            return t;
+        }
+
+        void AiFields()
+        {
+            Field("set.aiUrl", S.AiUrl, v => { if (v == S.AiUrl) return; S.AiUrl = v; S.AiModel = ""; Fill(); });
+            if (S.AiUrl.Length > 0 && !AiClient.Near(S.AiUrl)) { var w = Ui.Label(Loc.T("set.aiFar"), "error", 12); w.TextWrapping = TextWrapping.Wrap; w.Margin = new Thickness(0, 4, 0, 0); Body.Children.Add(w); }
+            var kr = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+            var k = new PasswordBox { Width = 330, Height = 28, Padding = new Thickness(6, 4, 6, 4), ToolTip = Loc.T(S.AiKey.Length > 0 ? "set.aiKeyKept" : "set.aiKeyTip") }.Bg("field").Fg("text");
+            k.SetResourceReference(BorderBrushProperty, "c.border");
+            void key() { if (k.Password.Length > 0) { S.AiKey = ServerLink.Hide(k.Password.Trim()); Fill(); } }
+            k.LostFocus += (s, e) => key();
+            Closing += (s, e) => { if (k.Password.Length > 0) S.AiKey = ServerLink.Hide(k.Password.Trim()); };
+            kr.Children.Add(k.DockTo(Dock.Right));
+            kr.Children.Add(Ui.Label(Loc.T("set.aiKey") + (S.AiKey.Length > 0 ? "  ✓" : "")));
+            Body.Children.Add(kr);
+            var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+            var c = new ComboBox { Width = 330 };
+            var state = Ui.Label("", "muted", 12);
+            state.TextWrapping = TextWrapping.Wrap;
+            state.Margin = new Thickness(0, 6, 0, 0);
+            void fill(IEnumerable<string> models)
+            {
+                c.Items.Clear();
+                c.Items.Add(new ComboBoxItem { Content = Loc.T("set.aiFirst"), Tag = "", IsSelected = S.AiModel.Length == 0 });
+                foreach (var m in models.Concat(new[] { S.AiModel }).Where(m => m.Length > 0).Distinct()) c.Items.Add(new ComboBoxItem { Content = m, Tag = m, IsSelected = m == S.AiModel });
+            }
+            fill(new string[0]);
+            c.SelectionChanged += (s, e) => { if (c.SelectedItem is ComboBoxItem x) S.AiModel = (string)x.Tag; };
+            row.Children.Add(c.DockTo(Dock.Right));
+            row.Children.Add(Ui.Label(Loc.T("set.aiModel")));
+            Body.Children.Add(row);
+            var go = Ui.TextButton(Loc.T("set.aiFind"), () => { });
+            go.HorizontalAlignment = HorizontalAlignment.Right;
+            go.Margin = new Thickness(0, 6, 0, 0);
+            go.Click += async (s, e) =>
+            {
+                go.IsEnabled = false;
+                state.Text = Loc.T("ai.looking");
+                try
+                {
+                    if (S.AiUrl.Length == 0)
+                    {
+                        var found = await MainWindow.AiFind();
+                        if (found.Count == 0) { state.Text = Loc.T("ai.none"); return; }
+                        S.AiUrl = found[0].url;
+                        Fill();
+                        return;
+                    }
+                    var a = new AiClient { Url = S.AiUrl, Key = ServerLink.Open(S.AiKey) };
+                    var l = await System.Threading.Tasks.Task.Run(() => a.Models());
+                    fill(l);
+                    state.Text = Loc.T("set.aiOk", l.Count);
+                }
+                catch (IOException ex) { state.Text = Loc.T("ai.failed", ex.Message); }
+                finally { go.IsEnabled = true; }
+            };
+            Body.Children.Add(go);
+            Body.Children.Add(state);
+            Check("cmd.aiAuto", S.AiAuto, v => S.AiAuto = v);
         }
 
         void Head(string key)
