@@ -1,0 +1,22 @@
+{
+  "ru": "Чёрная",
+  "en": "Black",
+  "dark": true,
+  "order": 2,
+  "colors": {
+    "window": "#0b0b0c",
+    "chrome": "#000000",
+    "panel": "#0b0b0c",
+    "editor": "#050506",
+    "field": "#121315",
+    "text": "#e2e5ea",
+    "muted": "#8f97a3",
+    "border": "#26282c",
+    "hover": "#1c1e21",
+    "selected": "#35191a",
+    "lineNumber": "#5d6570",
+    "caretLine": "#15171a",
+    "selection": "#2c3a52",
+    "indentGuide": "#26292e"
+  }
+}

@@ -1,0 +1,414 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using ArtCore.Notepad.Core;
+
+namespace ArtCore.Notepad
+{
+    sealed class Command
+    {
+        public string Id = "", Title = "", Icon = "", Keys = "";
+        public int Vk, Mods;
+        /// <summary>Scintilla or a text field does it itself (Ctrl+C): the keys are only shown in the menu.</summary>
+        public bool Native;
+        /// <summary>Works on the text: its keys are free for a text field when the focus is there.</summary>
+        public bool Editor;
+        public Action Run = () => { };
+        public Func<bool>? Checked;
+    }
+
+    // Commands, shortcuts (as in Notepad++ where there is one), menus, the toolbar.
+    sealed partial class MainWindow
+    {
+        readonly Dictionary<string, Command> _cmd = new Dictionary<string, Command>();
+
+        void Add(string id, string icon, string keys, Action run, bool editor = false, bool native = false, Func<bool>? check = null)
+        {
+            var c = new Command { Id = id, Title = Loc.T("cmd." + id), Icon = icon, Keys = keys, Run = run, Editor = editor, Native = native, Checked = check };
+            foreach (var p in keys.Split('+'))
+                switch (p)
+                {
+                    case "": break;
+                    case "Ctrl": c.Mods |= ModCtrl; break;
+                    case "Shift": c.Mods |= ModShift; break;
+                    case "Alt": c.Mods |= ModAlt; break;
+                    case "Up": c.Vk = 0x26; break;
+                    case "Down": c.Vk = 0x28; break;
+                    case "Space": c.Vk = 0x20; break;
+                    case "Tab": c.Vk = 0x09; break;
+                    case "Del": c.Vk = 0x2E; break;
+                    case ",": c.Vk = 0xBC; break;
+                    case "\\": c.Vk = 0xDC; break;
+                    case "Num+": break;
+                    default: c.Vk = p[0] == 'F' && p.Length > 1 ? 0x6F + int.Parse(p.Substring(1)) : p[0]; break;
+                }
+            _cmd[id] = c;
+        }
+
+        public void Run(string id) => _cmd[id].Run();
+
+        public void RefreshBars() { Restyle(); BuildBars(); }
+
+        void Set(Action change) { change(); Restyle(); BuildBars(); }
+
+        void BuildCommands()
+        {
+            _cmd.Clear();
+            void ed(string id, string icon, string keys, Action run) => Add(id, icon, keys, run, editor: true);
+            void sci(string id, string icon, string keys, int msg) => Add(id, icon, keys, () => Sci.Call(msg), native: true);
+            Add("new", Fa.FileCirclePlus, "Ctrl+N", () => NewDoc());
+            Add("open", Fa.FolderOpen, "Ctrl+O", OpenDialog);
+            Add("openFolder", Fa.FolderTree, "Ctrl+Shift+O", PickFolder);
+            Add("save", Fa.FloppyDisk, "Ctrl+S", () => Save(Cur!));
+            Add("saveAs", "", "Ctrl+Alt+S", () => SaveAs(Cur!));
+            Add("saveAll", Fa.Copy, "Ctrl+Shift+S", SaveAll);
+            Add("reload", Fa.Rotate, "Ctrl+R", () => { if (Cur!.Path.Length > 0 && (!Cur.IsDirty || Msg.Ask(this, Loc.T("reload.ask", Cur.Name), Loc.T("disk.reload"), Loc.T("cancel")) == 0)) Reload(Cur, Cur.Encoding); });
+            Add("close", Fa.Xmark, "Ctrl+W", () => CloseDoc(Cur!));
+            Add("closeAll", "", "Ctrl+Shift+W", () => CloseMany(_docs.Where(d => !d.Pinned)));
+            Add("reopen", Fa.ClockRotateLeft, "Ctrl+Shift+T", Reopen);
+            Add("exit", "", "Alt+F4", Close, native: true);
+
+            sci("undo", Fa.RotateLeft, "Ctrl+Z", M.Undo);
+            sci("redo", Fa.RotateRight, "Ctrl+Y", M.Redo);
+            sci("cut", Fa.Scissors, "Ctrl+X", M.Cut);
+            sci("copy", Fa.Copy, "Ctrl+C", M.Copy);
+            sci("paste", Fa.Paste, "Ctrl+V", M.Paste);
+            sci("delete", "", "Del", M.Clear);
+            sci("selectAll", "", "Ctrl+A", M.SelectAll);
+            ed("duplicate", Fa.Clone, "Ctrl+D", () => { if (Editable()) Sci.Call(Sci.HasSelection ? M.SelectionDuplicate : M.LineDuplicate); });
+            ed("deleteLine", "", "Ctrl+Shift+L", () => { if (Editable()) Sci.Call(M.LineDelete); });
+            ed("lineUp", "", "Ctrl+Shift+Up", () => { if (Editable()) Sci.Call(M.MoveSelectedLinesUp); });
+            ed("lineDown", "", "Ctrl+Shift+Down", () => { if (Editable()) Sci.Call(M.MoveSelectedLinesDown); });
+            ed("join", "", "Ctrl+J", () => { if (Sci.LineOf(Sci.SelStart) == Sci.LineOf(Sci.SelEnd)) { int l = Sci.CaretLine; if (l + 1 < Sci.LineCount) Sci.Call(M.SetSel, Sci.LineStart(l), Sci.LineEnd(l + 1)); } OnLines(LineOps.Join, false); });
+            ed("sortAsc", Fa.ArrowDownAZ, "", () => OnLines(LineOps.SortAsc, true));
+            ed("sortDesc", Fa.ArrowDownZA, "", () => OnLines(LineOps.SortDesc, true));
+            ed("sortNum", Fa.ArrowDown19, "", () => OnLines(LineOps.SortNumeric, true));
+            ed("reverse", "", "", () => OnLines(LineOps.Reverse, true));
+            ed("unique", "", "", () => OnLines(LineOps.Unique, true));
+            ed("removeEmpty", "", "", () => OnLines(LineOps.RemoveEmpty, true));
+            ed("trimEnd", "", "", () => OnLines(LineOps.TrimEnd, true));
+            ed("trimBoth", "", "", () => OnLines(LineOps.TrimBoth, true));
+            ed("tabsToSpaces", "", "", () => { OnLines(t => LineOps.TabsToSpaces(t, Cur!.TabSize), true); SetTabs(false, Cur!.TabSize); });
+            ed("spacesToTabs", "", "", () => { OnLines(t => LineOps.SpacesToTabs(t, Cur!.TabSize), true); SetTabs(true, Cur!.TabSize); });
+            ed("upper", "", "Ctrl+Shift+U", () => OnSelection(t => t.ToUpper()));
+            ed("lower", "", "Ctrl+U", () => OnSelection(t => t.ToLower()));
+            ed("title", "", "", () => OnSelection(LineOps.TitleCase));
+            ed("invert", "", "", () => OnSelection(LineOps.InvertCase));
+            ed("comment", Fa.Slash, "Ctrl+Q", () => { if (Editable()) Comment(); });
+            ed("blockComment", "", "Ctrl+Shift+Q", () => { if (Editable()) BlockComment(); });
+            ed("complete", "", "Ctrl+Space", () => Complete(true));
+            ed("addNext", "", "Ctrl+Alt+D", AddNext);
+            ed("date", Fa.Calendar, "", () => { if (Editable()) Sci.Str(M.ReplaceSel, 0, DateTime.Now.ToString("g", Loc.Culture)); });
+
+            Add("find", Fa.MagnifyingGlass, "Ctrl+F", () => ShowFind(false));
+            Add("replace", Fa.RightLeft, "Ctrl+H", () => ShowFind(true));
+            Add("findFiles", Fa.FileCircleQuestion, "Ctrl+Shift+F", ShowFindFiles);
+            Add("findNext", Fa.ArrowDown, "F3", () => FindNext(1));
+            Add("findPrev", Fa.ArrowUp, "Shift+F3", () => FindNext(-1));
+            Add("goto", Fa.ArrowRightLong, "Ctrl+G", GoTo);
+            ed("brace", "", "Ctrl+B", () => MatchingBrace(false));
+            ed("braceSelect", "", "Ctrl+Alt+B", () => MatchingBrace(true));
+            Add("mark", Fa.Bookmark, "Ctrl+F2", () => ToggleMark(Sci.CaretLine));
+            Add("markNext", "", "F2", () => NextMark(1));
+            Add("markPrev", "", "Shift+F2", () => NextMark(-1));
+            Add("markClear", "", "", () => { Sci.Call(M.MarkerDeleteAll, EditorStyle.MarkBookmark); ShowMarks(); });
+
+            Add("wrap", Fa.TextWidth, "Alt+Z", () => Set(() => S.WordWrap = !S.WordWrap), check: () => S.WordWrap);
+            Add("spaces", Fa.Paragraph, "", () => Set(() => S.ShowSpaces = S.ShowEol = !S.ShowSpaces), check: () => S.ShowSpaces);
+            Add("guides", Fa.Indent, "", () => Set(() => S.IndentGuides = !S.IndentGuides), check: () => S.IndentGuides);
+            Add("numbers", Fa.ListOl, "", () => Set(() => S.LineNumbers = !S.LineNumbers), check: () => S.LineNumbers);
+            Add("minimap", Fa.Map, "", () => Set(() => S.MiniMap = !S.MiniMap), check: () => S.MiniMap);
+            Add("side", Fa.TableColumns, "Ctrl+E", () => { S.SidePanel = !S.SidePanel; ShowSide(); }, check: () => S.SidePanel);
+            Add("split", Fa.TableColumns, "Ctrl+\\", Split, check: () => _split);
+            Add("classic", Fa.Bars, "", () => Set(() => S.ClassicBars = !S.ClassicBars), check: () => S.ClassicBars);
+            Add("full", Fa.Expand, "F11", FullScreen, check: () => _full);
+            Add("zoomIn", Fa.MagnifyingGlassPlus, "Ctrl+Num +", () => Sci.Call(M.ZoomIn), native: true);
+            Add("zoomOut", Fa.MagnifyingGlassMinus, "Ctrl+Num -", () => Sci.Call(M.ZoomOut), native: true);
+            Add("zoom0", "", "Ctrl+0", () => Sci.Call(M.SetZoom, 0));
+            Add("foldAll", "", "Alt+0", () => Sci.Call(M.FoldAll, C.SC_FOLDACTION_CONTRACT));
+            Add("unfoldAll", "", "Alt+Shift+0", () => Sci.Call(M.FoldAll, C.SC_FOLDACTION_EXPAND));
+
+            ed("jsonFormat", Fa.Code, "", () => Tool(t => Json.Format(t).Replace("\n", TextFile.EolString(Cur!.Eol)), true));
+            ed("base64", "", "", () => Tool(TextTools.Base64Encode));
+            ed("unbase64", "", "", () => Tool(TextTools.Base64Decode));
+            ed("url", "", "", () => Tool(TextTools.UrlEncode));
+            ed("unurl", "", "", () => Tool(TextTools.UrlDecode));
+            ed("html", "", "", () => Tool(TextTools.HtmlEncode));
+            ed("unhtml", "", "", () => Tool(TextTools.HtmlDecode));
+            ed("md5", "", "", () => Hash("MD5", TextTools.Md5));
+            ed("sha1", "", "", () => Hash("SHA-1", TextTools.Sha1));
+            ed("sha256", "", "", () => Hash("SHA-256", TextTools.Sha256));
+            Add("settings", Fa.Gear, "Ctrl+,", () => new SettingsWindow(this).ShowDialog());
+            Add("theme", Fa.Palette, "", NextTheme);
+            Add("update", Fa.Download, "", () => { var _ = CheckUpdate(false); });
+            Add("about", Fa.CircleInfo, "F1", () => new AboutWindow(this).ShowDialog());
+        }
+
+        void NextTheme()
+        {
+            int i = ThemeDef.All.FindIndex(t => t.Id == Ui.Theme.Id);
+            SetTheme(ThemeDef.All[(i + 1) % ThemeDef.All.Count].Id);
+            Say(Loc.T("theme") + ": " + Ui.Theme.Title);
+        }
+
+        public void SetTheme(string id) { S.Theme = id; ApplyTheme(); }
+
+        // ------------------------------------------------------------------ keys
+
+        bool OnKey(int vk, int mods, bool editor)
+        {
+            if (vk == 0x09 && (mods & ModCtrl) != 0 && (mods & ModAlt) == 0) { SwitchTab((mods & ModShift) != 0 ? -1 : 1); return true; }
+            if (vk == 0x1B && mods == 0)
+            {
+                if (editor && (Sci.Int(M.AutoCActive) != 0 || Sci.Int(M.GetSelections) > 1)) return false;
+                if (_findRow.Visibility == Visibility.Visible) { HideFind(); return true; }
+                if (_full) { FullScreen(); return true; }
+                if (!editor) { _view.FocusEditor(); return true; }
+                return false;
+            }
+            if (vk >= '1' && vk <= '9' && mods == ModCtrl)
+            {
+                int i = vk == '9' ? _docs.Count - 1 : vk - '1';
+                if (i < _docs.Count) Show(_docs[i]);
+                return true;
+            }
+            foreach (var c in _cmd.Values)
+            {
+                if (c.Native || c.Vk != vk || c.Mods != mods || c.Vk == 0) continue;
+                if (c.Editor && !editor) return false;
+                // after this message: a command may open a window
+                Dispatcher.BeginInvoke(c.Run);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Ctrl+Tab goes back to the tab used before; pressed again at once it goes further down the list.</summary>
+        void SwitchTab(int dir)
+        {
+            if (_docs.Count < 2) return;
+            var now = DateTime.UtcNow;
+            if ((now - _lastSwitch).TotalSeconds > 1.2 || _switchList.Count != _docs.Count) { _switchList = _mru.Concat(_docs.Where(d => !_mru.Contains(d))).ToList(); _switchAt = 0; }
+            _lastSwitch = now;
+            _switchAt = (_switchAt + dir + _switchList.Count) % _switchList.Count;
+            Show(_switchList[_switchAt]);
+            _view.FocusEditor();
+        }
+
+        DateTime _lastSwitch;
+        List<Doc> _switchList = new List<Doc>();
+        int _switchAt;
+
+        // ------------------------------------------------------------------ menus
+
+        static MenuItem Item(string title, string icon, Action run, string? keys = null, bool on = true, bool check = false)
+        {
+            var i = new MenuItem { Header = Plain(title), InputGestureText = keys ?? "", IsEnabled = on, IsChecked = check };
+            if (icon.Length > 0) i.Icon = Ui.Icon(icon, "muted", 13);
+            i.Click += (s, e) => { e.Handled = true; run(); };
+            return i;
+        }
+
+        MenuItem Cmd(string id)
+        {
+            var c = _cmd[id];
+            return Item(c.Title, c.Icon, c.Run, c.Keys, true, c.Checked?.Invoke() ?? false);
+        }
+
+        /// <summary>The items are made when the submenu opens: ticks and lists are always right, the start is quick.</summary>
+        MenuItem Sub(string key, string icon, Func<IEnumerable<object>> items)
+        {
+            var m = new MenuItem { Header = Plain(Loc.T(key)) };
+            if (icon.Length > 0) m.Icon = Ui.Icon(icon, "muted", 13);
+            m.Items.Add(new MenuItem());
+            m.SubmenuOpened += (s, e) =>
+            {
+                if (e.OriginalSource != m) return;
+                m.Items.Clear();
+                foreach (var i in items()) m.Items.Add(i);
+            };
+            return m;
+        }
+
+        IEnumerable<object> List(string ids) => ids.Split(' ').Select(x => x == "-" ? new Separator() : (object)Cmd(x));
+
+        IEnumerable<MenuItem> MainMenu()
+        {
+            yield return Sub("menu.file", Fa.File, () => List("new open openFolder").Concat(new object[] { Sub("menu.recent", Fa.ClockRotateLeft, Recent) }).Concat(List("- save saveAs saveAll reload - close closeAll reopen - exit")));
+            yield return Sub("menu.edit", Fa.Pen, () => List("undo redo - cut copy paste delete selectAll - duplicate deleteLine lineUp lineDown join -").Concat(new object[]
+            {
+                Sub("menu.lines", Fa.ArrowDownAZ, () => List("sortAsc sortDesc sortNum reverse - unique removeEmpty trimEnd trimBoth - tabsToSpaces spacesToTabs")),
+                Sub("menu.case", Fa.Font, () => List("upper lower title invert")),
+            }).Concat(List("comment blockComment - complete addNext date")));
+            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("find findNext findPrev replace findFiles - goto brace braceSelect - mark markNext markPrev markClear"));
+            yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap - side split classic full - zoomIn zoomOut zoom0 - foldAll unfoldAll -").Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
+            yield return Sub("menu.encoding", Fa.Language, EncodingItems);
+            yield return Sub("menu.language", Fa.Code, LanguageItems);
+            yield return Sub("menu.tools", Fa.Wrench, () => List("jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256"));
+        }
+
+        IEnumerable<object> Recent()
+        {
+            var files = S.Recent.Where(p => !_docs.Any(d => Same(d.Path, p))).Take(15).ToList();
+            foreach (var p in files)
+            {
+                var i = Item(Path.GetFileName(p) + "   " + Short(Path.GetDirectoryName(p) ?? ""), "", () => { if (File.Exists(p)) Open(p); else { S.Recent.Remove(p); Info(Loc.T("open.gone", p)); } });
+                i.ToolTip = p;
+                yield return i;
+            }
+            if (files.Count == 0) { yield return Item(Loc.T("recent.none"), "", () => { }, null, false); yield break; }
+            yield return new Separator();
+            yield return Item(Loc.T("recent.clear"), Fa.TrashCan, () => S.Recent.Clear());
+        }
+
+        static string Short(string dir) => dir.Length <= 50 ? dir : dir.Substring(0, 3) + "…" + dir.Substring(dir.Length - 44);
+
+        IEnumerable<object> Themes()
+        {
+            yield return Item(Loc.T("theme.system"), Fa.Desktop, () => SetTheme("system"), null, true, S.Theme == "system");
+            yield return new Separator();
+            foreach (var t in ThemeDef.All) yield return Item(t.Title, "", () => SetTheme(t.Id), null, true, S.Theme == t.Id);
+        }
+
+        IEnumerable<object> LanguageItems()
+        {
+            var d = Cur!;
+            MenuItem li(Language l) => Item(l.Id == "txt" ? Loc.T("lang.text") : l.Title, "", () => SetLanguage(d, l, true), null, true, d.Lang == l);
+            yield return li(Languages.Plain);
+            yield return new Separator();
+            var top = new[] { "php", "html", "css", "js", "ts", "json", "sql", "python", "cs", "cpp", "xml", "ini", "bat", "powershell", "bash", "markdown", "yaml" };
+            foreach (var id in top) yield return li(Languages.Get(id));
+            yield return Sub("lang.more", "", () => Languages.All.Skip(1).Where(l => !top.Contains(l.Id)).OrderBy(l => l.Title).Select(l => (object)li(l)));
+        }
+
+        IEnumerable<object> EncodingItems()
+        {
+            var d = Cur!;
+            foreach (var e in TextEnc.All.Where(x => x.Group.Length == 0)) yield return Item(e.Title, "", () => SetEncoding(d, e), null, true, d.Encoding == e);
+            foreach (var g in TextEnc.All.Where(x => x.Group.Length > 0).GroupBy(x => x.Group))
+                yield return Sub(g.Key, "", () => g.Select(e => (object)Item(e.Title, "", () => SetEncoding(d, e), null, true, d.Encoding == e)));
+            yield return new Separator();
+            if (d.Path.Length > 0)
+                yield return Sub("enc.reopen", Fa.Rotate, () => TextEnc.All.Select(e => (object)Item(e.Title, "", () =>
+                {
+                    if (d.IsDirty && Msg.Ask(this, Loc.T("reload.ask", d.Name), Loc.T("disk.reload"), Loc.T("cancel")) != 0) return;
+                    Reload(d, e);
+                }, null, true, d.Encoding == e)));
+            yield return Sub("st.eol", Fa.TurnDown, EolItems);
+        }
+
+        IEnumerable<object> EolItems() => new[] { Eol.CrLf, Eol.Lf, Eol.Cr }.Select(e => (object)Item(TextFile.EolTitle(e), "", () => SetEol(Cur!, e), null, true, Cur!.Eol == e));
+
+        static ContextMenu MenuOf(IEnumerable<object> items)
+        {
+            var m = new ContextMenu();
+            foreach (var i in items) m.Items.Add(i);
+            return m;
+        }
+
+        ContextMenu LanguageMenu() => MenuOf(LanguageItems());
+        ContextMenu EncodingMenu() => MenuOf(EncodingItems());
+        ContextMenu EolMenu() => MenuOf(EolItems());
+
+        ContextMenu TabMenu()
+        {
+            var d = Cur!;
+            var l = new List<object> { Item(Loc.T("tabs.useSpaces"), "", () => SetTabs(false, d.TabSize), null, true, !d.UseTabs), Item(Loc.T("tabs.useTabs"), "", () => SetTabs(true, d.TabSize), null, true, d.UseTabs), new Separator() };
+            foreach (var n in new[] { 2, 3, 4, 8 }) l.Add(Item(Loc.T("tabs.width", n), "", () => SetTabs(d.UseTabs, n), null, true, d.TabSize == n));
+            l.Add(new Separator());
+            l.AddRange(List("tabsToSpaces spacesToTabs"));
+            return MenuOf(l);
+        }
+
+        void SetTabs(bool tabs, int size)
+        {
+            var d = Cur!;
+            d.UseTabs = tabs;
+            d.TabSize = size;
+            Sci.Call(M.SetUseTabs, tabs ? 1 : 0);
+            Sci.Call(M.SetTabWidth, size);
+            UpdateStatus();
+        }
+
+        void EditorMenu(EditorView v)
+        {
+            UseView(v);
+            var l = new List<object>();
+            var word = Sci.HasSelection ? Sci.Selected : "";
+            l.AddRange(List("undo redo - cut copy paste selectAll -"));
+            if (word.Length > 0 && word.Length < 200 && !word.Contains("\n"))
+            {
+                l.Add(Item(Loc.T("ctx.findAll"), Fa.MagnifyingGlass, () => FindInFiles(word, openTabs: true)));
+                if (S.Folder.Length > 0) l.Add(Item(Loc.T("ctx.findFolder"), Fa.FolderTree, () => FindInFiles(word, openTabs: false)));
+                l.Add(new Separator());
+            }
+            l.AddRange(List("comment duplicate mark"));
+            var m = MenuOf(l);
+            m.Placement = PlacementMode.MousePoint;
+            m.IsOpen = true;
+        }
+
+        // ------------------------------------------------------------------ toolbar
+
+        void BuildBars()
+        {
+            // modern: ☰, a few buttons, the path; classic: the menu in a row and all the buttons
+            if (_crumbs.Parent is Border old) old.Child = null;
+            _menuRow.Child = null;
+            _menuRow.Visibility = S.ClassicBars && !_full ? Visibility.Visible : Visibility.Collapsed;
+            _bar.Visibility = _full ? Visibility.Collapsed : Visibility.Visible;
+            var row = new DockPanel { Margin = new Thickness(8, 0, 8, 0), Height = 43 };
+            void sep(Dock d) => row.Children.Add(new Border { Width = 1, Height = 20, Margin = new Thickness(6, 0, 6, 0) }.Bg("border").DockTo(d));
+            void btn(string id, Dock d, int color = -1)
+            {
+                var c = _cmd[id];
+                var b = Ui.IconButton(c.Icon, c.Title + (c.Keys.Length > 0 ? " (" + c.Keys + ")" : ""), c.Run);
+                if (color >= 0) ((TextBlock)b.Content).Foreground = Ui.Brush(color);
+                if (c.Checked?.Invoke() == true) b.Bg("selected");
+                row.Children.Add(b.DockTo(d));
+            }
+            if (S.ClassicBars)
+            {
+                var menu = new Menu { Background = System.Windows.Media.Brushes.Transparent, Margin = new Thickness(6, 4, 6, 0) };
+                foreach (var m in MainMenu()) { m.Icon = null; menu.Items.Add(m); }
+                var extra = Sub("menu.more", "", () => List("settings update about"));
+                menu.Items.Add(extra);
+                _menuRow.Child = menu;
+                const int blue = 0x2f7fd1, green = 0x2e9e5b, orange = 0xd98a1f, red = 0xd4453c, violet = 0x8a5cc4, grey = 0x7d8794;
+                var groups = new (string id, int color)[][]
+                {
+                    new[] { ("new", green), ("open", orange), ("save", blue), ("saveAll", blue) },
+                    new[] { ("cut", red), ("copy", blue), ("paste", orange) },
+                    new[] { ("undo", blue), ("redo", blue) },
+                    new[] { ("find", blue), ("replace", violet), ("findFiles", orange) },
+                    new[] { ("zoomIn", green), ("zoomOut", red) },
+                    new[] { ("wrap", grey), ("spaces", violet), ("guides", grey), ("split", blue), ("minimap", green) },
+                    new[] { ("comment", grey), ("mark", red), ("theme", violet), ("settings", grey) },
+                };
+                for (int i = 0; i < groups.Length; i++)
+                {
+                    if (i > 0) sep(Dock.Left);
+                    foreach (var g in groups[i]) btn(g.id, Dock.Left, g.color);
+                }
+            }
+            else
+            {
+                var more = Ui.IconButton(Fa.Bars, Loc.T("menu"), () => { });
+                more.Click += (s, e) => OpenMenu(MenuOf(MainMenu().Cast<object>().Concat(List("- settings update about exit"))), more, PlacementMode.Bottom);
+                row.Children.Add(more.DockTo(Dock.Left));
+                sep(Dock.Left);
+                foreach (var id in "new open save".Split(' ')) btn(id, Dock.Left);
+                sep(Dock.Left);
+                foreach (var id in "undo redo".Split(' ')) btn(id, Dock.Left);
+                foreach (var id in "settings theme split replace find".Split(' ')) btn(id, Dock.Right);
+            }
+            var path = new Border { Height = 30, CornerRadius = new CornerRadius(6), Margin = new Thickness(10, 0, 10, 0), Padding = new Thickness(12, 0, 12, 0), Child = _crumbs, ClipToBounds = true }.Bg("window");
+            row.Children.Add(path);
+            _bar.Child = row;
+        }
+    }
+}

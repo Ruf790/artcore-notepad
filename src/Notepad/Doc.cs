@@ -1,0 +1,64 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Windows.Controls;
+using System.Windows.Shapes;
+using ArtCore.Notepad.Core;
+
+namespace ArtCore.Notepad
+{
+    /// <summary>An open tab: a text with its file, encoding and place. The text itself lives in a Scintilla document.</summary>
+    sealed class Doc
+    {
+        public string Path = "", Title = "";
+        public TextEnc Encoding = TextEnc.All[0];
+        public Eol Eol = Eol.CrLf;
+        public Language Lang = Languages.Plain;
+        /// <summary>The language was chosen by hand: saving under another name does not change it.</summary>
+        public bool LangChosen;
+        public int TabSize = 4;
+        public bool UseTabs;
+        public bool ReadOnly, Pinned;
+
+        /// <summary>The Scintilla document; zero until the tab is shown for the first time (quick start with many tabs).</summary>
+        public IntPtr Ptr;
+        public bool Loaded => Ptr != IntPtr.Zero;
+        public bool Huge;
+        public bool Dirty;
+        /// <summary>The text differs from the disk although Scintilla's undo does not know it (restored from a backup, another encoding chosen).</summary>
+        public bool ForcedDirty;
+        /// <summary>Grows with every change of the text.</summary>
+        public int Version = 1;
+        public int SavedVersion, BackupVersion;
+        public string Backup = "";
+        /// <summary>Last write time of the file when the text was read or written (UTC ticks), 0 = no file yet.</summary>
+        public long Stamp;
+        /// <summary>A change on the disk that the user has been asked about already.</summary>
+        public long AskedStamp;
+
+        // the place in the text while the tab is not shown
+        public int Caret, Anchor, FirstLine;
+        public List<int> Folds = new List<int>(), Marks = new List<int>();
+
+        // caches for this Version
+        public string? Text;
+        public int TextVersion = -1;
+        public List<OutlineItem> Outline = new List<OutlineItem>();
+        public string[] Words = new string[0];
+        public int AnalysedVersion = -1;
+
+        // the tab on the strip
+        public Border? Tab;
+        public TextBlock? TabTitle, TabIcon, TabClose;
+        public Ellipse? TabDot;
+
+        public string Name => Path.Length > 0 ? System.IO.Path.GetFileName(Path) : Title;
+        public bool IsDirty => Dirty || ForcedDirty;
+
+        public static long StampOf(string path)
+        {
+            try { var f = new FileInfo(path); return f.Exists ? f.LastWriteTimeUtc.Ticks : 0; }
+            catch (Exception) { return 0; }
+        }
+    }
+}

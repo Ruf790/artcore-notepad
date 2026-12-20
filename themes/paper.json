@@ -1,0 +1,23 @@
+{
+  "ru": "Бумага",
+  "en": "Paper",
+  "dark": false,
+  "order": 4,
+  "colors": {
+    "accent": "#d9480f",
+    "window": "#f5efe3",
+    "chrome": "#e9dfca",
+    "panel": "#f5efe3",
+    "editor": "#fffcf5",
+    "field": "#ffffff",
+    "text": "#2b241a",
+    "muted": "#6f6450",
+    "border": "#dccfb4",
+    "hover": "#e9dfca",
+    "selected": "#efd3bd",
+    "lineNumber": "#9c8d70",
+    "caretLine": "#faf1dd",
+    "selection": "#f0d9a8",
+    "indentGuide": "#e9dfca"
+  }
+}

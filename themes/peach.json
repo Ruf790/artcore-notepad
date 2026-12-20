@@ -1,0 +1,23 @@
+{
+  "ru": "Персик",
+  "en": "Peach",
+  "dark": false,
+  "order": 9,
+  "colors": {
+    "accent": "#e8590c",
+    "window": "#fdf1ea",
+    "chrome": "#f7dccb",
+    "panel": "#fdf1ea",
+    "editor": "#fffdfb",
+    "field": "#ffffff",
+    "text": "#3a2218",
+    "muted": "#785445",
+    "border": "#efcfbd",
+    "hover": "#f7dccb",
+    "selected": "#f8cdb3",
+    "lineNumber": "#b48d79",
+    "caretLine": "#fff3ea",
+    "selection": "#fbcfb2",
+    "indentGuide": "#f7dccb"
+  }
+}

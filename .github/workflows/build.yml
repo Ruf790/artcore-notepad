@@ -1,0 +1,139 @@
+# Core tests on Linux and Windows, then the program, its self-test with screenshots, the installer and the portable zip.
+# Every push / PR: installer and screenshots as artifacts, screenshots also on the "screenshots" branch.
+# Publishing a release (tag 1.0.0 → Publish): the installer and the zip are attached to it.
+name: Build
+
+on:
+  push:
+    branches-ignore: [screenshots]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: dotnet run -c Release --project tests/Core.Tests
+
+  windows:
+    needs: tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Check version matches the release tag
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $tag = $env:TAG.TrimStart("v", "V")
+          $code = (Select-String -Path src/Core/AppInfo.cs -Pattern 'Version = "([^"]+)"').Matches[0].Groups[1].Value
+          if ($tag -ne $code) { Write-Error "Release tag $tag does not match the version of the code ($code)."; exit 1 }
+
+      - name: Core tests on Windows
+        run: dotnet run -c Release --project tests/Core.Tests
+
+      - name: Build
+        run: dotnet build src/Notepad/ArtCoreNotepad.csproj -c Release -o dist/ArtCoreNotepad
+
+      - name: Only what the program needs
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/ArtCoreNotepad -Include *.pdb,*.xml -Recurse | Remove-Item
+          Get-ChildItem dist/ArtCoreNotepad -Recurse -File | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: Self-test of the built exe + screenshots
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
+          Remove-Item "$env:TEMP\artcore_notepad_*.txt" -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath "dist\ArtCoreNotepad\ArtCoreNotepad.exe" -ArgumentList "--screenshot", "$pwd\shots" -Wait -PassThru
+          Write-Host "exit code: $($p.ExitCode)"
+          Get-Content "$env:TEMP\artcore_notepad_crash.txt" -ErrorAction SilentlyContinue
+          Get-Content "$env:TEMP\artcore_notepad_selftest.txt" -Encoding utf8 -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { Write-Error "self-test failed"; exit 1 }
+
+      - name: Screenshots to the "screenshots" branch
+        if: always() && github.event_name == 'push'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots)) { exit 0 }
+          Set-Location shots
+          Copy-Item "$env:TEMP\artcore_notepad_selftest.txt" . -ErrorAction SilentlyContinue
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -q -b screenshots
+          git add .
+          git commit -q -m "Screenshots of ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screenshots
+          Set-Location ..
+          Remove-Item -Recurse -Force shots/.git
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ github.sha }}
+          path: shots/*
+          if-no-files-found: ignore
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          & $iscc setup.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install, start the installed copy, uninstall
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem installer/*.exe)[0].FullName
+          Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:TEMP\acn" -Wait
+          Start-Sleep 4
+          $p = Get-Process ArtCoreNotepad -ErrorAction SilentlyContinue
+          if (-not $p) { Get-Content "$env:TEMP\artcore_notepad_crash.txt" -ErrorAction SilentlyContinue; Write-Error "the installed program did not start"; exit 1 }
+          if (-not (Test-Path -LiteralPath "HKCU:\Software\Classes\*\shell\ArtCoreNotepad\command")) { Write-Error "no Explorer menu"; exit 1 }
+          $p | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+          Start-Sleep 3
+          if (Get-Process ArtCoreNotepad -ErrorAction SilentlyContinue) { Write-Error "the program did not close"; exit 1 }
+          Start-Process "$env:TEMP\acn\unins000.exe" -ArgumentList "/VERYSILENT" -Wait
+          Start-Sleep 3
+          if (Test-Path -LiteralPath "HKCU:\Software\Classes\*\shell\ArtCoreNotepad") { Write-Error "the Explorer menu is left"; exit 1 }
+
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE dist/ArtCoreNotepad/LICENSE.txt
+          Copy-Item THIRD-PARTY.md dist/ArtCoreNotepad/THIRD-PARTY.txt
+          Set-Content dist/ArtCoreNotepad/portable.ini "[ArtCore]`r`n; delete this file to keep the data in %APPDATA%\ArtCoreNotepad"
+          Compress-Archive -Path dist/ArtCoreNotepad -DestinationPath installer/ArtCoreNotepad-portable.zip -CompressionLevel Optimal
+          Get-ChildItem installer | Select-Object Name, Length | Format-Table -AutoSize
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArtCoreNotepad-${{ github.sha }}
+          path: installer/*
+
+      - name: Attach to the published release
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$env:TAG" installer/* --clobber --repo "${{ github.repository }}"

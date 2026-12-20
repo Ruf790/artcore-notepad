@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+
+namespace ArtCore.Notepad.Core
+{
+    /// <summary>settings.json. Every public field is saved under its own name; unknown and wrong values fall back to the defaults.</summary>
+    public sealed class Settings
+    {
+        public string Theme = "system";
+        public string Language = "";
+        public bool ClassicBars;
+        public bool SidePanel = true;
+        public string SideView = "folder";
+        public int SideWidth = 240;
+        public int ResultsHeight = 180;
+        public string Folder = "";
+
+        public string Font = "Consolas";
+        public int FontSize = 11;
+        public int Zoom;
+        public int TabSize = 4;
+        public bool UseTabs;
+        public bool WordWrap;
+        public bool ShowSpaces;
+        public bool ShowEol;
+        public bool LineNumbers = true;
+        public bool IndentGuides = true;
+        public bool MiniMap = true;
+        public bool CaretLine = true;
+
+        public bool AutoComplete = true;
+        public bool AutoBrackets = true;
+        public bool AutoIndent = true;
+        public bool HighlightWord = true;
+        public bool TrimOnSave;
+
+        public string NewEncoding = "utf-8";
+        public string NewEol = "CrLf";
+        public string NewLanguage = "txt";
+
+        public bool KeepSession = true;
+        public bool AutoUpdate = true;
+        public string LastUpdateCheck = "";
+
+        public int X = int.MinValue, Y = int.MinValue, W = 1280, H = 820;
+        public bool Maximized;
+
+        public List<string> Recent = new List<string>();
+        public List<string> FindHistory = new List<string>();
+        public List<string> ReplaceHistory = new List<string>();
+        public string FindMasks = "*.*";
+
+        static readonly FieldInfo[] Fields = typeof(Settings).GetFields(BindingFlags.Public | BindingFlags.Instance);
+
+        public static string FilePath => AppPaths.DataFile("settings.json");
+
+        public static Settings Load()
+        {
+            try { return File.Exists(FilePath) ? FromJson(File.ReadAllText(FilePath, Encoding.UTF8)) : new Settings(); }
+            catch (Exception ex) when (ex is FormatException || ex is IOException || ex is UnauthorizedAccessException) { return new Settings(); }
+        }
+
+        public static Settings FromJson(string json)
+        {
+            var o = Json.ParseObject(json);
+            var s = new Settings();
+            foreach (var f in Fields)
+            {
+                if (!o.TryGetValue(f.Name, out var v)) continue;
+                if (f.FieldType == typeof(string) && v is string str) f.SetValue(s, str);
+                else if (f.FieldType == typeof(bool) && v is bool b) f.SetValue(s, b);
+                else if (f.FieldType == typeof(int) && v is double) f.SetValue(s, o.Int(f.Name));
+                else if (f.FieldType == typeof(List<string>)) f.SetValue(s, o.Strings(f.Name));
+            }
+            s.FontSize = Math.Min(72, Math.Max(6, s.FontSize));
+            s.TabSize = Math.Min(16, Math.Max(1, s.TabSize));
+            s.SideWidth = Math.Min(800, Math.Max(150, s.SideWidth));
+            s.ResultsHeight = Math.Min(800, Math.Max(80, s.ResultsHeight));
+            s.Zoom = Math.Min(40, Math.Max(-8, s.Zoom));
+            return s;
+        }
+
+        public string ToJson()
+        {
+            var o = new JObj();
+            foreach (var f in Fields) o[f.Name] = f.GetValue(this);
+            return Json.Write(o);
+        }
+
+        public void Save() => AppPaths.WriteAtomic(FilePath, new UTF8Encoding(false).GetBytes(ToJson()));
+
+        public Eol NewEolValue => Enum.TryParse<Eol>(NewEol, out var e) ? e : Eol.CrLf;
+
+        public static void Push(List<string> list, string value, int max)
+        {
+            if (value.Length == 0) return;
+            list.RemoveAll(x => string.Equals(x, value, StringComparison.Ordinal));
+            list.Insert(0, value);
+            if (list.Count > max) list.RemoveRange(max, list.Count - max);
+        }
+
+        public void AddRecent(string path)
+        {
+            Recent.RemoveAll(x => string.Equals(x, path, StringComparison.OrdinalIgnoreCase));
+            Push(Recent, path, 20);
+        }
+    }
+
+    // ------------------------------------------------------------------ session
+
+    /// <summary>One tab as it is kept between starts.</summary>
+    public sealed class SessionTab
+    {
+        public string Path = "", Title = "", Language = "", Encoding = "utf-8", Eol = "CrLf";
+        /// <summary>The file in the backup folder with the text that is not saved yet; "" = the disk has everything.</summary>
+        public string Backup = "";
+        public int Caret, Anchor, FirstLine;
+        public bool Pinned;
+        public List<int> Folds = new List<int>(), Marks = new List<int>();
+        /// <summary>When the text was taken from the disk (ticks): the file may have changed since.</summary>
+        public long Stamp;
+    }
+
+    public sealed class SessionData
+    {
+        public List<SessionTab> Tabs = new List<SessionTab>();
+        public int Active;
+
+        public static string FilePath => AppPaths.DataFile("session.json");
+
+        public string ToJson()
+        {
+            var tabs = new List<object?>();
+            foreach (var t in Tabs)
+                tabs.Add(new JObj
+                {
+                    ["path"] = t.Path, ["title"] = t.Title, ["language"] = t.Language, ["encoding"] = t.Encoding, ["eol"] = t.Eol, ["backup"] = t.Backup,
+                    ["caret"] = t.Caret, ["anchor"] = t.Anchor, ["firstLine"] = t.FirstLine, ["pinned"] = t.Pinned, ["stamp"] = t.Stamp.ToString(),
+                    ["folds"] = t.Folds, ["marks"] = t.Marks,
+                });
+            return Json.Write(new JObj { ["active"] = Active, ["tabs"] = tabs });
+        }
+
+        public static SessionData FromJson(string json)
+        {
+            var o = Json.ParseObject(json);
+            var s = new SessionData { Active = o.Int("active") };
+            foreach (var x in o.Arr("tabs"))
+            {
+                if (!(x is JObj t)) continue;
+                long.TryParse(t.Str("stamp"), out var stamp);
+                s.Tabs.Add(new SessionTab
+                {
+                    Path = t.Str("path"), Title = t.Str("title"), Language = t.Str("language"), Encoding = t.Str("encoding", "utf-8"), Eol = t.Str("eol", "CrLf"),
+                    Backup = t.Str("backup"), Caret = t.Int("caret"), Anchor = t.Int("anchor"), FirstLine = t.Int("firstLine"), Pinned = t.Bool("pinned"), Stamp = stamp,
+                    Folds = t.Arr("folds").OfType<double>().Select(d => (int)d).ToList(), Marks = t.Arr("marks").OfType<double>().Select(d => (int)d).ToList(),
+                });
+            }
+            return s;
+        }
+
+        public static SessionData Load()
+        {
+            try { return File.Exists(FilePath) ? FromJson(File.ReadAllText(FilePath, Encoding.UTF8)) : new SessionData(); }
+            catch (Exception ex) when (ex is FormatException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // keep the broken file: the backups it names may still be needed
+                try { File.Copy(FilePath, FilePath + ".broken", true); } catch (Exception) { }
+                return new SessionData();
+            }
+        }
+
+        public void Save() => AppPaths.WriteAtomic(FilePath, new UTF8Encoding(false).GetBytes(ToJson()));
+
+        // A backup is the text in UTF-8, whatever encoding the file has.
+
+        public static string BackupPath(string name) => System.IO.Path.Combine(AppPaths.BackupDir, System.IO.Path.GetFileName(name));
+
+        public static void WriteBackup(string name, string text) => AppPaths.WriteAtomic(BackupPath(name), new UTF8Encoding(false).GetBytes(text));
+
+        public static string? ReadBackup(string name)
+        {
+            try { return name.Length > 0 && File.Exists(BackupPath(name)) ? new UTF8Encoding(false).GetString(File.ReadAllBytes(BackupPath(name))) : null; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return null; }
+        }
+
+        public static void DeleteBackup(string name)
+        {
+            if (name.Length == 0) return;
+            try { File.Delete(BackupPath(name)); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
+        }
+
+        /// <summary>Backups that no tab needs any more.</summary>
+        public static void CleanBackups(ICollection<string> used)
+        {
+            if (!Directory.Exists(AppPaths.BackupDir)) return;
+            foreach (var f in Directory.GetFiles(AppPaths.BackupDir, "*.txt"))
+                if (!used.Contains(System.IO.Path.GetFileName(f))) DeleteBackup(System.IO.Path.GetFileName(f));
+        }
+    }
+
+    // ------------------------------------------------------------------ updates
+
+    public sealed class UpdateInfo
+    {
+        public string Version = "", Notes = "", Url = "", Page = "";
+        public long Size;
+    }
+
+    /// <summary>The same scheme as the other ArtCore programs: GitHub Releases → Setup.exe → silent install.</summary>
+    public static class Updates
+    {
+        public const string Api = "https://api.github.com/repos/" + AppInfo.Repo + "/releases/latest";
+        public const string ReleasesPage = AppInfo.RepoUrl + "/releases/latest";
+
+        public static int[] Parse(string v)
+        {
+            var r = new List<int>();
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(v ?? "", @"\d{1,9}"))
+                if (r.Count < 4) r.Add(int.Parse(m.Value));
+            return r.ToArray();
+        }
+
+        public static bool IsNewer(string candidate, string current)
+        {
+            int[] a = Parse(candidate), b = Parse(current);
+            for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
+            {
+                int x = i < a.Length ? a[i] : 0, y = i < b.Length ? b[i] : 0;
+                if (x != y) return x > y;
+            }
+            return false;
+        }
+
+        /// <summary>The release from GitHub's answer when it is newer than this build and has an installer (null otherwise).</summary>
+        public static UpdateInfo? FromReleaseJson(string json, string current)
+        {
+            var o = Json.ParseObject(json);
+            if (o.Bool("draft") || o.Bool("prerelease") || !IsNewer(o.Str("tag_name"), current)) return null;
+            foreach (var a in o.Arr("assets").OfType<JObj>())
+            {
+                var n = a.Str("name");
+                if (!n.StartsWith("ArtCoreNotepad-Setup", StringComparison.OrdinalIgnoreCase) || !n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+                return new UpdateInfo
+                {
+                    Version = o.Str("tag_name").TrimStart('v', 'V'), Notes = o.Str("body"), Page = o.Str("html_url", ReleasesPage),
+                    Url = a.Str("browser_download_url"), Size = a.Long("size"),
+                };
+            }
+            return null;
+        }
+    }
+}

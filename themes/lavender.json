@@ -1,0 +1,23 @@
+{
+  "ru": "Лаванда",
+  "en": "Lavender",
+  "dark": false,
+  "order": 8,
+  "colors": {
+    "accent": "#7048e8",
+    "window": "#f3f0fb",
+    "chrome": "#e3dcf5",
+    "panel": "#f3f0fb",
+    "editor": "#ffffff",
+    "field": "#ffffff",
+    "text": "#241b3d",
+    "muted": "#5f5582",
+    "border": "#d9d0ef",
+    "hover": "#e3dcf5",
+    "selected": "#d6c9f8",
+    "lineNumber": "#9a90bb",
+    "caretLine": "#f6f3fd",
+    "selection": "#d3c5fa",
+    "indentGuide": "#e3dcf5"
+  }
+}
