@@ -34,6 +34,7 @@ namespace ArtCore.Notepad
         [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] public static extern bool InvalidateRect(IntPtr h, IntPtr rect, bool erase);
+        [DllImport("user32.dll")] public static extern bool RedrawWindow(IntPtr h, IntPtr rect, IntPtr region, int flags);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int pid);
         [DllImport("ole32.dll")] public static extern int RevokeDragDrop(IntPtr h);
@@ -66,8 +67,13 @@ namespace ArtCore.Notepad
             try { SetPreferredAppMode(1); } catch (EntryPointNotFoundException) { }
         }
 
+        static readonly System.Collections.Generic.Dictionary<IntPtr, bool> Themed = new System.Collections.Generic.Dictionary<IntPtr, bool>();
+
         public static void DarkScrollBars(IntPtr h, bool dark)
         {
+            // only when it changes: after every SetWindowTheme Windows draws the bar the old white way until the next full repaint
+            if (Themed.TryGetValue(h, out var was) && was == dark) return;
+            Themed[h] = dark;
             try { AllowDarkModeForWindow(h, dark); } catch (EntryPointNotFoundException) { }
             SetWindowTheme(h, dark ? "DarkMode_Explorer" : "Explorer", null);
         }

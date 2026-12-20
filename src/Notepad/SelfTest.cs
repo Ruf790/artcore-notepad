@@ -74,6 +74,19 @@ namespace ArtCore.Notepad
 
         void TypeText(string s) { foreach (var c in s) if (c == '\n') Sci.Call(M.NewLine); else Native.SendMessage(Sci.Handle, Native.WM_CHAR, new IntPtr(c), IntPtr.Zero); }
 
+        /// <summary>The lightest place of the vertical scroll bar's track in the middle of its width, 0-255, on the average.</summary>
+        double BarBrightness()
+        {
+            Native.GetWindowRect(Sci.Handle, out var r);
+            using (var b = new System.Drawing.Bitmap(1, r.Bottom - r.Top - 40))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(b)) g.CopyFromScreen(r.Right - 4, r.Top + 20, 0, 0, b.Size);
+                double sum = 0;
+                for (int y = 0; y < b.Height; y++) sum += b.GetPixel(0, y).GetBrightness();
+                return Math.Round(255 * sum / b.Height);
+            }
+        }
+
         async Task Press(int vk)
         {
             PostMessage(Sci.Handle, Native.WM_KEYDOWN, new IntPtr(vk), IntPtr.Zero);
@@ -337,6 +350,13 @@ namespace ArtCore.Notepad
             Sci.ReplaceAllText("<?php\r\n// Список\r\n$a = 1;\r\n$b = 2;\r\n");
             for (int i = 0; i < 60 && bad.CheckedVersion != bad.Version; i++) await Task.Delay(200);
             ok("corrected: the mark goes", bad.Problems.Count == 0 && (Sci.Int(M.MarkerGet, 3) & 1 << EditorStyle.MarkError) == 0, _stErr.Text);
+            for (int i = 0; i < 3; i++)
+            {
+                Sci.ReplaceAllText(string.Concat(Enumerable.Repeat("$a = 1;\r\n", new[] { 300, 5, 90 }[i])));
+                await Idle(500);
+                ok("the scroll bar is dark (" + i + ")", BarBrightness() < 110, BarBrightness());
+            }
+            await Shot("10-scrollbar");
             SetLanguage(bad, Languages.Get("json"), true);
             Sci.ReplaceAllText("{\r\n  \"a\": 1\r\n  \"b\": 2\r\n}");
             for (int i = 0; i < 60 && bad.CheckedVersion != bad.Version; i++) await Task.Delay(200);
