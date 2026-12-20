@@ -47,6 +47,9 @@ namespace ArtCore.Notepad
         public string[] Words = new string[0];
         public int AnalysedVersion = -1;
 
+        public List<Problem> Problems = new List<Problem>();
+        public int CheckedVersion = -1;
+
         // the tab on the strip
         public Border? Tab;
         public TextBlock? TabTitle, TabIcon, TabClose;

@@ -34,7 +34,8 @@ namespace ArtCore.Notepad
         readonly Grid _center = new Grid();
         readonly DockPanel _status = new DockPanel { LastChildFill = false };
         readonly TextBlock _stLang = Ui.Label("", "muted", 12), _stPos = Ui.Label("", "muted", 12), _stLines = Ui.Label("", "muted", 12), _stTab = Ui.Label("", "muted", 12),
-                           _stEol = Ui.Label("", "muted", 12), _stEnc = Ui.Label("", "muted", 12), _stZoom = Ui.Label("", "muted", 12), _stMsg = Ui.Label("", "muted", 12);
+                           _stEol = Ui.Label("", "muted", 12), _stEnc = Ui.Label("", "muted", 12), _stZoom = Ui.Label("", "muted", 12), _stMsg = Ui.Label("", "muted", 12), _stErr = Ui.Label("", "muted", 12);
+        Button _errButton = null!;
 
         readonly EditorView _ed1 = new EditorView(false), _ed2 = new EditorView(false), _map = new EditorView(true);
         /// <summary>A hidden Scintilla that opens the documents of the tabs that are not on the screen.</summary>
@@ -226,10 +227,12 @@ namespace ArtCore.Notepad
                 x.Click += (s, e) => click(x);
                 return x;
             }
-            foreach (var t in new[] { _stLang, _stMsg, _stZoom, _stEnc, _stEol, _stTab, _stLines, _stPos })
+            foreach (var t in new[] { _stLang, _stErr, _stMsg, _stZoom, _stEnc, _stEol, _stTab, _stLines, _stPos })
                 if (t.Parent is ContentControl p) p.Content = null;
                 else if (t.Parent is Panel q) q.Children.Remove(t);
             left(b(_stLang, Loc.T("st.lang"), x => OpenMenu(LanguageMenu(), x)));
+            _errButton = b(_stErr, "", x => OnErrorButton());
+            left(_errButton);
             _stMsg.Margin = new Thickness(10, 0, 10, 0);
             left(_stMsg);
             right(b(_stZoom, Loc.T("st.zoom"), x => Run("zoom0")));

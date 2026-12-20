@@ -30,6 +30,13 @@ namespace ArtCore.Notepad.Core
         }
     }
 
+    public sealed class JsonException : FormatException
+    {
+        public readonly int Position;
+        public readonly string What;
+        public JsonException(int line, int position, string what) : base("JSON, " + Loc.T("check.line", line) + ": " + what) { Position = position; What = what; }
+    }
+
     public static class Json
     {
         public static object? Parse(string text)
@@ -131,15 +138,15 @@ namespace ArtCore.Notepad.Core
             {
                 var v = Value();
                 Space();
-                if (_i < _s.Length) throw Error("extra text");
+                if (_i < _s.Length) throw Error("extra");
                 return v;
             }
 
-            FormatException Error(string what)
+            JsonException Error(string what)
             {
                 int line = 1;
                 for (int k = 0; k < _i && k < _s.Length; k++) if (_s[k] == '\n') line++;
-                return new FormatException("JSON, line " + line + ": " + what);
+                return new JsonException(line, _i, Loc.T("json." + what));
             }
 
             void Space()
@@ -150,8 +157,8 @@ namespace ArtCore.Notepad.Core
             object? Value()
             {
                 Space();
-                if (_i >= _s.Length) throw Error("unexpected end");
-                if (++_depth > 200) throw Error("too deep");
+                if (_i >= _s.Length) throw Error("end");
+                if (++_depth > 200) throw Error("deep");
                 try
                 {
                     char c = _s[_i];
@@ -178,7 +185,7 @@ namespace ArtCore.Notepad.Core
                 int a = _i;
                 while (_i < _s.Length && "+-0123456789.eE".IndexOf(_s[_i]) >= 0) _i++;
                 var t = _s.Substring(a, _i - a);
-                if (!double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) { _i = a; throw Error("unexpected character"); }
+                if (!double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) { _i = a; throw Error("char"); }
                 return RawNumbers ? (object)new RawNumber { Text = t } : d;
             }
 
@@ -191,16 +198,16 @@ namespace ArtCore.Notepad.Core
                 while (true)
                 {
                     Space();
-                    if (_i >= _s.Length || _s[_i] != '"') throw Error("a name in quotes was expected");
+                    if (_i >= _s.Length || _s[_i] != '"') throw Error("name");
                     var k = String();
                     Space();
-                    if (_i >= _s.Length || _s[_i] != ':') throw Error("':' was expected");
+                    if (_i >= _s.Length || _s[_i] != ':') throw Error("colon");
                     _i++;
                     o[k] = Value();
                     Space();
                     if (_i < _s.Length && _s[_i] == ',') { _i++; continue; }
                     if (_i < _s.Length && _s[_i] == '}') { _i++; return o; }
-                    throw Error("',' or '}' was expected");
+                    throw Error("commaBrace");
                 }
             }
 
@@ -216,21 +223,22 @@ namespace ArtCore.Notepad.Core
                     Space();
                     if (_i < _s.Length && _s[_i] == ',') { _i++; continue; }
                     if (_i < _s.Length && _s[_i] == ']') { _i++; return a; }
-                    throw Error("',' or ']' was expected");
+                    throw Error("commaBracket");
                 }
             }
 
             string String()
             {
                 var sb = new StringBuilder();
-                _i++;
+                int from = _i++;
                 while (true)
                 {
-                    if (_i >= _s.Length) throw Error("the string is not closed");
+                    if (_i >= _s.Length) { _i = from; throw Error("string"); };
                     char c = _s[_i++];
                     if (c == '"') return sb.ToString();
+                    if (c == '\n' || c == '\r') { _i = from; throw Error("string"); }
                     if (c != '\\') { sb.Append(c); continue; }
-                    if (_i >= _s.Length) throw Error("the string is not closed");
+                    if (_i >= _s.Length) { _i = from; throw Error("string"); };
                     c = _s[_i++];
                     switch (c)
                     {
@@ -242,11 +250,11 @@ namespace ArtCore.Notepad.Core
                         case '"': case '\\': case '/': sb.Append(c); break;
                         case 'u':
                             if (_i + 4 > _s.Length || !int.TryParse(_s.Substring(_i, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var u))
-                                throw Error("bad \\u");
+                                throw Error("escape");
                             sb.Append((char)u);
                             _i += 4;
                             break;
-                        default: throw Error("bad escape \\" + c);
+                        default: throw Error("escape");
                     }
                 }
             }

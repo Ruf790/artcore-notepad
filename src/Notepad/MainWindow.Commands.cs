@@ -112,6 +112,8 @@ namespace ArtCore.Notepad
             Add("goto", Fa.ArrowRightLong, "Ctrl+G", GoTo);
             ed("brace", "", "Ctrl+B", () => MatchingBrace(false));
             ed("braceSelect", "", "Ctrl+Alt+B", () => MatchingBrace(true));
+            Add("nextError", Fa.CircleExclamation, "F8", () => NextProblem(1));
+            Add("prevError", "", "Shift+F8", () => NextProblem(-1));
             Add("mark", Fa.Bookmark, "Ctrl+F2", () => ToggleMark(Sci.CaretLine));
             Add("markNext", "", "F2", () => NextMark(1));
             Add("markPrev", "", "Shift+F2", () => NextMark(-1));
@@ -244,7 +246,7 @@ namespace ArtCore.Notepad
                 Sub("menu.lines", Fa.ArrowDownAZ, () => List("sortAsc sortDesc sortNum reverse - unique removeEmpty trimEnd trimBoth - tabsToSpaces spacesToTabs")),
                 Sub("menu.case", Fa.Font, () => List("upper lower title invert")),
             }).Concat(List("comment blockComment - complete addNext date")));
-            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("find findNext findPrev replace findFiles - goto brace braceSelect - mark markNext markPrev markClear"));
+            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("find findNext findPrev replace findFiles - goto brace braceSelect - nextError prevError - mark markNext markPrev markClear"));
             yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap - side split classic full - zoomIn zoomOut zoom0 - foldAll unfoldAll -").Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
             yield return Sub("menu.language", Fa.Code, LanguageItems);

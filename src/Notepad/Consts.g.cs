@@ -19,6 +19,12 @@ namespace ArtCore.Notepad
         public const int BraceBadLight = 2352;
         public const int BraceHighlight = 2351;
         public const int BraceMatch = 2353;
+        public const int CallTipActive = 2202;
+        public const int CallTipCancel = 2201;
+        public const int CallTipSetBack = 2205;
+        public const int CallTipSetFore = 2206;
+        public const int CallTipShow = 2200;
+        public const int CallTipUseStyle = 2212;
         public const int Clear = 2180;
         public const int ClearAll = 2004;
         public const int ClearCmdKey = 2071;
@@ -70,6 +76,7 @@ namespace ArtCore.Notepad
         public const int IndicSetUnder = 2510;
         public const int IndicatorClearRange = 2505;
         public const int IndicatorFillRange = 2504;
+        public const int IndicatorValueAt = 2507;
         public const int InsertText = 2003;
         public const int IsRangeWord = 2691;
         public const int LineDelete = 2338;
@@ -190,12 +197,17 @@ namespace ArtCore.Notepad
 
     static class C
     {
+        public const int INDIC_FULLBOX = 16;
+        public const int INDIC_HIDDEN = 5;
         public const int INDIC_ROUNDBOX = 7;
+        public const int INDIC_SQUIGGLE = 1;
         public const int SCFIND_MATCHCASE = unchecked((int)0x4);
         public const int SCFIND_WHOLEWORD = unchecked((int)0x2);
         public const int SCMOD_CTRL = 2;
         public const int SCMOD_SHIFT = 1;
         public const int SCN_CHARADDED = 2001;
+        public const int SCN_DWELLEND = 2017;
+        public const int SCN_DWELLSTART = 2016;
         public const int SCN_FOCUSIN = 2028;
         public const int SCN_MARGINCLICK = 2010;
         public const int SCN_MODIFIED = 2008;
@@ -260,6 +272,7 @@ namespace ArtCore.Notepad
         public const int SC_MARK_BOXMINUSCONNECTED = 15;
         public const int SC_MARK_BOXPLUS = 12;
         public const int SC_MARK_BOXPLUSCONNECTED = 13;
+        public const int SC_MARK_CIRCLE = 0;
         public const int SC_MARK_EMPTY = 5;
         public const int SC_MARK_FULLRECT = 26;
         public const int SC_MARK_LCORNER = 10;
@@ -278,6 +291,7 @@ namespace ArtCore.Notepad
         public const int SC_WRAP_WORD = 1;
         public const int STYLE_BRACEBAD = 35;
         public const int STYLE_BRACELIGHT = 34;
+        public const int STYLE_CALLTIP = 38;
         public const int STYLE_DEFAULT = 32;
         public const int STYLE_INDENTGUIDE = 37;
         public const int STYLE_LINENUMBER = 33;
@@ -297,6 +311,7 @@ namespace ArtCore.Notepad
         public const string Bookmark = "\uf02e";
         public const string Calendar = "\uf133";
         public const string ChevronDown = "\uf078";
+        public const string CircleExclamation = "\uf06a";
         public const string CircleInfo = "\uf05a";
         public const string ClockRotateLeft = "\uf1da";
         public const string Clone = "\uf24d";

@@ -261,6 +261,83 @@ namespace ArtCore.Notepad.Tests
             A.Eq("Setup:1 Files:3", Names("ini", "[Setup]\na=1\n[Files]\r\n"));
         }
 
+        // ------------------------------------------------------------------ mistakes
+
+        static string P(string lang, string text, string exe = "") => string.Join("; ", Checks.Run(Languages.Get(lang), text, exe).Select(p => p.Line + (p.Warning ? "w" : "") + ":" + text.Substring(p.Start, p.Length) + ":" + p.Message.Split('\n')[0]));
+
+        [Test] static void JsonMistakes()
+        {
+            A.Eq("", P("json", "{\r\n  // comment\r\n  \"a\": [1, 2], /* x */ \"b\": \"//no\"\r\n}"));
+            A.Eq("2:\":Здесь ожидалось «,» или «}»", P("json", "{\"a\": 1\n\"b\": 2}"));
+            A.Eq("1:]:Здесь ожидалось значение", P("json", "[1,]"));
+            A.True(P("json", "{\"a\": \"x\n}").StartsWith("1:\""), P("json", "{\"a\": \"x\n}"));
+        }
+
+        [Test] static void XmlMistakes()
+        {
+            A.Eq("", P("xml", "<?xml version=\"1.0\"?>\n<!DOCTYPE a [<!ENTITY x \"1\">]>\n<a>&x;<b/></a>"));
+            A.True(P("xml", "<a>\n  <b>\n</a>").StartsWith("3:a:"), P("xml", "<a>\n  <b>\n</a>"));
+            A.True(P("xml", "<a>").StartsWith("1:"));
+        }
+
+        [Test] static void CssMistakes()
+        {
+            A.Eq("", P("css", "/* } */ a[href=\"}\"] { color: red; background: url(data:image/png;base64,x//y==) }\n@media (min-width: 1px) { b { content: '\\'' } }"));
+            A.Eq("1:{:Скобка «{» не закрыта", P("css", "a { color: red;\nb { color: blue; }"));
+            A.Eq("2:}:Лишняя скобка «}»", P("css", "a { }\n}"));
+            A.Eq("1:(:Скобка «(» не закрыта", P("css", "a { width: calc(1px; }"));
+            A.Eq("1:/*:Комментарий не закрыт", P("css", "/* a { }"));
+            A.Eq("", P("scss", "// it's\na { b { c: 1 } }"));
+        }
+
+        [Test] static void HtmlMistakes()
+        {
+            A.Eq("", P("html", "<!DOCTYPE html>\n<html><head><meta charset=utf-8><title>a < b</title><script>if (a < b) { '<div>' }</script></head>\n<body><ul><li>1<li>2</ul><p>a<p>b<br><img src=\"a>b\" alt='it\"s'><table><tr><td>1<tr><td>2</table><svg><path d=\"M0\"/></svg>\n<?php if ($a > 1) echo '</div>'; ?></body></html>"));
+            A.Eq("1:<div:Тег <div> не закрыт", P("html", "<div><b>x</b>"));
+            A.Eq("1:<span:Тег <span> не закрыт", P("html", "<div><span>x</div>"));
+            A.Eq("2:</div>:Лишний закрывающий тег </div>", P("html", "<div></div>\n</div>"));
+            A.Eq("1:<div:У тега <div> нет «>»", P("html", "<div class=\"a\"\n<b>x</b></div>").Split(';')[0]);
+            A.Eq("", P("html", "5 < 6 and a <3"));
+        }
+
+        [Test] static void PhpOutput()
+        {
+            string p(string text, string outp) { Loc.SetLanguage("ru"); return string.Join("; ", Checks.ParsePhp(text, outp).Select(x => x.Line + (x.Warning ? "w" : "") + ":" + text.Substring(x.Start, x.Length) + ":" + x.Message.Replace("\n", "|"))); }
+            A.Eq("3:$b:syntax error, unexpected variable \"$b\"|Возможно, не хватает «;» в конце строки 2", p("<?php\r\n$a = 1\r\n$b = 2;\r\n", "PHP Parse error:  syntax error, unexpected variable \"$b\" in Standard input code on line 3\r\nErrors parsing Standard input code\r\n"));
+            A.Eq("2:{:Unclosed '{' on line 2", p("<?php\nif (1) {\n echo 1;\n", "Parse error: Unclosed '{' on line 2 in Standard input code on line 4\n"));
+            A.Eq("2w:f($a);:Optional parameter", p("<?php\n  f($a);", "\nDeprecated: Optional parameter in Standard input code on line 2\nNo syntax errors detected in Standard input code"));
+            A.Eq("", p("<?php", "No syntax errors detected in Standard input code"));
+        }
+
+        [Test] static void RealPhp()
+        {
+            var php = Checks.Find("php", "");
+            if (php.Length == 0) { Console.WriteLine("     (no php here)"); return; }
+            Console.WriteLine("     php " + Checks.VersionOf(php) + " " + php);
+            A.True(Checks.VersionOf(php).Length > 0, "version");
+            A.Eq("", P("php", "<?php\n$имя = 'Ж';\necho \"$имя\\n\";\n", php));
+            A.True(P("php", "<?php\n// Ж\n$a = 1\n$b = 2;\n", php).StartsWith("4:$b:syntax error"), P("php", "<?php\n// Ж\n$a = 1\n$b = 2;\n", php));
+            A.True(P("php", "<?php\nfunction a() {\n  if (1) {\n}\n", php).StartsWith("2:{:Unclosed"), "unclosed");
+            A.True(P("php", "<?php\nfunction a() {}\nfunction a() {}\n", php).StartsWith("3:"), "declared twice");
+            // nothing is run
+            var f = Path.Combine(_tmp, "run.txt");
+            A.Eq("", P("php", "<?php file_put_contents('" + f.Replace('\\', '/') + "', '1');", php));
+            A.True(!File.Exists(f), "the code was run");
+            // a text larger than the pipe, with the answer at the end
+            A.True(P("php", "<?php\n" + string.Concat(Enumerable.Repeat("$a[] = 'строка';\n", 60000)) + "$b = ;", php).StartsWith("60002:;:"), "a big text");
+        }
+
+        [Test] static void RealNode()
+        {
+            var node = Checks.Find("node", "");
+            if (node.Length == 0) { Console.WriteLine("     (no node here)"); return; }
+            Console.WriteLine("     node " + Checks.VersionOf(node));
+            A.Eq("", P("js", "import a from 'b';\nexport const x = async () => { await a; };\n", node));
+            A.Eq("", P("js", "const fs = require('fs');\nimport('x');\n", node));
+            A.Eq("2:;:Unexpected token ';'", P("js", "let a = 1;\nlet b = (2;\n", node));
+            A.Eq("3:a:Identifier 'a' has already been declared", P("js", "export {};\nlet a;\nlet a;\n", node));
+        }
+
         // ------------------------------------------------------------------ themes
 
         [Test] static void ThemeFiles()
@@ -360,6 +437,8 @@ namespace ArtCore.Notepad.Tests
             used.AddRange(Regex.Matches(code, @"(?<![\w.])(?:Add|ed|sci)\(""(\w+)"", (?:Fa\.\w+|""""), """).Cast<Match>().Select(m => "cmd." + m.Groups[1].Value));
             used.AddRange(Regex.Matches(code, @"\? ""([a-z]+\.\w+)"" : ""([a-z]+\.\w+)""").Cast<Match>().SelectMany(m => new[] { m.Groups[1].Value, m.Groups[2].Value }));
             var rail = new[] { "key", "folder", "search", "outline", "marks" };
+            used.AddRange(Regex.Matches(File.ReadAllText(Path.Combine(Root, "src/Core/Json.cs")), @"Error\(""(\w+)""\)").Cast<Match>().Select(m => "json." + m.Groups[1].Value));
+            used = used.Where(k => k != "json.").ToList();
             A.Eq("", string.Join(" ", used.Distinct().Where(k => !keys.ContainsKey(k) && !rail.Contains(k))), "texts that do not exist");
             A.True(used.Count(k => k.StartsWith("cmd.")) > 70, "commands found: " + used.Count(k => k.StartsWith("cmd.")));
             A.Eq("1 строка", Loc.Plural("st.lineCount", 1));

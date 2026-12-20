@@ -48,6 +48,8 @@ namespace ArtCore.Notepad
                 case C.SCN_MARGINCLICK:
                     if (n.margin == EditorStyle.MarginMarks) ToggleMark(v.Sci.LineOf((int)(long)n.position));
                     break;
+                case C.SCN_DWELLSTART: ProblemTip(v, (int)(long)n.position); break;
+                case C.SCN_DWELLEND: v.Sci.Call(M.CallTipCancel); break;
                 case C.SCN_MODIFYATTEMPTRO: Say(Loc.T("edit.readonly")); break;
             }
         }
@@ -177,6 +179,7 @@ namespace ArtCore.Notepad
             }
             ShowOutline();
             UpdateCrumbs();
+            StartCheck();
             if (_findRow.Visibility == Visibility.Visible) MarkAll();
         }
 
@@ -437,6 +440,7 @@ namespace ArtCore.Notepad
             _stEnc.Text = d.Encoding.Title;
             _stZoom.Text = Math.Round(100.0 * (S.FontSize + S.Zoom) / S.FontSize) + "%";
             UpdatePosition();
+            ShowProblems();
         }
 
         string _crumbKey = "";

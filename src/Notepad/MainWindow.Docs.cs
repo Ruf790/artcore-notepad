@@ -137,6 +137,7 @@ namespace ArtCore.Notepad
                 _wordHits = "";
                 if (_findRow.Visibility == Visibility.Visible) MarkAll();
                 if (d.AnalysedVersion != d.Version) _analyseTimer.Start();
+                else if (d.CheckedVersion != d.Version) StartCheck();
                 ShowOutline();
                 UpdateStatus();
                 UpdateMap();
@@ -743,7 +744,9 @@ namespace ArtCore.Notepad
             if (chosen) d.LangChosen = true;
             With(d, s => EditorStyle.Document(s, d, S, d.Huge));
             foreach (var v in new[] { _ed1, _ed2, _map }) if (v.Doc == d) { EditorStyle.Apply(v.Sci, Ui.Theme, l, S, v.Mini); v.Sci.Call(M.Colourise, 0, Math.Min(v.Sci.Length, 200000)); }
-            d.AnalysedVersion = -1;
+            d.AnalysedVersion = d.CheckedVersion = -1;
+            d.Problems.Clear();
+            With(d, s => MarkProblems(s, d));
             _analyseTimer.Start();
             UpdateTab(d);
             UpdateStatus();

@@ -74,6 +74,19 @@ namespace ArtCore.Notepad
 
         void TypeText(string s) { foreach (var c in s) if (c == '\n') Sci.Call(M.NewLine); else Native.SendMessage(Sci.Handle, Native.WM_CHAR, new IntPtr(c), IntPtr.Zero); }
 
+        /// <summary>The lightest place of the vertical scroll bar's track in the middle of its width, 0-255, on the average.</summary>
+        double BarBrightness()
+        {
+            Native.GetWindowRect(Sci.Handle, out var r);
+            using (var b = new System.Drawing.Bitmap(1, r.Bottom - r.Top - 40))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(b)) g.CopyFromScreen(r.Right - 4, r.Top + 20, 0, 0, b.Size);
+                double sum = 0;
+                for (int y = 0; y < b.Height; y++) sum += b.GetPixel(0, y).GetBrightness();
+                return Math.Round(255 * sum / b.Height);
+            }
+        }
+
         async Task Press(int vk)
         {
             PostMessage(Sci.Handle, Native.WM_KEYDOWN, new IntPtr(vk), IntPtr.Zero);
@@ -322,6 +335,39 @@ namespace ArtCore.Notepad
             CloseDoc(copy);
             CloseDoc(n1);
             ok("closing asks about unsaved texts", answers.Count(a => a.Contains("Сохранить изменения")) == 2, answers.Count);
+
+            // ---------------------------------------------------------- mistakes
+            var bad = NewDoc("", "", Languages.Get("php"));
+            Sci.ReplaceAllText("<?php\r\n// Список\r\n$a = 1\r\n$b = 2;\r\n");
+            for (int i = 0; i < 60 && bad.CheckedVersion != bad.Version && !(_tools.TryGetValue("php", out var none) && none.Length == 0); i++) await Task.Delay(200);
+            SelfTest.Note("php: " + (_tools.TryGetValue("php", out var php) ? php + " " + Checks.VersionOf(php) : "not looked for"));
+            ok("PHP: a mistake is found", bad.Problems.Count == 1 && bad.Problems[0].Line == 4, _stErr.Text + " / " + bad.Problems.FirstOrDefault()?.Message);
+            ok("it is underlined and marked", Sci.Int(M.IndicatorValueAt, EditorStyle.IndError, Sci.LineStart(3)) != 0 && (Sci.Int(M.MarkerGet, 3) & 1 << EditorStyle.MarkError) != 0);
+            Sci.Call(M.GotoPos, 0);
+            NextProblem(1);
+            ok("F8 goes there with an explanation", Sci.CaretLine == 3 && Sci.Int(M.CallTipActive) != 0);
+            await Shot("09-dark-error-php");
+            Sci.ReplaceAllText("<?php\r\n// Список\r\n$a = 1;\r\n$b = 2;\r\n");
+            for (int i = 0; i < 60 && bad.CheckedVersion != bad.Version; i++) await Task.Delay(200);
+            ok("corrected: the mark goes", bad.Problems.Count == 0 && (Sci.Int(M.MarkerGet, 3) & 1 << EditorStyle.MarkError) == 0, _stErr.Text);
+            for (int i = 0; i < 3; i++)
+            {
+                if (i == 2) { SetTheme("light"); await Idle(); SetTheme("dark"); }
+                Sci.ReplaceAllText(string.Concat(Enumerable.Repeat("$a = 1;\r\n", new[] { 300, 5, 90 }[i])));
+                await Idle(500);
+                ok("the scroll bar is dark (" + i + ")", BarBrightness() < 110, BarBrightness());
+            }
+            await Shot("10-scrollbar");
+            SetLanguage(bad, Languages.Get("json"), true);
+            Sci.ReplaceAllText("{\r\n  \"a\": 1\r\n  \"b\": 2\r\n}");
+            for (int i = 0; i < 60 && bad.CheckedVersion != bad.Version; i++) await Task.Delay(200);
+            ok("JSON: a mistake is found", bad.Problems.Count == 1 && bad.Problems[0].Line == 3, bad.Problems.FirstOrDefault()?.Message);
+            S.CheckErrors = false;
+            CheckAgain();
+            ok("switched off: no marks", Sci.Int(M.MarkerNext, 0, 1 << EditorStyle.MarkError) < 0 && _errButton.Visibility != Visibility.Visible);
+            S.CheckErrors = true;
+            CheckAgain();
+            CloseDoc(bad);
 
             // ---------------------------------------------------------- in files
             Show(d);

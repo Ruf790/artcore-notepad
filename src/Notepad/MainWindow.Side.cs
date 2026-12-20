@@ -231,7 +231,8 @@ namespace ArtCore.Notepad
         /// <summary>Marks the file of the tab when its branch is open.</summary>
         void SelectInTree(string path)
         {
-            if (path.Length == 0 || _tree == null) return;
+            if (_tree == null) return;
+            if (path.Length == 0) { if (_tree.SelectedItem is TreeViewItem old) old.IsSelected = false; return; }
             var n = NodeOf(path);
             if (n == null || n.IsSelected) return;
             n.IsSelected = true;
