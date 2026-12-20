@@ -56,7 +56,7 @@ namespace ArtCore.Notepad
                     _siteUrl = "http://127.0.0.1:" + port;
                     _siteRoot = root;
                     _siteDebug = debug;
-                    if (!await Answers(port, t)) { Info(Loc.T("site.failed")); return false; }
+                    if (!await Answers(t)) { Info(Loc.T("site.failed")); return false; }
                 }
                 url = SiteRun.Address(_siteUrl, root, page);
             }
@@ -71,14 +71,15 @@ namespace ArtCore.Notepad
 
         public string LastUrl = "";
 
-        static async Task<bool> Answers(int port, TerminalView t)
+        /// <summary>PHP says "Development Server (…) started" when it is ready.</summary>
+        static async Task<bool> Answers(TerminalView t)
         {
-            for (int i = 0; i < 100 && !t.Ended; i++)
+            for (int i = 0; i < 160 && !t.Ended; i++)
             {
-                try { using (var c = new TcpClient()) { await c.ConnectAsync("127.0.0.1", port); return true; } }
-                catch (SocketException) { await Task.Delay(100); }
+                if (t.Screen.ScreenText().Contains("started")) return true;
+                await Task.Delay(50);
             }
-            return false;
+            return !t.Ended;
         }
 
         void StopSite() { if (_site != null) CloseTerminal(_site); else Say(Loc.T("site.none")); }
@@ -150,7 +151,7 @@ namespace ArtCore.Notepad
             foreach (var id in "debug stepOver stepInto stepOut debugStop".Split(' '))
             {
                 var c = _cmd[id];
-                _dbgButtons.Children.Add(Ui.IconButton(c.Icon, (id == "debug" ? Loc.T("dbg.continue") : c.Title) + " (" + c.Keys + ")", c.Run, 14, 34, 30));
+                _dbgButtons.Children.Add(Ui.IconButton(id == "debug" ? Fa.Play : c.Icon, (id == "debug" ? Loc.T("dbg.continue") : c.Title) + " (" + c.Keys + ")", c.Run, 14, 34, 30));
             }
             g.Children.Add(_dbgButtons.At(2));
 

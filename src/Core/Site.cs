@@ -44,6 +44,6 @@ namespace ArtCore.Notepad.Core
             return from;
         }
 
-        public const string XdebugFlags = " -d xdebug.mode=debug -d xdebug.start_with_request=yes -d xdebug.client_host=127.0.0.1 -d xdebug.client_port=";
+        public const string XdebugFlags = " -d opcache.jit=off -d xdebug.mode=debug -d xdebug.start_with_request=yes -d xdebug.client_host=127.0.0.1 -d xdebug.client_port=";
     }
 }

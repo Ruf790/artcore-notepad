@@ -425,6 +425,8 @@ namespace ArtCore.Notepad
         TerminalView? _term;
         StackPanel _botTabs = null!, _botTools = null!;
         string _bottom = "results";
+        /// <summary>There are results that the user has not closed.</summary>
+        bool _resOpen;
 
         /// <summary>The panel at the bottom: "results" or "terminal".</summary>
         void ShowBottom(string what, bool focus = false)
@@ -462,7 +464,7 @@ namespace ArtCore.Notepad
                 b.Click += (s, e) => { if (e.OriginalSource == b) click(); };
                 _botTabs.Children.Add(b);
             }
-            if (_terms.Count > 0 || _ffHits.Count > 0 || _resTitle.Text.Length > 0) tab(Loc.T("results"), Fa.MagnifyingGlass, _bottom == "results", () => ShowBottom("results"), null);
+            if (_resOpen) tab(Loc.T("results"), Fa.MagnifyingGlass, _bottom == "results", () => ShowBottom("results"), null);
             foreach (var t in _terms.ToList()) tab(t.Title, t.Kind == "site" ? Fa.Globe : Fa.Terminal, _bottom == "terminal" && t == _term, () => { _term = t; ShowBottom("terminal", true); }, () => CloseTerminal(t));
             var plus = Ui.IconButton(Fa.Plus, Loc.T("term.new"), () => { }, 12, 28, 26);
             plus.Click += (s, e) => OpenMenu(MenuOf(ShellItems()), plus);
@@ -535,7 +537,7 @@ namespace ArtCore.Notepad
             if (t == _site) _site = null;
             if (_term == t) _term = _terms.LastOrDefault();
             if (_results.Visibility != Visibility.Visible) return;
-            if (_terms.Count == 0 && _bottom == "terminal" && _ffHits.Count == 0) HideResults();
+            if (_terms.Count == 0 && !_resOpen) HideResults();
             else { ShowBottom(_bottom); if (had) _view.FocusEditor(); }
         }
 
@@ -543,7 +545,7 @@ namespace ArtCore.Notepad
         void ToggleTerminal()
         {
             if (_terms.Count == 0) { NewTerminal(); return; }
-            if (_results.Visibility == Visibility.Visible && _bottom == "terminal" && _term?.HasFocus == true) { HideResults(); return; }
+            if (_results.Visibility == Visibility.Visible && _bottom == "terminal" && _term?.HasFocus == true) { HideBottom(); return; }
             ShowBottom("terminal", true);
         }
 

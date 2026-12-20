@@ -528,10 +528,17 @@ namespace ArtCore.Notepad
             _resTitle.Text = title;
             _resTitle.ToolTip = errors != null && errors.Count > 0 ? string.Join("\n", errors.Take(30)) : null;
             _resList.ItemsSource = hits;
+            _resOpen = true;
             ShowBottom("results");
         }
 
         void HideResults()
+        {
+            _resOpen = false;
+            HideBottom();
+        }
+
+        void HideBottom()
         {
             _results.Visibility = _resSplit.Visibility = Visibility.Collapsed;
             _center.RowDefinitions[4].MinHeight = 0;

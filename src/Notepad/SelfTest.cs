@@ -692,7 +692,11 @@ namespace ArtCore.Notepad
             void put(string n, string t) => File.WriteAllText(P(n), t.Replace("\n", "\r\n"), new UTF8Encoding(false));
 
             // ---------------------------------------------------------- the list of commands and files
+            // the console window of a server of the CI may stand in front
+            Topmost = true;
             Show(d);
+            Activate();
+            Native.SetForegroundWindow(Hwnd);
             _view.FocusEditor();
             await Idle();
             await Keys(0x11, 0x50);
@@ -743,9 +747,9 @@ namespace ArtCore.Notepad
                 await LoadGit();
                 S.SideView = "folder";
                 ShowSide();
-                Sci.Call(M.GotoPos, Sci.LineStart(24));
-                var got = await Wait(() => _noteDoc == d && _noteLine == 24, 8000);
-                ok("the author of the line", got && d.Blame != null && d.Blame[24].Author == "Тест", d.Blame?.Count + " " + _noRepo.Count);
+                Sci.Call(M.GotoPos, Sci.LineStart(22));
+                var got = await Wait(() => _noteDoc == d && _noteLine == 22, 8000);
+                ok("the author of the line", got && d.Blame != null && d.Blame[22].Author == "Тест", d.Blame?.Count + " " + _noRepo.Count + " " + _noteLine + " " + (d.Blame?.Count > 22 ? d.Blame[22].Author : ""));
             }
             await Shot("22-dark-sticky");
             Run("sticky");
@@ -761,6 +765,7 @@ namespace ArtCore.Notepad
             await Press(0x09);
             TypeText("Б");
             ok("Emmet: the fields", Sci.Text.Contains("item1\">А<") && Sci.Text.Contains("item2\">Б<"), Sci.Text);
+            _fields = null;
             SetLanguage(h, Languages.Get("css"), true);
             Sci.ReplaceAllText("a {\r\n    m10-a\r\n}");
             Sci.Call(M.GotoPos, Sci.LineEnd(1));
@@ -932,6 +937,7 @@ namespace ArtCore.Notepad
             ok("3.0: nothing is left open", _docs.Count == keep.Count, _docs.Count);
             Show(d);
             Sci.Call(M.SetFirstVisibleLine, 0);
+            Topmost = false;
         }
 
         int TextByte(string part) => new Utf8Map(Sci.Text).ToByte(Sci.Text.IndexOf(part, StringComparison.Ordinal));
