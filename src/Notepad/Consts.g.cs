@@ -53,6 +53,7 @@ namespace ArtCore.Notepad
         public const int GetCurrentPos = 2008;
         public const int GetDirectFunction = 2184;
         public const int GetDirectPointer = 2185;
+        public const int GetEndStyled = 2028;
         public const int GetFirstVisibleLine = 2152;
         public const int GetFoldExpanded = 2230;
         public const int GetFoldLevel = 2223;

@@ -238,7 +238,12 @@ namespace ArtCore.Notepad.Core
                     Expect(Send(cmd), 1);
                     Stream s = t.GetStream();
                     if (_tls) s = Tls(s);
-                    using (s) work(s);
+                    using (s)
+                    {
+                        work(s);
+                        // .NET Framework closes without saying goodbye: for the server the file would be cut off
+                        if (s is SslStream ssl) try { ssl.ShutdownAsync().Wait(5000); } catch (AggregateException) { }
+                    }
                 }
                 Expect(Reply(), 2);
                 return 0;

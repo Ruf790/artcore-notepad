@@ -58,7 +58,13 @@ namespace ArtCore.Notepad
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is TimeoutException || ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException) { }
         }
 
-        bool InPhp(SciWindow s, int pos) => Cur!.Lang.Id == "php" && s.Int(M.GetStyleIndexAt, Math.Max(0, pos - 1)) >= 104;
+        bool InPhp(SciWindow s, int pos)
+        {
+            if (Cur!.Lang.Id != "php") return false;
+            // what was typed a moment ago has no style yet
+            if (s.Int(M.GetEndStyled) < pos) s.Call(M.Colourise, s.LineStart(s.LineOf(s.Int(M.GetEndStyled))), pos);
+            return s.Int(M.GetStyleIndexAt, Math.Max(0, pos - 1)) >= 104;
+        }
 
         string IndexRoot => S.Folder.Length > 0 && (Cur == null || Cur.Path.Length == 0 || Cur.Path.StartsWith(S.Folder, StringComparison.OrdinalIgnoreCase)) ? S.Folder
                           : Cur?.Path.Length > 0 && Cur.Remote == null ? Path.GetDirectoryName(Cur.Path)! : S.Folder;
