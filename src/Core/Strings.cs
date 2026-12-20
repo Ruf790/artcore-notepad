@@ -306,6 +306,12 @@ namespace ArtCore.Notepad.Core
             Add("set.auto", "Искать самой", "Find automatically");
             Add("set.notFound", "не найден", "not found");
             Add("set.notTool", "{0} не похож на {1}", "{0} does not look like {1}");
+            Add("check.undefined", "Переменная {0} нигде в этой функции не получает значения. Опечатка?", "The variable {0} never gets a value in this function. A misprint?");
+            Add("remote.login", "Сервер не принял имя или пароль", "The server did not accept the name or the password");
+            Add("remote.connect", "Нет связи с {0}: {1}", "No connection to {0}: {1}");
+            Add("remote.timeout", "сервер не отвечает", "the server does not answer");
+            Add("remote.closed", "Соединение с сервером закрыто", "The connection to the server is closed");
+            Add("remote.badName", "В имени есть перевод строки", "The name has a line break in it");
             Add("set.program", "Программа", "Program");
             Add("set.update", "Проверять обновления раз в день", "Check for updates once a day");
             Add("update.none", "У вас последняя версия: {0}", "You have the newest version: {0}");

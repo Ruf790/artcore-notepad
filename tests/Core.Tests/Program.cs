@@ -338,6 +338,312 @@ namespace ArtCore.Notepad.Tests
             A.Eq("3:a:Identifier 'a' has already been declared", P("js", "export {};\nlet a;\nlet a;\n", node));
         }
 
+        // ------------------------------------------------------------------ 2.0: comparing
+
+        static void Compare(string[] a, string[] b, int most)
+        {
+            var h = Diff.Lines(a, b);
+            var r = a.ToList();
+            foreach (var x in h.AsEnumerable().Reverse()) { r.RemoveRange(x.A, x.CountA); r.InsertRange(x.A, b.Skip(x.B).Take(x.CountB)); }
+            A.Eq(string.Join("|", b), string.Join("|", r));
+            A.True(h.Sum(x => x.CountA + x.CountB) <= most, "differences " + h.Sum(x => x.CountA + x.CountB) + " > " + most);
+        }
+
+        [Test] static void DiffTexts()
+        {
+            string[] s(string x) => x.Select(c => c.ToString()).ToArray();
+            Compare(s("abcabba"), s("cbabac"), 7);
+            Compare(s(""), s("abc"), 3);
+            Compare(s("abc"), s(""), 3);
+            Compare(s("abc"), s("abc"), 0);
+            Compare(s("a{b}c{d}"), s("a{b}x{y}c{d}"), 4);
+            var rnd = new Random(5);
+            for (int k = 0; k < 300; k++)
+            {
+                var a = Enumerable.Range(0, rnd.Next(60)).Select(i => "" + rnd.Next(8)).ToArray();
+                var b = a.ToList();
+                int edits = rnd.Next(8);
+                for (int e = 0; e < edits; e++) if (b.Count > 0 && rnd.Next(2) == 0) b.RemoveAt(rnd.Next(b.Count)); else b.Insert(rnd.Next(b.Count + 1), "" + rnd.Next(8));
+                Compare(a, b.ToArray(), 120);
+            }
+            var big = Enumerable.Range(0, 60000).Select(i => "line " + i % 5000).ToArray();
+            var big2 = big.Where((x, i) => i % 1000 != 7).ToArray();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            Compare(big, big2, 400);
+            A.True(sw.ElapsedMilliseconds < 5000, "slow: " + sw.ElapsedMilliseconds);
+            A.Eq(0, Diff.Lines(s("a b"), s("a b"), true).Count);
+            A.Eq(0, Diff.Lines(new[] { "  a  b" }, new[] { "a b " }, true).Count);
+            A.Eq((4, 1, 2), Diff.Inside("$a =1;", "$a =22;") is var z ? z : z);
+        }
+
+        // ------------------------------------------------------------------ PHP
+
+        static PhpFunctions? _php;
+        static PhpFunctions Php { get { if (_php == null) { _php = new PhpFunctions(); _php.Load(File.ReadAllText(Path.Combine(Root, "data/php-functions.txt"))); } return _php; } }
+
+        [Test] static void PhpVariables()
+        {
+            string v(string body) => string.Join(" ", PhpVars.Check("<?php\n" + body, Php).Select(p => p.Message.Split(' ')[1]));
+            string f(string body, string args = "") => v("function f(" + args + ") {\n" + body + "\n}");
+            A.Eq("$totl", f("$total = 1; return $totl;"));
+            A.Eq("", v("echo $outside;"));
+            foreach (var ok in new[]
+            {
+                "foreach ($_GET as $k => $x) echo $k, $x;", "foreach ($this->rows as ['id' => $id, 'n' => [$a, $b]]) echo $id . $a . $b;", "global $db, $cfg; $db->query($cfg);", "static $n = 0, $m; $n++; $m++;",
+                "try { } catch (A | B $e) { throw $e; }", "list($a, , $b) = g(); echo $a . $b;", "[$a, 'x' => $b] = g(); echo $a, $b;", "if (1) { } [$a, $b] = g(); return $a + $b;", "preg_match('/a/', 'b', $m); return $m[1];",
+                "unknown_function($x); return $x;", "$stmt = 1; $stmt->bind_result($id, $name); return $id . $name;", "$a[] = 1; $b['x']['y'] = 2; return [$a, $b];", "return isset($x) ? 1 : $y ?? 2;", "if (empty($x)) return 1;",
+                "extract($_POST); return $anything;", "include 'x.php'; return $fromInclude;", "$n = 'a'; return $$n . $other;", "$a = 1; $g = function ($b) use ($a, &$c) { $c = $b; return $a; }; return $c;", "$a = 1; return array_map(fn($x) => $x * $a, [1]);",
+                "$x = &$y; return $y;", "$s = 'a'; return \"b $s {$s[0]} ${s}\";", "return <<<'A'\n $none\nA;", "/* $no */ // $no\n return 1; # $no", "return self::$count + static::$n;", "while ($row = g()) echo $row['a'];", "$c = new class(1) { public $p; function q() { return $this->p; } }; return $c;",
+                "for ($i = 0; $i < 3; $i++) { }", "if (($x = g()) !== null) return $x;", "fscanf(STDIN, '%d', $n); return $n;", "$a ??= 1; return $a;", "return $http_response_header;",
+            }) A.Eq("", f(ok), ok);
+            A.Eq("$x", f("$a = fn($q) => $q + $x;"));
+            A.Eq("$m", f("return strlen($m);"));
+            A.Eq("$s", f("return \"a $s\";"));
+            A.Eq("$html", f("$html .= 'x';"));
+            A.Eq("$zz", f("return $zz->name;"));
+            A.Eq("$b", f("$g = function () { return $b; };"));
+            A.Eq("$q", v("class A { private int $p = 1; public static $s; function m(int $a = 5, ?string ...$r): int { return $a + $q + count($r); } }"));
+            A.Eq("$m", f("return match(true) { $m > 1 => 2, default => 3 };"));
+        }
+
+        [Test] static void PhpSignatures()
+        {
+            A.True(Php.Count > 1500, "functions: " + Php.Count);
+            A.Eq(true, Php.ByRef("preg_match", 2)!.Value);
+            A.Eq(false, Php.ByRef("\\strlen", 0)!.Value);
+            A.Eq(null, Php.ByRef("no_such", 0));
+            A.Eq("string $string|int $offset|?int $length = null", string.Join("|", PhpFunctions.Params(Php.Get("substr")!)));
+            A.Eq("$a = [1, 2]|$b = ')'|$c", string.Join("|", PhpFunctions.Params("f($a = [1, 2], $b = ')', $c): array")));
+            A.Eq("", string.Join("|", PhpFunctions.Params("f(): int")));
+            A.True(Php.Methods("bind_param").Any(m => m.StartsWith("mysqli_stmt::")));
+        }
+
+        [Test] static void PhpCallAt()
+        {
+            string c(string s) { var r = ProjectIndex.CallAt(s, s.Length); return r == null ? "-" : r.Value.name + (r.Value.method ? "()" : "") + ":" + r.Value.arg + "@" + s[r.Value.open]; }
+            A.Eq("substr:1@(", c("<?php $a = substr($x, "));
+            A.Eq("substr:0@(", c("<?php substr("));
+            A.Eq("str_replace:2@(", c("<?php str_replace(['a', 'b'], \"x, y(\", "));
+            A.Eq("f:1@(", c("<?php f(g(1, 2), "));
+            A.Eq("bind_param():1@(", c("<?php $stmt->bind_param('ii', $a"));
+            A.Eq("f:0@(", c("<?php f([1, 2, "));
+            A.Eq("-", c("<?php f(1); "));
+            A.Eq("-", c("<?php function f($a, "));
+            A.Eq("-", c("<?php if (1) { "));
+        }
+
+        [Test] static void ProjectDefinitions()
+        {
+            var d = Path.Combine(_tmp, "project");
+            Directory.CreateDirectory(Path.Combine(d, "inc"));
+            File.WriteAllText(Path.Combine(d, "inc", "a.php"), "<?php\nconst LIMIT = 5;\ndefine('DEBUG', false);\n// function no() {}\nabstract class Torrent extends Base\n{\n    const string X = 'a';\n    public function find(int $id,\n        bool $all = false): ?array\n    {\n        return array_map(function ($x) { return $x; }, []);\n    }\n}\nfunction &helper($a) { }\n");
+            File.WriteAllText(Path.Combine(d, "main.js"), "function filterRows(t) {\n}\n");
+            var x = new ProjectIndex();
+            x.Update(d, CancellationToken.None);
+            string f(string n) => string.Join(";", x.Find(n).Select(y => y.Kind + " " + y.Title + " " + y.Line));
+            A.Eq("function Torrent::find(int $id, bool $all = false): ?array 8", f("FIND"));
+            A.Eq("function helper($a) 14", f("helper"));
+            A.Eq("class Torrent 5", f("\\App\\Torrent"));
+            A.Eq("const LIMIT 2", f("LIMIT"));
+            A.Eq("const DEBUG 3", f("DEBUG"));
+            A.Eq("const X 7", f("X"));
+            A.Eq("function filterRows 1", f("filterRows"));
+            A.Eq("", f("no"));
+            File.WriteAllText(Path.Combine(d, "main.js"), "function other() {\n}\n//\n");
+            File.Delete(Path.Combine(d, "inc", "a.php"));
+            x.Update(d, CancellationToken.None);
+            A.Eq("|function other 1|", f("filterRows") + "|" + f("other") + "|" + f("helper"));
+        }
+
+        [Test] static void PageScripts()
+        {
+            var s = "<?php $a = '<script>x'; ?>\n<script>\nlet a = <?= $x ?>;\nlet b = (1;\n</script>\n<script type=\"text/template\"><b></script>\n<script src=\"a.js\"></script>\n<script>let c; <?php if (1) { ?> let d; <?php } ?></script>\n<script type=module>import x from 'y'; export default 1</script>";
+            var r = Checks.Scripts(s);
+            A.Eq(2, r.Count);
+            A.True(r[0].text.Length <= s.Length && r[0].text.Contains("let a = _") && !r[0].text.Contains("$"), r[0].text.Trim());
+            A.True(!r[0].module && r[1].module);
+            var node = Checks.Find("node", "");
+            if (node.Length == 0) return;
+            var p = Checks.PageScripts(s, node);
+            A.Eq("4:;", string.Join(" ", p.Select(q => q.Line + ":" + s.Substring(q.Start, q.Length))));
+        }
+
+        [Test] static void RealPhpFunctions()
+        {
+            var php = Checks.Find("php", "");
+            if (php.Length == 0) return;
+            var x = new PhpFunctions();
+            x.Load(Checks.Ask(php, "", PhpFunctions.DumpScript));
+            A.True(x.Count > 500, "functions of this php: " + x.Count);
+            A.True(x.Get("preg_match")!.Contains("&$matches"), x.Get("preg_match")!);
+        }
+
+        // ------------------------------------------------------------------ history, snippets, colours, git, macros
+
+        [Test] static void History()
+        {
+            var p = "C:\\site\\a.php";
+            var t = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            FileHistory.Add(p, new byte[] { 1 }, t);
+            FileHistory.Add(p, new byte[] { 1 }, t.AddMinutes(1));
+            FileHistory.Add(p.ToUpper(), new byte[] { 2, 3 }, t.AddMinutes(2));
+            var l = FileHistory.List(p);
+            A.Eq(2, l.Count);
+            A.Eq("2,3", string.Join(",", FileHistory.Read(l[0])));
+            A.Eq(t, l[1].Time);
+            for (int i = 0; i < 80; i++) FileHistory.Add(p, new[] { (byte)i, (byte)9 }, t.AddHours(i + 1));
+            A.Eq(60, FileHistory.List(p).Count);
+            FileHistory.Add(p, new byte[] { 7, 7, 7 }, t.AddDays(200));
+            A.Eq(5, FileHistory.List(p).Count);
+        }
+
+        [Test] static void SnippetFields()
+        {
+            Snippets.Load();
+            var s = Snippets.Expand(Snippets.Get("php", "fore")!, "  ", "    ", "\r\n");
+            A.Eq("foreach ($items as $item) {\r\n      \r\n  }", s.Text);
+            A.Eq("items|item|", string.Join("|", s.Fields.Select(f => s.Text.Substring(f.start, f.len))));
+            A.Eq("for ($i = 0; $i < count; $i++) {", Snippets.Expand(Snippets.Get("php", "for")!, "", "\t", "\n").Text.Split('\n')[0]);
+            A.True(Snippets.Expand(Snippets.Get("php", "prep")!, "", "\t", "\n").Text.StartsWith("$stmt = $db->prepare("));
+            A.Eq(null, Snippets.Get("php", "zzz"));
+            A.True(Snippets.Get("ts", "log") != null && Snippets.Get("txt", "date") != null);
+            foreach (var l in new[] { "php", "html", "js", "css", "sql" }) foreach (var w in Snippets.Words(l)) A.True(Snippets.Expand(Snippets.Get(l, w)!, "", "\t", "\n").Fields.Count > 0, w);
+            File.WriteAllText(Snippets.FilePath, "{oops");
+            A.Throws<FormatException>(Snippets.Load);
+            A.True(Snippets.Get("php", "fore") != null, "the old list stays");
+            File.Delete(Snippets.FilePath);
+        }
+
+        [Test] static void Colors()
+        {
+            string f(string s) => string.Join(" ", CssColors.Find(s).Select(c => s.Substring(c.start, c.len) + "=" + c.rgb.ToString("x6")));
+            A.Eq("#d4453c=d4453c #fff=ffffff #11223344=112233 rgb(255, 0, 10)=ff000a rgba(1,2,3,.5)=010203 hsl(120, 100%, 50%)=00ff00", f("a { color: #d4453c; b: #fff; c: #11223344; d: rgb(255, 0, 10); e: rgba(1,2,3,.5); f: hsl(120, 100%, 50%) }"));
+            A.Eq("", f("#header #add-x rgb(300,0,0)"));
+            A.Eq("#0000ff80", CssColors.Replace("#ff000080", 0xff));
+            A.Eq("#AABBCC", CssColors.Replace("#FFF", 0xaabbcc));
+            A.Eq("rgba(0, 0, 255, .5)", CssColors.Replace("rgba(1,2,3, .5)", 0xff));
+        }
+
+        [Test] static void GitAnswers()
+        {
+            var s = GitStatus.Parse("## main...origin/main [ahead 2, behind 1]\0 M a.php\0M  папка/b.php\0R  new.php\0old.php\0?? x y.txt\0UU c.php\0 D d.php\0");
+            A.Eq("main origin/main 2 1", s.Branch + " " + s.Upstream + " " + s.Ahead + " " + s.Behind);
+            A.Eq("M:a.php M:папка/b.php:s R:new.php:s<old.php ?:x y.txt U:c.php:s D:d.php", string.Join(" ", s.Files.Select(f => f.State + ":" + f.Path + (f.Staged ? ":s" : "") + (f.From.Length > 0 ? "<" + f.From : ""))));
+            A.Eq("main", GitStatus.Parse("## No commits yet on main\0").Branch);
+            var d = Path.Combine(_tmp, "git");
+            Directory.CreateDirectory(d);
+            string git(string a) => Checks.Ask("git", "-C \"" + d + "\" -c user.name=Я -c user.email=a@b " + a, "");
+            try { git("init -q -b main"); } catch (System.ComponentModel.Win32Exception) { return; }
+            File.WriteAllText(Path.Combine(d, "a.txt"), "1\n2\n3\n4\n"); git("add ."); git("commit -q -m \"Первый коммит\"");
+            git("mv a.txt b.txt"); git("commit -q -m two");
+            var l = GitCommit.Parse(git("log --follow --name-only -z --format=" + GitCommit.Format + " -- b.txt"));
+            A.Eq("two b.txt|Первый коммит a.txt", string.Join("|", l.Select(c => c.Subject + " " + c.Path)));
+            A.Eq("Я", l[0].Author);
+            A.True(Math.Abs((DateTime.UtcNow - l[0].Time).TotalMinutes) < 10);
+        }
+
+        [Test] static void MacroFile()
+        {
+            var m = new Dictionary<string, List<MacroStep>> { ["а"] = new List<MacroStep> { new MacroStep { Message = 2170, Text = "ж" }, new MacroStep { Command = "duplicate" }, new MacroStep { Message = 2300, W = 3 } } };
+            Macros.Save(m);
+            var r = Macros.Load()["а"];
+            A.Eq("2170 0 ж |0 0  duplicate|2300 3  ", string.Join("|", r.Select(s => s.Message + " " + s.W + " " + s.Text + " " + s.Command)));
+            A.True(r[1].Text == null);
+        }
+
+        // ------------------------------------------------------------------ Markdown
+
+        static string Show(IEnumerable<MdBlock> b) => string.Join(" ", b.Select(x => x.Kind + (x.Level > 0 ? x.Level.ToString() : "") + (x.Checked != null ? (x.Checked.Value ? "[x]" : "[ ]") : "") + (x.Children.Count > 0 ? "(" + Show(x.Children) + ")" : "<" + x.Text.Replace("\n", "/") + ">")));
+        static string Spans(string s) => string.Join("", Markdown.Inline(s).Select(x => (x.Bold ? "b" : "") + (x.Italic ? "i" : "") + (x.Code ? "c" : "") + (x.Strike ? "s" : "") + (x.Link.Length > 0 ? "@" + x.Link : "") + (x.Image.Length > 0 ? "!" + x.Image : "") + "{" + x.Text.Replace("\n", "/") + "}"));
+
+        [Test] static void MarkdownBlocks()
+        {
+            A.Eq("Heading1<A> Paragraph<b/c> Heading2<D> Rule<>", Show(Markdown.Parse("# A #\nb\nc\n\nD\n---\n\n***")));
+            A.Eq("List(Item(Paragraph<a> List(Item(Paragraph<b>))) Item[x](Paragraph<c>)) List1(Item(Paragraph<d>))", Show(Markdown.Parse("- a\n  - b\n- [x] c\n\n1. d")));
+            A.Eq("Code<x/  y> Quote(Paragraph<q/r>)", Show(Markdown.Parse("```php\nx\n  y\n```\n> q\nr")));
+            A.Eq("Table(Row(Cell<a> Cell<b>) Row(Cell<1> Cell<2|3>))", Show(Markdown.Parse("| a | b |\n|---|:-:|\n| 1 | 2\\|3 |")));
+            A.Eq(3, Markdown.Parse("a\n\nb")[1].Line);
+            foreach (var f in Directory.GetFiles(Root, "*.md")) A.True(Markdown.Parse(File.ReadAllText(f)).Count > 5, f);
+            Markdown.Parse(string.Concat(Enumerable.Repeat("> - ", 200)) + "x");
+        }
+
+        [Test] static void MarkdownInline()
+        {
+            A.Eq("{a }b{b}{ }i{c}{ }c{d*e*}{ }s{f}", Spans("a **b** *c* `d*e*` ~~f~~"));
+            A.Eq("@u{x }b@u{y}!i.png{alt}", Spans("[x **y**](u)![alt](i.png)"));
+            A.Eq("{snake_case_name 2 * 3 * 4}", Spans("snake_case_name 2 * 3 * 4").Replace("}{", ""));
+            A.Eq("{*a*}", Spans("\\*a\\*").Replace("}{", ""));
+            A.Eq("{see }@https://a.bg/x_y{https://a.bg/x_y}{.}", Spans("see https://a.bg/x_y."));
+            A.Eq("{a}{/}{b}", Spans("a  \nb"));
+        }
+
+        // ------------------------------------------------------------------ servers
+
+        [Test] static void ServerLists()
+        {
+            var now = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
+            string l(string s) { var i = FtpRemote.ParseList(s, now); return i == null ? "-" : (i.Dir ? "d " : i.Link ? "l " : "f ") + i.Name + " " + i.Size + " " + i.Time.ToString("yyyy-MM-dd HH:mm"); }
+            A.Eq("d public html 4096 2026-12-18 21:45", l("drwxr-xr-x   5 user group     4096 Dec 18 21:45 public html"));
+            A.Eq("f a.php 120 2025-12-25 01:00", l("-rw-r--r-- 1 user group 120 Dec 25 01:00 a.php"));
+            A.Eq("f a.php 120 2024-02-29 00:00", l("-rw-r--r--. 1 1000 1000 120 Feb 29 2024 a.php"));
+            A.Eq("l www 7 2026-01-02 00:00", l("lrwxrwxrwx 1 u g 7 Jan  2 2026 www -> /var/www"));
+            A.Eq("-", l("total 12"));
+            A.True(l("12-18-26  09:45PM       <DIR>          My Folder").StartsWith("d My Folder -1"));
+            var m = FtpRemote.ParseMlsd("type=file;size=12;modify=20261220101112.5;unix.mode=0644; файл 1.php")!;
+            A.Eq("файл 1.php 12 2026-12-20 10:11:12", m.Name + " " + m.Size + " " + m.Time.ToString("yyyy-MM-dd HH:mm:ss"));
+            A.Eq(null, FtpRemote.ParseMlsd("type=cdir;modify=20261220101112; ."));
+        }
+
+        [Test] static void ServerPaths()
+        {
+            var s = new RemoteSite { Id = "a1" };
+            var root = Path.Combine(AppPaths.DataDir, "servers", "a1");
+            foreach (var p in new[] { "/a/../../../x.php", "/..\\..\\x", "/con", "/a:b|c?.php", "//x/./y" })
+                A.True(Path.GetFullPath(s.LocalCopy(p)).StartsWith(root + Path.DirectorySeparatorChar), p + " → " + s.LocalCopy(p));
+            A.Eq(Path.Combine(root, "var", "www", "index.php"), s.LocalCopy("/var/www/index.php"));
+            A.Eq("/", RemoteSite.Parent("/a"));
+            A.Eq("/a", RemoteSite.Parent("/a/b"));
+            A.Eq("/a", RemoteSite.Join("/", "a"));
+            RemoteSite.Save(new List<RemoteSite> { new RemoteSite { Id = "1", Host = "h", Port = 2222, Secret = "x", Trusted = "t" } });
+            A.Eq("1 h 2222 x t /", RemoteSite.Load().Select(r => $"{r.Id} {r.Host} {r.Port} {r.Secret} {r.Trusted} {r.Folder}").Single());
+        }
+
+        /// <summary>tests/ftp_server.py runs beside the tests: ACN_FTP=port, ACN_FTPS=port.</summary>
+        [Test] static void RealFtp()
+        {
+            foreach (var kind in new[] { "ftp", "ftps" })
+            {
+                if (!int.TryParse(Environment.GetEnvironmentVariable("ACN_" + kind.ToUpperInvariant()), out var port)) { Console.WriteLine("     (no " + kind + " server here)"); continue; }
+                var site = new RemoteSite { Id = "t", Protocol = kind, Host = "localhost", Port = port, User = "user" };
+                int asked = 0;
+                A.Throws<RemoteException>(() => new FtpRemote(site, "wrong", (p, e) => true).Connect());
+                if (kind == "ftps") A.Throws<RemoteException>(() => new FtpRemote(site, "пароль1", (p, e) => false).Connect());
+                using (var c = new FtpRemote(site, "пароль1", (p, e) => { asked++; site.Trusted = p; return true; }))
+                {
+                    c.Connect();
+                    A.Eq(kind == "ftps" ? 1 : 0, asked, "the certificate is asked about once");
+                    c.MakeDir("/папка с пробелом");
+                    var f = "/папка с пробелом/файл.php";
+                    var data = Enumerable.Range(0, 300000).Select(i => (byte)i).ToArray();
+                    c.Write(f, data);
+                    A.True(c.Read(f).SequenceEqual(data), "the same bytes");
+                    c.Write(f, new byte[] { 1, 2, 3 });
+                    A.Eq(3L, c.Stat(f)!.Size, "overwritten with a shorter one");
+                    A.True(Math.Abs((c.Stat(f)!.Time - DateTime.UtcNow).TotalMinutes) < 2, "time " + c.Stat(f)!.Time);
+                    A.Eq("файл.php", c.List("/папка с пробелом").Single().Name);
+                    A.True(c.List("/").Any(i => i.Dir && i.Name == "папка с пробелом"));
+                    A.Eq(null, c.Stat("/нет.php"));
+                    A.Throws<RemoteException>(() => c.Read("/нет.php"));
+                    A.Throws<RemoteException>(() => c.Delete("/a\r\nDELE b", false));
+                    c.Rename(f, "/b.php");
+                    c.Delete("/b.php", false);
+                    c.Delete("/папка с пробелом", true);
+                    A.Eq(0, c.List("/").Count);
+                    A.Eq(kind == "ftps" ? 1 : 0, asked, "not asked again");
+                }
+            }
+        }
+
         // ------------------------------------------------------------------ themes
 
         [Test] static void ThemeFiles()
