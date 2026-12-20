@@ -206,7 +206,7 @@ namespace ArtCore.Notepad
             {
                 // the other half shows the tab that was used before this one
                 StorePlace(_ed1);
-                Show(_mru.FirstOrDefault(x => x != d) ?? d, _ed2);
+                Show(_mru.FirstOrDefault(x => x != d) ?? _docs.FirstOrDefault(x => x != d) ?? d, _ed2);
             }
             else
             {

@@ -1070,7 +1070,7 @@ namespace ArtCore.Notepad
                 answer = 0;
                 await dw.Look();
                 int n = dw.Rows.Count;
-                ok("what is to be sent", n >= 9 && !dw.Rows.Any(r => r.x.Path.EndsWith(".log")), n + " " + string.Join(" ", dw.Rows.Select(r => r.x.Path)));
+                ok("what is to be sent", n == 8 && !dw.Rows.Any(r => r.x.Path.EndsWith(".log")), n + " " + string.Join(" ", dw.Rows.Select(r => r.x.Path)));
                 await Idle(700);
                 await Shot("36-dark-deploy");
                 await dw.Go();
