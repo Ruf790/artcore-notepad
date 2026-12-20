@@ -136,7 +136,7 @@ namespace ArtCore.Notepad
             if (o.PhpTint && lang.Lexer == "hypertext")
             {
                 int e = t["editor"], x = 0xF5C518, r = 0;
-                double k = t.Dark ? 0.075 : 0.06;
+                double k = t.Dark ? 0.055 : 0.06;
                 for (int sh = 0; sh <= 16; sh += 8) r |= (int)((e >> sh & 255) * (1 - k) + (x >> sh & 255) * k) << sh;
                 var back = SciWindow.Bgr(r);
                 foreach (var st in PhpStyles) { s.Call(M.StyleSetBack, st, back); s.Call(M.StyleSetEOLFilled, st, 1); }
