@@ -177,6 +177,11 @@ namespace ArtCore.Notepad
             Check("set.indent", S.AutoIndent, v => S.AutoIndent = v);
             Check("set.word", S.HighlightWord, v => S.HighlightWord = v);
 
+            Head("set.check");
+            Check("set.checkOn", S.CheckErrors, v => { S.CheckErrors = v; _main.CheckAgain(); });
+            ToolPath("set.php", "php", S.PhpPath, v => S.PhpPath = v);
+            ToolPath("set.node", "node", S.NodePath, v => S.NodePath = v);
+
             Head("set.files");
             Choice("set.newEnc", TextEnc.All.Select(e => (e.Id, e.Title)), S.NewEncoding, v => S.NewEncoding = v);
             Choice("set.newEol", new[] { Eol.CrLf, Eol.Lf, Eol.Cr }.Select(e => (e.ToString(), TextFile.EolTitle(e))), S.NewEol, v => S.NewEol = v);
@@ -223,6 +228,39 @@ namespace ArtCore.Notepad
                 Process.Start(new ProcessStartInfo(AppPaths.UserThemesDir) { UseShellExecute = true });
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { _main.Info(ex.Message); }
+        }
+
+        /// <summary>php.exe or node.exe: what was found, with its version, and a button to choose another one.</summary>
+        void ToolPath(string key, string name, string chosen, Action<string> set)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var label = Ui.Label(Loc.T(key));
+            label.Width = 64;
+            row.Children.Add(label.DockTo(Dock.Left));
+            void done(string v) { set(v); _main.CheckAgain(); Fill(); }
+            if (chosen.Length > 0) row.Children.Add(Ui.TextButton(Loc.T("set.auto"), () => done("")).DockTo(Dock.Right));
+            row.Children.Add(Ui.TextButton(Loc.T("set.browse"), () =>
+            {
+                var d = new Microsoft.Win32.OpenFileDialog { Filter = name + ".exe|" + name + ".exe|*.exe|*.exe" };
+                if (d.ShowDialog(this) != true) return;
+                if (Checks.VersionOf(d.FileName).Length == 0) { Msg.Ask(this, Loc.T("set.notTool", d.FileName, Loc.T(key)), "OK"); return; }
+                done(d.FileName);
+            }).DockTo(Dock.Right));
+            var text = Ui.Label("…", "muted");
+            row.Children.Add(text);
+            Body.Children.Add(row);
+            var ui = Dispatcher;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                var exe = Checks.Find(name, chosen);
+                var v = exe.Length > 0 ? Checks.VersionOf(exe) : "";
+                ui.BeginInvoke(new Action(() =>
+                {
+                    text.Text = v.Length > 0 ? v + "  ·  " + exe : Loc.T("set.notFound");
+                    text.ToolTip = exe.Length > 0 ? exe : null;
+                    text.Fg(v.Length > 0 ? "text" : "muted");
+                }));
+            });
         }
 
         void Head(string key)

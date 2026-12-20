@@ -42,6 +42,10 @@ namespace ArtCore.Notepad.Core
         public string NewEol = "CrLf";
         public string NewLanguage = "txt";
 
+        public bool CheckErrors = true;
+        /// <summary>Paths chosen by hand; "" = the program looks for them.</summary>
+        public string PhpPath = "", NodePath = "";
+
         public bool KeepSession = true;
         public bool AutoUpdate = true;
         public string LastUpdateCheck = "";

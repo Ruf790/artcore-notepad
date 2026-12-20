@@ -8,8 +8,8 @@ namespace ArtCore.Notepad
     /// <summary>Colours, margins and behaviour of a Scintilla window: everything that belongs to the window, and what belongs to the document.</summary>
     static class EditorStyle
     {
-        public const int MarkBookmark = 1, MarkView = 2;
-        public const int IndWord = 8, IndFind = 9;
+        public const int MarkBookmark = 1, MarkView = 2, MarkError = 3, MarkWarning = 4;
+        public const int IndWord = 8, IndFind = 9, IndError = 10, IndWarning = 11;
         public const int MarginLines = 0, MarginMarks = 1, MarginChanges = 2, MarginFold = 3;
 
         /// <summary>Called once for a new window.</summary>
@@ -47,12 +47,16 @@ namespace ArtCore.Notepad
                 s.Call(M.SetCursor, C.SC_CURSORARROW);
                 s.Call(M.SetMarginLeft, 0, 4);
                 s.Call(M.MarkerDefine, MarkView, C.SC_MARK_BACKGROUND);
+                s.Call(M.MarkerDefine, MarkError, C.SC_MARK_EMPTY);
+                s.Call(M.MarkerDefine, MarkWarning, C.SC_MARK_EMPTY);
+                s.Call(M.IndicSetStyle, IndError, C.INDIC_FULLBOX);
+                s.Call(M.IndicSetStyle, IndWarning, C.INDIC_HIDDEN);
                 s.Call(M.SetExtraAscent, 0);
                 return;
             }
             s.Call(M.SetMarginTypeN, MarginLines, C.SC_MARGIN_NUMBER);
             s.Call(M.SetMarginTypeN, MarginMarks, C.SC_MARGIN_SYMBOL);
-            s.Call(M.SetMarginMaskN, MarginMarks, 1 << MarkBookmark);
+            s.Call(M.SetMarginMaskN, MarginMarks, 1 << MarkBookmark | 1 << MarkError | 1 << MarkWarning);
             s.Call(M.SetMarginSensitiveN, MarginMarks, 1);
             s.Call(M.SetMarginSensitiveN, MarginLines, 0);
             s.Call(M.SetMarginTypeN, MarginChanges, C.SC_MARGIN_SYMBOL);
@@ -64,6 +68,12 @@ namespace ArtCore.Notepad
             s.Call(M.SetFoldFlags, C.SC_FOLDFLAG_LINEAFTER_CONTRACTED);
             s.Call(M.MarkerDefine, MarkBookmark, C.SC_MARK_BOOKMARK);
             s.Call(M.MarkerDefine, MarkView, C.SC_MARK_EMPTY);
+            s.Call(M.MarkerDefine, MarkError, C.SC_MARK_CIRCLE);
+            s.Call(M.MarkerDefine, MarkWarning, C.SC_MARK_CIRCLE);
+            s.Call(M.IndicSetStyle, IndError, C.INDIC_SQUIGGLE);
+            s.Call(M.IndicSetStyle, IndWarning, C.INDIC_SQUIGGLE);
+            s.Call(M.SetMouseDwellTime, 350);
+            s.Call(M.CallTipUseStyle, 0);
             foreach (var m in new[] { C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN, C.SC_MARKNUM_HISTORY_SAVED, C.SC_MARKNUM_HISTORY_MODIFIED, C.SC_MARKNUM_HISTORY_REVERTED_TO_MODIFIED })
                 s.Call(M.MarkerDefine, m, C.SC_MARK_FULLRECT);
             s.Call(M.MarkerDefine, C.SC_MARKNUM_FOLDEROPEN, C.SC_MARK_BOXMINUS);
@@ -105,6 +115,8 @@ namespace ArtCore.Notepad
             if (mini)
             {
                 s.Call(M.MarkerSetBack, MarkView, c("selection"));
+                s.Call(M.IndicSetFore, IndError, c("error"));
+                s.Call(M.IndicSetAlpha, IndError, 200);
                 s.Call(M.SetIndentationGuides, 0);
                 s.Call(M.SetZoom, 0);
                 return;
@@ -137,6 +149,18 @@ namespace ArtCore.Notepad
                 s.Call(M.MarkerSetFore, m, c("editor"));
                 s.Call(M.MarkerSetBack, m, c("lineNumber"));
             }
+            foreach (var e in new[] { (MarkError, IndError, "error"), (MarkWarning, IndWarning, "changed") })
+            {
+                s.Call(M.MarkerSetFore, e.Item1, c(e.Item3));
+                s.Call(M.MarkerSetBack, e.Item1, c(e.Item3));
+                s.Call(M.IndicSetFore, e.Item2, c(e.Item3));
+            }
+            s.Str(M.StyleSetFont, C.STYLE_CALLTIP, "Segoe UI");
+            s.Call(M.StyleSetSize, C.STYLE_CALLTIP, 10);
+            s.Call(M.StyleSetFore, C.STYLE_CALLTIP, c("text"));
+            s.Call(M.StyleSetBack, C.STYLE_CALLTIP, c("panel"));
+            s.Call(M.CallTipSetFore, c("text"));
+            s.Call(M.CallTipSetBack, c("panel"));
             s.Call(M.MarkerSetFore, MarkBookmark, c("accent"));
             s.Call(M.MarkerSetBack, MarkBookmark, c("accent"));
             void hist(int m, string key) { s.Call(M.MarkerSetBack, m, c(key)); s.Call(M.MarkerSetFore, m, c(key)); }

@@ -323,6 +323,31 @@ namespace ArtCore.Notepad
             CloseDoc(n1);
             ok("closing asks about unsaved texts", answers.Count(a => a.Contains("Сохранить изменения")) == 2, answers.Count);
 
+            // ---------------------------------------------------------- mistakes
+            var bad = NewDoc("", "", Languages.Get("php"));
+            Sci.ReplaceAllText("<?php\r\n// Список\r\n$a = 1\r\n$b = 2;\r\n");
+            for (int i = 0; i < 60 && bad.CheckedVersion != bad.Version && !(_tools.TryGetValue("php", out var none) && none.Length == 0); i++) await Task.Delay(200);
+            SelfTest.Note("php: " + (_tools.TryGetValue("php", out var php) ? php + " " + Checks.VersionOf(php) : "not looked for"));
+            ok("PHP: a mistake is found", bad.Problems.Count == 1 && bad.Problems[0].Line == 4, _stErr.Text + " / " + bad.Problems.FirstOrDefault()?.Message);
+            ok("it is underlined and marked", Sci.Int(M.IndicatorValueAt, EditorStyle.IndError, Sci.LineStart(3)) != 0 && (Sci.Int(M.MarkerGet, 3) & 1 << EditorStyle.MarkError) != 0);
+            Sci.Call(M.GotoPos, 0);
+            NextProblem(1);
+            ok("F8 goes there with an explanation", Sci.CaretLine == 3 && Sci.Int(M.CallTipActive) != 0);
+            await Shot("09-dark-error-php");
+            Sci.ReplaceAllText("<?php\r\n// Список\r\n$a = 1;\r\n$b = 2;\r\n");
+            for (int i = 0; i < 60 && bad.CheckedVersion != bad.Version; i++) await Task.Delay(200);
+            ok("corrected: the mark goes", bad.Problems.Count == 0 && (Sci.Int(M.MarkerGet, 3) & 1 << EditorStyle.MarkError) == 0, _stErr.Text);
+            SetLanguage(bad, Languages.Get("json"), true);
+            Sci.ReplaceAllText("{\r\n  \"a\": 1\r\n  \"b\": 2\r\n}");
+            for (int i = 0; i < 60 && bad.CheckedVersion != bad.Version; i++) await Task.Delay(200);
+            ok("JSON: a mistake is found", bad.Problems.Count == 1 && bad.Problems[0].Line == 3, bad.Problems.FirstOrDefault()?.Message);
+            S.CheckErrors = false;
+            CheckAgain();
+            ok("switched off: no marks", Sci.Int(M.MarkerNext, 0, 1 << EditorStyle.MarkError) < 0 && _errButton.Visibility != Visibility.Visible);
+            S.CheckErrors = true;
+            CheckAgain();
+            CloseDoc(bad);
+
             // ---------------------------------------------------------- in files
             Show(d);
             _ffText.Text = "$category";

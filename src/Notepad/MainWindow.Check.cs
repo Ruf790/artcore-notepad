@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using ArtCore.Notepad.Core;
+
+namespace ArtCore.Notepad
+{
+    // Mistakes in the text: checked in the background after a pause in the typing.
+    sealed partial class MainWindow
+    {
+        bool _checkBusy, _checkMore;
+        string _checkError = "";
+        /// <summary>php / node → the exe, looked for once.</summary>
+        readonly Dictionary<string, string> _tools = new Dictionary<string, string>();
+
+        async void StartCheck()
+        {
+            var d = Cur;
+            if (d == null || !_ready) return;
+            if (!S.CheckErrors || d.Huge || !Checks.Can(d.Lang, d.Path)) { ShowProblems(); return; }
+            if (_checkBusy) { _checkMore = true; return; }
+            _checkBusy = true;
+            try
+            {
+                int version = d.Version;
+                var text = TextOf(d);
+                var lang = d.Lang;
+                var tool = Checks.Needs(lang);
+                if (tool.Length > 0 && !_tools.ContainsKey(tool))
+                {
+                    var chosen = tool == "php" ? S.PhpPath : S.NodePath;
+                    _tools[tool] = await Task.Run(() => Checks.Find(tool, chosen));
+                }
+                var exe = tool.Length > 0 ? _tools[tool] : "";
+                if (tool.Length > 0 && exe.Length == 0) { ShowProblems(); return; }
+                List<Problem> found;
+                try { found = await Task.Run(() => Checks.Run(lang, text, exe)); _checkError = ""; }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException || ex is TimeoutException || ex is InvalidOperationException || ex is UnauthorizedAccessException)
+                {
+                    _checkError = ex.Message;
+                    ShowProblems();
+                    return;
+                }
+                // the text went on meanwhile, the tab was closed: this answer is old
+                if (d.Version != version || d.Lang != lang || !_docs.Contains(d) || !_ready) return;
+                d.Problems = found;
+                d.CheckedVersion = version;
+                With(d, s => MarkProblems(s, d));
+                if (d == Cur) ShowProblems();
+            }
+            finally
+            {
+                _checkBusy = false;
+                if (_checkMore) { _checkMore = false; StartCheck(); }
+            }
+        }
+
+        /// <summary>After a change in the settings.</summary>
+        public void CheckAgain()
+        {
+            _tools.Clear();
+            _checkError = "";
+            foreach (var d in _docs)
+            {
+                d.CheckedVersion = -1;
+                if (S.CheckErrors || !d.Loaded) continue;
+                d.Problems.Clear();
+                With(d, s => MarkProblems(s, d));
+            }
+            StartCheck();
+        }
+
+        static void MarkProblems(SciWindow s, Doc d)
+        {
+            s.Call(M.MarkerDeleteAll, EditorStyle.MarkError);
+            s.Call(M.MarkerDeleteAll, EditorStyle.MarkWarning);
+            foreach (var i in new[] { EditorStyle.IndError, EditorStyle.IndWarning })
+            {
+                s.Call(M.SetIndicatorCurrent, i);
+                s.Call(M.IndicatorClearRange, 0, s.Length);
+            }
+            if (d.Problems.Count == 0) return;
+            var map = new Utf8Map(s.Text);
+            foreach (var p in d.Problems)
+            {
+                int a = map.ToByte(p.Start), b = map.ToByte(p.Start + p.Length);
+                s.Call(M.SetIndicatorCurrent, p.Warning ? EditorStyle.IndWarning : EditorStyle.IndError);
+                s.Call(M.IndicatorFillRange, a, b - a);
+                s.Call(M.MarkerAdd, p.Line - 1, p.Warning ? EditorStyle.MarkWarning : EditorStyle.MarkError);
+            }
+        }
+
+        /// <summary>The number of mistakes in the status bar.</summary>
+        void ShowProblems()
+        {
+            var d = Cur;
+            if (d == null || _errButton == null) return;
+            bool on = S.CheckErrors && !d.Huge && Checks.Can(d.Lang, d.Path);
+            _errButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            if (!on) return;
+            var tool = Checks.Needs(d.Lang);
+            if (tool.Length > 0 && _tools.TryGetValue(tool, out var exe) && exe.Length == 0)
+            {
+                _stErr.Text = Loc.T(tool == "php" ? "check.noPhp" : "check.noNode");
+                _stErr.Fg("muted");
+                _errButton.ToolTip = Loc.T("check.tipTool");
+                return;
+            }
+            if (_checkError.Length > 0) { _stErr.Text = Loc.T("check.failed", _checkError); _stErr.Fg("error"); _errButton.ToolTip = null; return; }
+            if (d.CheckedVersion < 0) { _stErr.Text = ""; return; }
+            int e = d.Problems.Count(p => !p.Warning), w = d.Problems.Count - e;
+            _stErr.Text = e + w == 0 ? Loc.T("check.none") : string.Join(", ", new[] { e > 0 ? Loc.Plural("check.count", e) : "", w > 0 ? Loc.Plural("check.warnings", w) : "" }.Where(x => x.Length > 0));
+            _stErr.Fg(e > 0 ? "error" : "muted");
+            _errButton.ToolTip = e + w > 0 ? Loc.T("check.tipNext") : Loc.T("check.tipOk", tool.Length > 0 && _tools.TryGetValue(tool, out var x2) ? x2 : Loc.T("check.builtin"));
+        }
+
+        void OnErrorButton()
+        {
+            var tool = Cur == null ? "" : Checks.Needs(Cur.Lang);
+            if (tool.Length > 0 && _tools.TryGetValue(tool, out var exe) && exe.Length == 0) new SettingsWindow(this).ShowDialog();
+            else NextProblem(1);
+        }
+
+        void NextProblem(int dir)
+        {
+            var d = Cur!;
+            // where the marks are now: the text may have moved since the check
+            var lines = new SortedSet<int>();
+            int bits = 1 << EditorStyle.MarkError | 1 << EditorStyle.MarkWarning;
+            for (int l = Sci.Int(M.MarkerNext, 0, bits); l >= 0; l = Sci.Int(M.MarkerNext, l + 1, bits)) lines.Add(l);
+            if (lines.Count == 0 || d.Problems.Count == 0) { Say(Loc.T("check.none")); return; }
+            int cur = Sci.CaretLine;
+            int to = dir > 0 ? lines.Where(l => l > cur).DefaultIfEmpty(lines.Min).First() : lines.Where(l => l < cur).DefaultIfEmpty(lines.Max).Last();
+            Sci.GoToLine(to);
+            var p = d.Problems.FirstOrDefault(x => x.Line - 1 == to);
+            if (p != null && d.CheckedVersion == d.Version)
+            {
+                int at = new Utf8Map(Sci.Text).ToByte(p.Start);
+                Sci.Call(M.GotoPos, at);
+                _view.FocusEditor();
+                Sci.Str(M.CallTipShow, at, Tip(d, to));
+            }
+        }
+
+        static string Tip(Doc d, int line) => string.Join("\n", d.Problems.Where(p => p.Line - 1 == line).Select(p => p.Message).Distinct());
+
+        void ProblemTip(EditorView v, int pos)
+        {
+            var d = v.Doc;
+            if (d == null || pos < 0 || d.Problems.Count == 0 || d.CheckedVersion != d.Version) return;
+            if (v.Sci.Int(M.IndicatorValueAt, EditorStyle.IndError, pos) == 0 && v.Sci.Int(M.IndicatorValueAt, EditorStyle.IndWarning, pos) == 0) return;
+            var t = Tip(d, v.Sci.LineOf(pos));
+            if (t.Length > 0) v.Sci.Str(M.CallTipShow, pos, t);
+        }
+    }
+}
