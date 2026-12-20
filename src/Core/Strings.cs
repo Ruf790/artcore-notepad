@@ -464,6 +464,8 @@ namespace ArtCore.Notepad.Core
             Add("server.delete", "Удалить на сервере", "Delete on the server");
             Add("server.deleteAsk", "Удалить {0} на сервере? Отменить это нельзя.", "Delete {0} on the server? This cannot be undone.");
             Add("remote.refused", "Подключение отменено: ключ сервера не принят", "Not connected: the key of the server was not accepted");
+            Add("fmt.unsafe", "структура текста непонятна, ничего не изменено", "the structure of the text is not clear, nothing was changed");
+            Add("ai.key", "Модель просит ключ API. Укажите его в настройках.", "The model wants an API key. Enter it in Settings.");
             Add("set.program", "Программа", "Program");
             Add("set.update", "Проверять обновления раз в день", "Check for updates once a day");
             Add("update.none", "У вас последняя версия: {0}", "You have the newest version: {0}");
