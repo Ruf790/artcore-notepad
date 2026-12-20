@@ -352,6 +352,7 @@ namespace ArtCore.Notepad
             ok("corrected: the mark goes", bad.Problems.Count == 0 && (Sci.Int(M.MarkerGet, 3) & 1 << EditorStyle.MarkError) == 0, _stErr.Text);
             for (int i = 0; i < 3; i++)
             {
+                if (i == 2) { SetTheme("light"); await Idle(); SetTheme("dark"); }
                 Sci.ReplaceAllText(string.Concat(Enumerable.Repeat("$a = 1;\r\n", new[] { 300, 5, 90 }[i])));
                 await Idle(500);
                 ok("the scroll bar is dark (" + i + ")", BarBrightness() < 110, BarBrightness());

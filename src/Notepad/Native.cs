@@ -76,6 +76,7 @@ namespace ArtCore.Notepad
             Themed[h] = dark;
             try { AllowDarkModeForWindow(h, dark); } catch (EntryPointNotFoundException) { }
             SetWindowTheme(h, dark ? "DarkMode_Explorer" : "Explorer", null);
+            RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, 0x401 /* with the frame */);
         }
 
         public static void Frame(IntPtr h, bool dark)
