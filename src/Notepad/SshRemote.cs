@@ -136,7 +136,8 @@ namespace ArtCore.Notepad
             try
             {
                 using (var c = _c.CreateCommand(command))
-                using (ct.Register(() => _c.Dispose()))
+                // on another thread: it waits for the server a little, and the window must not
+                using (ct.Register(() => System.Threading.Tasks.Task.Run(() => { try { c.CancelAsync(); } catch (Exception ex) when (SshRemote.Fails(ex) || ex is ObjectDisposedException) { } })))
                 {
                     var a = c.BeginExecute();
                     var m = new MemoryStream();
