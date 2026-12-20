@@ -70,9 +70,10 @@ jobs:
         if: always() && github.event_name == 'push'
         shell: pwsh
         run: |
-          if (-not (Test-Path shots)) { exit 0 }
+          New-Item shots -ItemType Directory -Force | Out-Null
           Set-Location shots
-          Copy-Item "$env:TEMP\artcore_notepad_selftest.txt" . -ErrorAction SilentlyContinue
+          Copy-Item "$env:TEMP\artcore_notepad_*.txt" . -ErrorAction SilentlyContinue
+          Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2; StartTime=(Get-Date).AddMinutes(-15)} -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message | Out-File artcore_notepad_events.txt -Encoding utf8
           git init -q
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
