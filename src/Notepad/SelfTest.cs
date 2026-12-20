@@ -642,6 +642,8 @@ namespace ArtCore.Notepad
             set.Show();
             ok("settings window", set.IsVisible);
             await Shot("07-dark-settings");
+            foreach (var v in LogicalTreeHelper.GetChildren((DependencyObject)((Border)set.Content).Child).OfType<ScrollViewer>()) v.ScrollToVerticalOffset(720);
+            await Shot("28-dark-settings-model");
             set.Close();
             S.Language = "en";
             ApplyLanguage();
@@ -805,12 +807,14 @@ namespace ArtCore.Notepad
             };
             await RenameSymbol();
             ok("rename a variable", Sci.Text.Contains("$total = $item") && Sci.Text.Contains("return $total;"), Sci.Text);
+            await Idle(1500);
             await Shot("23-dark-rename");
             seen!.Close();
             AutoName = null; AutoRename = null;
             Save(lib);
 
             // ---------------------------------------------------------- the terminal
+            HideResults();
             Run("terminal");
             ok("a terminal", _terms.Count == 1 && _bottom == "terminal");
             if (_terms.Count == 1)
