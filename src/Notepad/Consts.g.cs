@@ -247,7 +247,6 @@ namespace ArtCore.Notepad
         public const int INDIC_STRAIGHTBOX = 8;
         public const int INDIC_TEXTFORE = 17;
         public const int SCFIND_MATCHCASE = unchecked((int)0x4);
-        public const int SCFIND_WHOLEWORD = unchecked((int)0x2);
         public const int SCMOD_CTRL = 2;
         public const int SCMOD_SHIFT = 1;
         public const int SCN_AUTOCCOMPLETED = 2030;

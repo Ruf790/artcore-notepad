@@ -43,6 +43,7 @@ namespace ArtCore.Notepad
                         _wordTimer.Stop(); _wordTimer.Start();
                     }
                     if (_md != null && (n.updated & C.SC_UPDATE_V_SCROLL) != 0) SyncPreview();
+                    if (_wordScreen && (n.updated & C.SC_UPDATE_V_SCROLL) != 0) { _wordTimer.Stop(); _wordTimer.Start(); }
                     UpdateMap();
                     UpdateSticky();
                     break;
@@ -215,35 +216,55 @@ namespace ArtCore.Notepad
         }
 
         string _wordHits = "";
+        /// <summary>Only the lines on the screen were marked: scrolling marks the others.</summary>
+        bool _wordScreen;
+        const int WordWhole = 4 << 20;
 
-        /// <summary>The selected word is marked everywhere on the screen.</summary>
+        /// <summary>
+        /// What is selected is marked everywhere: a word as a whole word, anything else on one line (a $variable, ->query) as it is.
+        /// In a big file only the lines on the screen, again after every scroll.
+        /// </summary>
         void HighlightWord()
         {
             if (!_ready || Cur == null) return;
             var s = Sci;
             string w = "";
+            bool word = false;
             if (S.HighlightWord && s.HasSelection && s.SelEnd - s.SelStart < 200 && s.Int(M.GetSelections) == 1)
             {
                 int a = s.SelStart, b = s.SelEnd;
-                if (s.Int(M.IsRangeWord, a, b) != 0) w = s.Range(a, b);
+                var t = s.Range(a, b);
+                // a name, also with its $; the word search of Scintilla would miss "($row" (two signs in a row are one "word" for it)
+                word = System.Text.RegularExpressions.Regex.IsMatch(t, @"^\$?[\p{L}\p{N}_]+$") && s.Int(M.IsRangeWord, t[0] == '$' ? a + 1 : a, b) != 0;
+                // a whole line or a piece with a line break is a selection for copying, not a name
+                if (word || t.Trim().Length >= 2 && t.IndexOf('\n') < 0 && t.IndexOf('\r') < 0) w = t;
             }
-            int first = s.LineStart(s.Int(M.DocLineFromVisible, s.Int(M.GetFirstVisibleLine)));
-            int lastLine = s.Int(M.DocLineFromVisible, s.Int(M.GetFirstVisibleLine) + s.Int(M.LinesOnScreen) + 1);
-            int end = lastLine + 1 >= s.LineCount ? s.Length : s.LineStart(lastLine + 1);
+            var key = (word ? "w:" : "t:") + w;
             if (w.Length == 0 && _wordHits.Length == 0) return;
-            _wordHits = w;
+            bool screen = s.Length > WordWhole;
+            _wordHits = w.Length == 0 ? "" : key;
+            _wordScreen = screen && w.Length > 0;
             s.Call(M.SetIndicatorCurrent, EditorStyle.IndWord);
             s.Call(M.IndicatorClearRange, 0, s.Length);
             if (w.Trim().Length == 0) return;
-            s.Call(M.SetSearchFlags, C.SCFIND_WHOLEWORD | C.SCFIND_MATCHCASE);
+            int first = 0, end = s.Length;
+            if (screen)
+            {
+                first = s.LineStart(s.Int(M.DocLineFromVisible, s.Int(M.GetFirstVisibleLine)));
+                int lastLine = s.Int(M.DocLineFromVisible, s.Int(M.GetFirstVisibleLine) + s.Int(M.LinesOnScreen) + 1);
+                end = lastLine + 1 >= s.LineCount ? s.Length : s.LineStart(lastLine + 1);
+            }
+            s.Call(M.SetSearchFlags, C.SCFIND_MATCHCASE);
+            bool letter(int at) { int c = s.ByteAt(at); return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c >= 0x80; }
             int pos = first;
-            for (int k = 0; k < 1000; k++)
+            for (int k = 0; k < 5000; k++)
             {
                 s.Call(M.SetTargetRange, pos, end);
                 int at = (int)s.StrLen(M.SearchInTarget, w);
                 if (at < 0) break;
                 int to = s.Int(M.GetTargetEnd);
-                s.Call(M.IndicatorFillRange, at, to - at);
+                // whole names only: "row" not in "rows", "$row" not in "$rows"
+                if (!word || (to >= s.Length || !letter(to)) && (w[0] == '$' || at == 0 || !letter(at - 1))) s.Call(M.IndicatorFillRange, at, to - at);
                 pos = Math.Max(to, at + 1);
             }
         }
