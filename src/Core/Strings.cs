@@ -767,6 +767,15 @@ namespace ArtCore.Notepad.Core
             Add("sec.code", "Код: {0} выполняется как код PHP ({1}). Так делать нельзя.", "Code: {0} runs as PHP code ({1}). This must not be done.");
             Add("sec.object", "Объект: {0} идёт в {1}. Посетитель может подсунуть свой объект, используйте json_decode.", "Object: {0} goes to {1}. A visitor can slip in an object of his own, use json_decode.");
             Add("sec.redirect", "Переход: {0} целиком задаёт адрес ({1}). Посетителя можно увести на чужой сайт.", "Redirect: {0} is the whole address ({1}). A visitor can be led to a foreign site.");
+            Add("grep.oneLine", "На сервере можно искать только в пределах одной строки.", "On the server the search works within one line only.");
+            Add("http.badUrl", "Нужен адрес, который начинается с http:// или https://.", "An address that begins with http:// or https:// is needed.");
+            Add("http.badHeader", "Заголовок пишется так: «Имя: значение». Не понял строку «{0}».", "A header is written as “Name: value”. This line is not one: “{0}”.");
+            Add("http.after", "После ответа трекера есть лишнее, байт: {0}. Клиенты это не поймут:", "There is something behind the tracker's answer, {0} bytes. Torrent clients will not understand it:");
+            Add("keys.notKey", "Эта клавиша не подходит", "This key cannot be used");
+            Add("keys.needCtrl", "Нужны Ctrl или Alt, иначе клавиша перестанет печатать", "Ctrl or Alt is needed, otherwise the key could not type any more");
+            Add("keys.windows", "Это сочетание занято Windows или вкладками", "Windows or the tabs use these keys");
+            Add("keys.tabs", "Ctrl и цифра переключают вкладки", "Ctrl and a digit switch the tabs");
+            Add("keys.text", "Это сочетание работает в любом тексте (копирование, отмена, движение курсора)", "These keys work in every text (copying, undo, moving the cursor)");
             Add("set.program", "Программа", "Program");
             Add("set.update", "Проверять обновления раз в день", "Check for updates once a day");
             Add("update.none", "У вас последняя версия: {0}", "You have the newest version: {0}");

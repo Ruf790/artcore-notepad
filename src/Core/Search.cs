@@ -157,6 +157,10 @@ namespace ArtCore.Notepad.Core
         public int Start, Length;
         /// <summary>Where the match is in the whole text, in characters.</summary>
         public int Index, MatchLength;
+        /// <summary>A result of a server: its id, and the path as it is shown. Index counts from the beginning of the line then.</summary>
+        public string Site = "", Shown = "";
+        /// <summary>What is to be said about the line, shown before it.</summary>
+        public string Note = "";
     }
 
     public sealed class FolderSearch

@@ -917,6 +917,116 @@ namespace ArtCore.Notepad.Tests
                 }
         }
 
+        [Test] static void GrepOnServer()
+        {
+            if (Path.DirectorySeparatorChar == '\\') return;
+            var d = Path.Combine(_tmp, "site it's");
+            Directory.CreateDirectory(Path.Combine(d, "inc/.git"));
+            void put(string n, byte[] b) => File.WriteAllBytes(Path.Combine(d, n), b);
+            put("index.php", Encoding.UTF8.GetBytes("<?php\n\t$category = 'Привет'; // $1 a:b\nCategory\n"));
+            put("inc/old.php", TextEnc.Get("windows-1251").Encode("<?php\r\n  $lang = 'Привет, $category';\r\n"));
+            put("inc/.git/x.php", Encoding.UTF8.GetBytes("$category"));
+            put("app.min.js", Encoding.UTF8.GetBytes(new string('x', 5000) + "$category\n"));
+            put("pic.png", new byte[] { 0x89, 0, 1, (byte)'$', (byte)'c', (byte)'a', (byte)'t', (byte)'e', (byte)'g', (byte)'o', (byte)'r', (byte)'y' });
+            string run(string text, string masks = "*.*", bool sub = true, bool cs = true, bool rx = false, bool word = false)
+            {
+                var q = new SearchQuery { Text = text, Case = cs, Regex = rx, Word = word };
+                var i = new System.Diagnostics.ProcessStartInfo("/bin/sh") { RedirectStandardOutput = true, RedirectStandardError = true };
+                i.ArgumentList.Add("-c"); i.ArgumentList.Add(Grep.Command(d, q, masks, sub));
+                using (var p = System.Diagnostics.Process.Start(i)!)
+                {
+                    var m = new MemoryStream();
+                    p.StandardOutput.BaseStream.CopyTo(m);
+                    A.Eq("", p.StandardError.ReadToEnd());
+                    return string.Join(" ", Grep.Parse(m.ToArray(), "/www", q.Build()).Select(h => h.Shown + ":" + h.Line + (h.MatchLength > 0 ? "=" + h.Text.Substring(h.Start, h.Length) : "")));
+                }
+            }
+            A.Eq("app.min.js:1 inc/old.php:2=$category index.php:2=$category", run("$category"));
+            A.Eq("inc/old.php:2=$category index.php:2=$category", run("$category", "*.php"));
+            A.Eq("index.php:2=$category", run("$category", "*.php", false));
+            A.Eq("inc/old.php:2=Привет index.php:2=Привет", run("Привет"));
+            A.Eq("inc/old.php:2=Привет index.php:2=Привет", run("привет", "*.*", true, false));
+            A.Eq("index.php:2=category index.php:3=Category", run("category", ".php", false, false, false, true));
+            A.Eq("index.php:2=$1 a:b", run("\\$\\d\\s+a:b", "*.php", true, true, true));
+            A.Eq("index.php:2=' index.php:2='", run("'", "index.php") + " " + run("'", "index.php"));
+            A.Eq("", run("$(touch x)`id`"));
+            A.Eq("inc/old.php:2=Прив\u0435т index.php:2=Прив\u0435т".Replace("inc/old.php:2=Привет ", ""), run("Прив[её]т", "*.php", true, true, true));
+            A.True(!File.Exists(Path.Combine(d, "x")));
+            A.Throws<ArgumentException>(() => Grep.Command("/", new SearchQuery { Text = "a\nb" }, "", true));
+        }
+
+        [Test] static void Http()
+        {
+            var c = new HttpCall { Url = "site.test/a.php?x=1#top", Params = "q=два слова & ещё\r\ninfo_hash=%12%AB%cd\nid[]=5\n\nflag" };
+            A.Eq("http://site.test/a.php?x=1&q=%D0%B4%D0%B2%D0%B0%20%D1%81%D0%BB%D0%BE%D0%B2%D0%B0%20%26%20%D0%B5%D1%89%D1%91&info_hash=%12%AB%cd&id[]=5&flag", c.Address);
+            var cut = HttpCall.Cut("http://a/b.php?q=%D0%B4%D0%B2%D0%B0+x&info_hash=%12%AB%CD&e=&z");
+            A.Eq("http://a/b.php|q=два x|info_hash=%12%AB%CD|e=|z", cut.url + "|" + cut.query.Replace("\r\n", "|"));
+            var back = HttpCall.FromJson(Json.ParseObject(Json.Write(c.ToJson())));
+            A.Eq(c.Address, back.Address);
+            // a small server of its own
+            var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            l.Start();
+            int port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
+            string got = "";
+            HttpAnswer ask(HttpCall q, string answer, byte[]? body = null)
+            {
+                var t = System.Threading.Tasks.Task.Run(() =>
+                {
+                    using (var s = l.AcceptTcpClient())
+                    {
+                        var n = s.GetStream();
+                        var b = new byte[65536]; int k = 0;
+                        while (true)
+                        {
+                            k += n.Read(b, k, b.Length - k);
+                            got = Encoding.UTF8.GetString(b, 0, k);
+                            int h = got.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+                            if (h < 0) continue;
+                            var len = Regex.Match(got, @"Content-Length: (\d+)", RegexOptions.IgnoreCase);
+                            if (!len.Success || k >= h + 4 + int.Parse(len.Groups[1].Value)) break;
+                        }
+                        body ??= new byte[0];
+                        var a = Encoding.UTF8.GetBytes(answer.Replace("\n", "\r\n") + "\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n").Concat(body).ToArray();
+                        n.Write(a, 0, a.Length);
+                    }
+                });
+                q.Url = "http://127.0.0.1:" + port + q.Url;
+                var r = q.Send(CancellationToken.None, 10000);
+                t.Wait();
+                return r;
+            }
+            var r1 = ask(new HttpCall { Method = "POST", Url = "/ajax.php", Params = "name=Жук\na=1", Cookies = "sid=1\nuid=5", Headers = "X-Requested-With: XMLHttpRequest\nUser-Agent: uTorrent/3.5" }, "HTTP/1.1 500 Oops\nContent-Type: application/json\nSet-Cookie: sid=2; path=/; expires=Wed, 01 Jan 2031 00:00:00 GMT\nSet-Cookie: uid=; Max-Age=0\nSet-Cookie: new=x", Encoding.UTF8.GetBytes("{\"a\":[1,2]}"));
+            A.True(got.StartsWith("POST /ajax.php HTTP/1.1") && got.Contains("name=%D0%96%D1%83%D0%BA&a=1") && got.Contains("Cookie: sid=1; uid=5") && got.Contains("User-Agent: uTorrent/3.5") && got.Contains("X-Requested-With: XMLHttpRequest") && got.Contains("application/x-www-form-urlencoded"), got);
+            A.Eq("500 Oops", r1.Status + " " + r1.Reason);
+            A.True(r1.Text(out var lang).Contains("\n") && lang == "json", r1.Text(out _));
+            A.Eq("sid=2|new=x", r1.Cookies("sid=1\nuid=5").Replace("\r\n", "|"));
+            var peers = new byte[] { 10, 0, 0, 1, 0x1A, 0xE1, 127, 0, 0, 1, 0, 80 };
+            var r2 = ask(new HttpCall { Url = "/announce.php?passkey=x", Params = "info_hash=%00%FF" }, "HTTP/1.1 200 OK\nContent-Type: text/plain", Encoding.ASCII.GetBytes("d8:intervali1800e5:peers12:").Concat(peers).Concat(Encoding.ASCII.GetBytes("e<br>")).ToArray());
+            A.True(got.StartsWith("GET /announce.php?passkey=x&info_hash=%00%FF HTTP"), got);
+            A.True(r2.Text(out _).Contains("interval: 1800") && r2.Text(out _).Contains("(2) 10.0.0.1:6881, 127.0.0.1:80") && r2.Text(out _).Contains("<br>"), r2.Text(out _));
+            var r3 = ask(new HttpCall { Url = "/go", Headers = "Referer: http://x/" }, "HTTP/1.1 302 Found\nLocation: /login.php");
+            A.Eq("302 /login.php", r3.Status + " " + r3.Header("location"));
+            A.Throws<IOException>(() => new HttpCall { Url = "ftp://x" }.Send(CancellationToken.None));
+            l.Stop();
+            A.Throws<IOException>(() => new HttpCall { Url = "http://127.0.0.1:" + port }.Send(CancellationToken.None, 3000));
+            A.Eq(null, Bencode.Show(Encoding.ASCII.GetBytes("define('x')")));
+            A.Eq("{\n  failure reason: \"Нет\"\n}", Bencode.Show(Encoding.UTF8.GetBytes("d14:failure reason6:Нетe")));
+        }
+
+        [Test] static void Hotkeys()
+        {
+            foreach (var k in new[] { "Ctrl+N", "Ctrl+Shift+F", "Ctrl+Alt+C", "F3", "Shift+F12", "Alt+Left", "Ctrl+,", "Ctrl+`", "Ctrl+\\", "Alt+0", "Ctrl+Alt+Shift+F24", "Ctrl+Num5", "Ctrl+Enter", "Ctrl+=" }) { var (vk, m) = Hotkey.Parse(k); A.True(vk != 0, k); A.True(Hotkey.Same(k, Hotkey.Text(vk, m)), k + " " + Hotkey.Text(vk, m)); }
+            A.Eq((0, 0), Hotkey.Parse("Ctrl+Num +"));
+            A.Eq((0x7B, Hotkey.Shift), Hotkey.Parse("Shift+F12"));
+            A.True(Hotkey.Same("Alt+Shift+F", "Shift+Alt+F") && !Hotkey.Same("", ""));
+            A.Eq("||", Hotkey.Refuse('K', Hotkey.Ctrl) + "|" + Hotkey.Refuse(0x78, 0) + "|" + Hotkey.Refuse(0x26, Hotkey.Ctrl | Hotkey.Shift));
+            A.Eq("keys.text keys.needCtrl keys.tabs keys.windows keys.notKey", string.Join(" ", Hotkey.Refuse('C', Hotkey.Ctrl), Hotkey.Refuse('C', Hotkey.Shift), Hotkey.Refuse('3', Hotkey.Ctrl), Hotkey.Refuse(0x09, Hotkey.Ctrl), Hotkey.Refuse(0x5B, 0)));
+            // the commands of the program: no keys twice
+            var used = Regex.Matches(File.ReadAllText(Path.Combine(Root, "src/Notepad/MainWindow.Commands.cs")), @"(?<![\w.])(?:Add|ed|sci)\(""(\w+)"", (?:Fa\.\w+|""""), ""([^""]+)""").Cast<Match>().Select(m => (id: m.Groups[1].Value, keys: m.Groups[2].Value.Replace(@"\\", @"\"))).Where(x => Hotkey.Parse(x.keys).vk != 0).ToList();
+            A.True(used.Count > 60, used.Count + "");
+            A.Eq("full,stepInto", string.Join(" ", used.GroupBy(x => Hotkey.Parse(x.keys)).Where(g => g.Count() > 1).Select(g => string.Join(",", g.Select(x => x.id)))));
+        }
+
         // ------------------------------------------------------------------ a copy of a database
 
         static IEnumerable<string> Servers() => (Environment.GetEnvironmentVariable("ACN_MYSQL") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
