@@ -1293,6 +1293,7 @@ namespace ArtCore.Notepad
             var far = new RemoteSite { Id = "far", Name = "Мой сайт", Protocol = "sftp", Host = "127.0.0.1", Port = 1, User = "x", Secret = ServerLink.Hide("x"), Folder = "/var/www" };
             Sites.Add(far);
             FindOnServer(far, "/var/www/tracker");
+            await Idle();
             ok("a server to search on", FindSite == far && _ffRemote.IsVisible && !_ffReplace.IsVisible && _ffRemote.Text == "/var/www/tracker");
             _ffText.Text = "passkey";
             await Shot("41-dark-search-server");
@@ -1300,7 +1301,7 @@ namespace ArtCore.Notepad
             ok("no connection is said in words", _ffHits.Count == 0 && _resTitle.Text.Length > 5, _resTitle.Text);
             Sites.Remove(far);
             FillWhere();
-            ok("only this computer", FindSite == null && _ffLocal.Visibility == Visibility.Visible && _ffWhere.Visibility == Visibility.Collapsed);
+            ok("only this computer", FindSite == null && _ffLocal.Visibility == Visibility.Visible && _ffRemote.Visibility == Visibility.Collapsed);
             HideResults();
 
             // ---------------------------------------------------------- the database: why slow, copy, load

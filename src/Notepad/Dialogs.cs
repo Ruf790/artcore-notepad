@@ -23,6 +23,7 @@ namespace ArtCore.Notepad
         protected Dialog(Window owner, string title, double width)
         {
             Owner = owner;
+            title = title.TrimEnd('…');
             Title = title;
             Width = width;
             SizeToContent = SizeToContent.Height;

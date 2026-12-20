@@ -10,6 +10,10 @@
 
 ![База данных](docs/database.png)
 
+![Почему запрос медленный](docs/explain.png)
+
+![Проверка безопасности](docs/security.png)
+
 ![Отладка PHP](docs/debug.png)
 
 ![Светлая тема с классической панелью](docs/classic.png)

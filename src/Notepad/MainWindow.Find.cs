@@ -346,6 +346,7 @@ namespace ArtCore.Notepad
                 p.Children.Add(l);
                 var t = new TextBox { Text = text };
                 t.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter) { var _ = FindFiles(); e.Handled = true; } };
+                t.Tag = l;
                 p.Children.Add(t);
                 return t;
             }
@@ -417,7 +418,7 @@ namespace ArtCore.Notepad
             Visibility vis(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
             _ffWhere.Visibility = vis(_ffWhere.Items.Count > 1);
             _ffRemote.Visibility = vis(far);
-            _ffLocal.Visibility = _ffTabs.Visibility = _ffReplace.Visibility = vis(!far);
+            _ffLocal.Visibility = _ffTabs.Visibility = _ffReplace.Visibility = _ffWith.Visibility = ((UIElement)_ffWith.Tag).Visibility = vis(!far);
         }
 
         internal void FindOnServer(RemoteSite s, string folder)

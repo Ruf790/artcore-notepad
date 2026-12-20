@@ -744,7 +744,7 @@ namespace ArtCore.Notepad.Core
             Add("ex.allTemp", "Читает её подряд, строк примерно {0}.", "Reads it in a row, about {0} rows.");
             Add("ex.small", "Читает таблицу целиком, строк: {0}. Она маленькая, так и должно быть.", "Reads the whole table, rows: {0}. It is small, this is fine.");
             Add("ex.joinAll", "Соединяет таблицы перебором: на каждую порцию строк выше читает эту таблицу заново. Нужен индекс по колонке из условия JOIN.", "Joins by going through everything: reads this table again for every portion of rows above. It needs an index on the column of the JOIN.");
-            Add("ex.sort", "Потом сортирует найденное сама, индекс для ORDER BY не подошёл.", "Then sorts what was found by itself, no index fits the ORDER BY.");
+            Add("ex.sort", "Потом сервер ещё сортирует найденное: индекс для ORDER BY не подошёл.", "Then sorts what was found by itself, no index fits the ORDER BY.");
             Add("ex.temporary", "Складывает строки во временную таблицу (GROUP BY, DISTINCT или сортировка по другой таблице).", "Puts the rows into a temporary table (GROUP BY, DISTINCT or sorting by another table).");
             Add("ex.covering", "Хватает одного индекса, сама таблица не читается. Это хорошо.", "The index alone is enough, the table itself is not read. That is good.");
             Add("ex.dependent", "Этот вложенный запрос выполняется заново для каждой строки внешнего. Часто быстрее переписать его через JOIN.", "This inner query runs again for every row of the outer one. A JOIN is often quicker.");
@@ -788,7 +788,7 @@ namespace ArtCore.Notepad.Core
             Add("bak.rows", "со строками", "with rows");
             Add("bak.rowsTip", "Без галочки сохранится только устройство таблицы, без строк. Удобно для сессий и списка пиров.", "Without a tick only the structure is kept, not the rows. Good for sessions and the list of peers.");
             Add("bak.view", "представление", "view");
-            Add("bak.size", "{0} строк, {1}", "{0} rows, {1}");
+            Add("bak.size", "строк: {0}, {1}", "rows: {0}, {1}");
             Add("bak.programs", "Триггеры, процедуры, функции, события", "Triggers, procedures, functions, events");
             Add("bak.zip", "Сжать (.gz)", "Compress (.gz)");
             Add("bak.hint", "Сайт может работать дальше, копия делается на один момент времени (для таблиц InnoDB). Файл подойдёт и для phpMyAdmin.", "The site can go on working, the copy is of one moment (for InnoDB tables). phpMyAdmin can read the file too.");
