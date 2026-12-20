@@ -9,7 +9,7 @@ namespace ArtCore.Notepad
     static class EditorStyle
     {
         public const int MarkBookmark = 1, MarkView = 2, MarkError = 3, MarkWarning = 4;
-        public const int IndWord = 8, IndFind = 9, IndError = 10, IndWarning = 11;
+        public const int IndWord = 8, IndFind = 9, IndError = 10, IndWarning = 11, IndColor = 12;
         public const int MarginLines = 0, MarginMarks = 1, MarginChanges = 2, MarginFold = 3;
 
         /// <summary>Called once for a new window.</summary>
@@ -51,6 +51,7 @@ namespace ArtCore.Notepad
                 s.Call(M.MarkerDefine, MarkWarning, C.SC_MARK_EMPTY);
                 s.Call(M.IndicSetStyle, IndError, C.INDIC_FULLBOX);
                 s.Call(M.IndicSetStyle, IndWarning, C.INDIC_HIDDEN);
+                s.Call(M.IndicSetStyle, IndColor, C.INDIC_HIDDEN);
                 s.Call(M.SetExtraAscent, 0);
                 return;
             }
@@ -72,6 +73,9 @@ namespace ArtCore.Notepad
             s.Call(M.MarkerDefine, MarkWarning, C.SC_MARK_CIRCLE);
             s.Call(M.IndicSetStyle, IndError, C.INDIC_SQUIGGLE);
             s.Call(M.IndicSetStyle, IndWarning, C.INDIC_SQUIGGLE);
+            // the bar under #d4453c has the colour that is its value
+            s.Call(M.IndicSetStyle, IndColor, C.INDIC_COMPOSITIONTHICK);
+            s.Call(M.IndicSetFlags, IndColor, C.SC_INDICFLAG_VALUEFORE);
             s.Call(M.SetMouseDwellTime, 350);
             s.Call(M.CallTipUseStyle, 0);
             foreach (var m in new[] { C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN, C.SC_MARKNUM_HISTORY_SAVED, C.SC_MARKNUM_HISTORY_MODIFIED, C.SC_MARKNUM_HISTORY_REVERTED_TO_MODIFIED })
@@ -161,6 +165,8 @@ namespace ArtCore.Notepad
             s.Call(M.StyleSetBack, C.STYLE_CALLTIP, c("panel"));
             s.Call(M.CallTipSetFore, c("text"));
             s.Call(M.CallTipSetBack, c("panel"));
+            s.Call(M.CallTipSetForeHlt, c("accent"));
+            s.Call(M.CallTipSetPosition, 1);
             s.Call(M.MarkerSetFore, MarkBookmark, c("accent"));
             s.Call(M.MarkerSetBack, MarkBookmark, c("accent"));
             void hist(int m, string key) { s.Call(M.MarkerSetBack, m, c(key)); s.Call(M.MarkerSetFore, m, c(key)); }

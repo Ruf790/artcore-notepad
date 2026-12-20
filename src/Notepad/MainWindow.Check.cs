@@ -36,9 +36,25 @@ namespace ArtCore.Notepad
                     _tools[tool] = await Task.Run(() => Checks.Find(tool, chosen));
                 }
                 var exe = tool.Length > 0 ? _tools[tool] : "";
-                if (tool.Length > 0 && exe.Length == 0) { ShowProblems(); return; }
+                if (tool == "node" && exe.Length == 0) { ShowProblems(); return; }
                 List<Problem> found;
-                try { found = await Task.Run(() => Checks.Run(lang, text, exe)); _checkError = ""; }
+                if (lang.Id == "php" && exe.Length > 0) OwnPhp(exe);
+                // scripts inside of a page: when there is node.exe, without asking for it
+                bool scripts = (lang.Id == "php" || lang.Id == "html") && text.IndexOf("<script", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (scripts && !_tools.ContainsKey("node")) _tools["node"] = await Task.Run(() => Checks.Find("node", S.NodePath));
+                var node = scripts ? _tools["node"] : "";
+                var functions = lang.Id == "php" && S.CheckVars ? Php : null;
+                try
+                {
+                    found = await Task.Run(() =>
+                    {
+                        var r = exe.Length > 0 || tool.Length == 0 ? Checks.Run(lang, text, exe) : new List<Problem>();
+                        if (functions != null && !r.Any(p => !p.Warning)) r.AddRange(PhpVars.Check(text, functions));
+                        if (node.Length > 0) r.AddRange(Checks.PageScripts(text, node));
+                        return r.OrderBy(p => p.Start).ToList();
+                    });
+                    _checkError = "";
+                }
                 catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException || ex is TimeoutException || ex is InvalidOperationException || ex is UnauthorizedAccessException)
                 {
                     _checkError = ex.Message;
@@ -108,7 +124,7 @@ namespace ArtCore.Notepad
                 _stErr.Text = Loc.T(tool == "php" ? "check.noPhp" : "check.noNode");
                 _stErr.Fg("muted");
                 _errButton.ToolTip = Loc.T("check.tipTool");
-                return;
+                if (d.Problems.Count == 0) return;
             }
             if (_checkError.Length > 0) { _stErr.Text = Loc.T("check.failed", _checkError); _stErr.Fg("error"); _errButton.ToolTip = null; return; }
             if (d.CheckedVersion < 0) { _stErr.Text = ""; return; }
@@ -148,13 +164,14 @@ namespace ArtCore.Notepad
 
         static string Tip(Doc d, int line) => string.Join("\n", d.Problems.Where(p => p.Line - 1 == line).Select(p => p.Message).Distinct());
 
-        void ProblemTip(EditorView v, int pos)
+        bool ProblemTip(EditorView v, int pos)
         {
             var d = v.Doc;
-            if (d == null || pos < 0 || d.Problems.Count == 0 || d.CheckedVersion != d.Version) return;
-            if (v.Sci.Int(M.IndicatorValueAt, EditorStyle.IndError, pos) == 0 && v.Sci.Int(M.IndicatorValueAt, EditorStyle.IndWarning, pos) == 0) return;
+            if (d == null || pos < 0 || d.Problems.Count == 0 || d.CheckedVersion != d.Version) return false;
+            if (v.Sci.Int(M.IndicatorValueAt, EditorStyle.IndError, pos) == 0 && v.Sci.Int(M.IndicatorValueAt, EditorStyle.IndWarning, pos) == 0) return false;
             var t = Tip(d, v.Sci.LineOf(pos));
             if (t.Length > 0) v.Sci.Str(M.CallTipShow, pos, t);
+            return t.Length > 0;
         }
     }
 }

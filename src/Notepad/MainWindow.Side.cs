@@ -43,6 +43,9 @@ namespace ArtCore.Notepad
             add("search", Fa.MagnifyingGlass, Loc.T("side.search") + " (Ctrl+Shift+F)");
             add("outline", Fa.ListUl, Loc.T("side.outline"));
             add("marks", Fa.Bookmark, Loc.T("side.marks"));
+            add("server", Fa.Server, Loc.T("side.server"));
+            add("git", Fa.CodeBranch, Loc.T("side.git"));
+            add("history", Fa.ClockRotateLeft, Loc.T("side.history"));
             return b;
         }
 
@@ -98,6 +101,11 @@ namespace ArtCore.Notepad
             _marks = new ListBox();
             _marks.PreviewMouseLeftButtonUp += (s, e) => Dispatcher.BeginInvoke(new Action(() => { if (_marks.SelectedItem is ListBoxItem i && i.Tag is int l) { Sci.GoToLine(l); _view.FocusEditor(); } }));
             g.Children.Add(_marks);
+            _serverPanel = (FrameworkElement)BuildServer();
+            g.Children.Add(_serverPanel);
+            _gitPanel = (FrameworkElement)BuildGit();
+            g.Children.Add(_gitPanel);
+            g.Children.Add((FrameworkElement)BuildHistory());
             p.Children.Add(g);
             return p;
         }
@@ -118,6 +126,9 @@ namespace ArtCore.Notepad
             _findFiles.Visibility = vis(v == "search");
             _outline.Visibility = vis(v == "outline");
             _marks.Visibility = vis(v == "marks");
+            _serverPanel.Visibility = vis(v == "server");
+            _gitPanel.Visibility = vis(v == "git");
+            _history.Visibility = vis(v == "history");
             _sideTitle.Text = Loc.T("side." + v);
             _sideTools.Children.Clear();
             void tool(string icon, string tip, Action a) => _sideTools.Children.Add(Ui.IconButton(icon, tip, a, 11.5, 26, 24));
@@ -128,9 +139,22 @@ namespace ArtCore.Notepad
                 tool(Fa.Rotate, Loc.T("tree.refresh") + " (F5)", LoadTree);
                 tool(Fa.FolderOpen, Loc.T("cmd.openFolder"), PickFolder);
             }
+            if (v == "server")
+            {
+                tool(Fa.Plus, Loc.T("server.add"), () => EditSite(null));
+                if (Sites.Count > 0)
+                {
+                    tool(Fa.Pen, Loc.T("server.edit"), () => EditSite(Site));
+                    tool(Fa.TrashCan, Loc.T("server.remove"), RemoveSite);
+                    tool(Fa.Rotate, Loc.T("tree.refresh"), LoadServer);
+                }
+                if (S.SidePanel) ShowServer();
+            }
+            if (v == "git") { tool(Fa.Rotate, Loc.T("tree.refresh"), () => { var _ = LoadGit(); }); if (_ready && S.SidePanel) { var _ = LoadGit(); } }
+            if (v == "history") ShowHistory();
             if (v == "outline") ShowOutline();
             if (v == "marks") ShowMarks();
-            if (v == "folder" && Cur != null) SelectInTree(Cur.Path);
+            if (v == "folder" && Cur != null) SelectInTree(Cur.Remote != null ? "" : Cur.Path);
         }
 
         // ------------------------------------------------------------------ folder

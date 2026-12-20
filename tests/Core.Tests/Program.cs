@@ -739,10 +739,14 @@ namespace ArtCore.Notepad.Tests
                 A.True(!Regex.IsMatch(k.Value[1], @"\p{IsCyrillic}"), "Russian in the English text: " + k.Key);
             }
             var code = string.Join("\n", Directory.GetFiles(Path.Combine(Root, "src"), "*.cs", SearchOption.AllDirectories).Where(f => !f.EndsWith("SelfTest.cs")).Select(File.ReadAllText));
-            var used = Regex.Matches(code, @"(?:Loc\.(?:T|Plural)|Sub|Head|Check|Choice|check|add)\(\s*""([^""]+)""").Cast<Match>().Select(m => m.Groups[1].Value).Where(k => !k.EndsWith(".")).ToList();
+            var used = Regex.Matches(code, @"(?:Loc\.(?:T|Plural)|Sub|Head|Check|Choice|check|add|row|Ask)\(\s*""([a-z]+\.[^""]+)""").Cast<Match>().Select(m => m.Groups[1].Value).Where(k => !k.EndsWith(".")).ToList();
             used.AddRange(Regex.Matches(code, @"(?<![\w.])(?:Add|ed|sci)\(""(\w+)"", (?:Fa\.\w+|""""), """).Cast<Match>().Select(m => "cmd." + m.Groups[1].Value));
+            used.AddRange(Regex.Matches(code, @"(?:tool|Button)\(Fa\.\w+, ""(\w+\.\w+)""").Cast<Match>().Select(m => m.Groups[1].Value));
+            used.AddRange(Regex.Matches(code, @"Button\(Fa\.\w+, ""(\w+\.\w+)""").Cast<Match>().Select(m => m.Groups[1].Value + "Tip"));
+            used.AddRange(Regex.Matches(code, @"head\(""(\w+\.\w+)""").Cast<Match>().Select(m => m.Groups[1].Value));
+            used.AddRange("MADRNU".Select(c => "git.state" + c));
             used.AddRange(Regex.Matches(code, @"\? ""([a-z]+\.\w+)"" : ""([a-z]+\.\w+)""").Cast<Match>().SelectMany(m => new[] { m.Groups[1].Value, m.Groups[2].Value }));
-            var rail = new[] { "key", "folder", "search", "outline", "marks" };
+            var rail = new[] { "git.state", "x.js", "x.php", "key", "folder", "search", "outline", "marks" };
             used.AddRange(Regex.Matches(File.ReadAllText(Path.Combine(Root, "src/Core/Json.cs")), @"Error\(""(\w+)""\)").Cast<Match>().Select(m => "json." + m.Groups[1].Value));
             used = used.Where(k => k != "json.").ToList();
             A.Eq("", string.Join(" ", used.Distinct().Where(k => !keys.ContainsKey(k) && !rail.Contains(k))), "texts that do not exist");

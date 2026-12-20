@@ -140,7 +140,7 @@ namespace ArtCore.Notepad
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
             foreach (var s in new[] { "admin", "include", "languages", "templates", "uploads" }) Directory.CreateDirectory(Path.Combine(dir, s));
             void put(string name, string text, string enc = "utf-8") => File.WriteAllBytes(Path.Combine(dir, name), TextEnc.Get(enc).Encode(text.Replace("\r\n", "\n").Replace("\n", "\r\n")));
-            put("browse.php", Php, "windows-1251");
+            put("browse.php", PhpSample, "windows-1251");
             put("include/functions.php", "<?php\n\nfunction category_name(int $category): string\n{\n    return CATEGORIES[$category] ?? 'Другое';\n}\n");
             put("include/class_torrent.php", "<?php\n\nclass Torrent\n{\n    private int $category = 0;\n\n    public function __construct(int $category)\n    {\n        $this->category = $category;\n    }\n}\n");
             put("include/init.php", "<?php\n$db = new mysqli('localhost', 'user', '', 'tracker');\n");
@@ -165,7 +165,7 @@ namespace ArtCore.Notepad
             ok("the empty first tab gave its place", _docs.Count == 4, _docs.Count);
             eq("encoding", "windows-1251", d.Encoding.Id);
             eq("line ends", "CrLf", d.Eol.ToString());
-            eq("text", Php.Replace("\r\n", "\n"), TextOf(d).Replace("\r\n", "\n"));
+            eq("text", PhpSample.Replace("\r\n", "\n"), TextOf(d).Replace("\r\n", "\n"));
             ok("-n22", Sci.CaretLine == 21, Sci.CaretLine + 1);
             ok("PHP highlighting", Sci.Int(M.GetStyleIndexAt, TextByte("function get")) == 121, Sci.Int(M.GetStyleIndexAt, TextByte("function get")));
             ok("PHP comment", Sci.Int(M.GetStyleIndexAt, TextByte("список раздач")) == 124, Sci.Int(M.GetStyleIndexAt, TextByte("список раздач")));
@@ -184,7 +184,7 @@ namespace ArtCore.Notepad
             ok("the Down key reaches the editor", Sci.CaretLine == line + 1, Sci.CaretLine);
             await Press(0x24);
             await Press(0x0D);
-            ok("the Enter key", Sci.LineCount == Php.Split('\n').Length + 1);
+            ok("the Enter key", Sci.LineCount == PhpSample.Split('\n').Length + 1);
             Sci.Call(M.Undo);
             ok("undo: saved state again", !d.IsDirty);
 
@@ -369,6 +369,204 @@ namespace ArtCore.Notepad
             CheckAgain();
             CloseDoc(bad);
 
+            // ---------------------------------------------------------- 2.0: snippets, macros, colours, PHP
+            var n2 = NewDoc("", "", Languages.Get("php"));
+            Sci.ReplaceAllText("<?php\r\n");
+            Sci.Call(M.Colourise, 0, -1);
+            Sci.Call(M.GotoPos, Sci.Length);
+            TypeText("forek");
+            Sci.Call(M.AutoCCancel);
+            await Press(0x09);
+            eq("a snippet: the first field is selected", "items", Sci.Selected);
+            TypeText("rows");
+            Sci.Call(M.AutoCCancel);
+            await Press(0x09);
+            eq("Tab goes to the second", "key", Sci.Selected);
+            TypeText("k");
+            await Press(0x09); TypeText("v"); await Press(0x09); TypeText("x();");
+            eq("the snippet is filled in", "<?php\r\nforeach ($rows as $k => $v) {\r\n    x();\r\n}", Sci.Text);
+            Sci.ReplaceAllText("<?php\r\n");
+            Sci.Call(M.GotoPos, Sci.Length);
+            TypeText("for");
+            Sci.Call(M.AutoCCancel);
+            await Press(0x09);
+            TypeText("n");
+            ok("copies of a field are typed together", Sci.Text.Contains("for ($n = 0; $n < count; $n++)"), Sci.Text);
+            _fields = null;
+
+            Sci.ReplaceAllText("a\r\nb\r\nc\r\nd");
+            Sci.Call(M.GotoPos, 0);
+            Run("macroRecord");
+            TypeText("- ");
+            Sci.Call(M.LineEnd);
+            TypeText(";");
+            Sci.Call(M.LineDown);
+            Sci.Call(M.Home);
+            Run("macroRecord");
+            SelfTest.Note("macro: " + string.Join(", ", _macro.Select(m => m.Command + m.Message + m.Text)));
+            Run("macroPlay");
+            eq("a macro is repeated", "- a;\r\n- b;\r\nc\r\nd", Sci.Text);
+            Run("macroEnd");
+            ok("to the end of the text", Sci.Text.StartsWith("- a;\r\n- b;\r\n- c;\r\n"), Sci.Text);
+            Sci.Call(M.Undo);
+            eq("undone at once", "- a;\r\n- b;\r\nc\r\nd", Sci.Text);
+
+            Sci.ReplaceAllText("<?php\r\n$c = '#d4453c';\r\n$x = ");
+            await Idle(800);
+            ok("a colour is shown", Sci.Int(M.IndicatorValueAt, EditorStyle.IndColor, Sci.LineStart(1) + 7) != 0);
+            Sci.Call(M.GotoPos, Sci.LineStart(1) + 8);
+            ok("the colour under the cursor", ColorHere()?.rgb == 0xd4453c);
+            Sci.Call(M.GotoPos, Sci.Length);
+            Sci.Call(M.Colourise, 0, -1);
+            TypeText("str_replace(");
+            ok("the parameters of a function", _tip && Sci.Int(M.CallTipActive) != 0);
+            TypeText("'a', ");
+            ok("they stay for the second one", _tip);
+            await Shot("11-dark-parameters");
+            ok("functions of the installed PHP", Php.Count > 1500 && Php.Get("array_first") != null == Checks.VersionOf(_tools["php"]).StartsWith("8.5"), Php.Count);
+            CloseTip();
+            Sci.ReplaceAllText("<?php\r\nfunction f() {\r\n    $total = 1;\r\n    return $totl;\r\n}\r\n");
+            for (int i = 0; i < 60 && n2.CheckedVersion != n2.Version; i++) await Task.Delay(200);
+            ok("a misprint in a variable", n2.Problems.Count == 1 && n2.Problems[0].Warning && n2.Problems[0].Line == 4, n2.Problems.FirstOrDefault()?.Message);
+            SetLanguage(n2, Languages.Get("markdown"), true);
+            Sci.ReplaceAllText("# ArtCore Notepad\r\n\r\nТекст **жирный**, *курсив*, `код` и [ссылка](readme.txt).\r\n\r\n- [x] сравнение\r\n- [ ] ещё\r\n\r\n| Функция | Клавиша |\r\n|---|:-:|\r\n| Найти | Ctrl+F |\r\n\r\n> Цитата\r\n\r\n```php\r\necho 1;\r\n```\r\n");
+            Run("preview");
+            await Idle(700);
+            ok("the Markdown preview", _md != null && _mdLines.Count == 6, _mdLines.Count);
+            await Shot("12-dark-markdown");
+            Run("preview");
+            ok("the preview is closed", _md == null);
+            answer = 1;
+            CloseDoc(n2);
+
+            Show(d);
+            var pd = ((System.Windows.Documents.IDocumentPaginatorSource)PrintDocument(794, 1123)).DocumentPaginator;
+            pd.ComputePageCount();
+            ok("the pages for the printer", pd.PageCount == 1, pd.PageCount);
+            ok("coloured HTML", Html(true).Contains("<span style=\"color:#1a4fc0\">function</span>"));
+
+            int nl = Sci.LineCount;
+            Open(P("details.php"));
+            Sci.ReplaceAllText("<?php\r\necho category_name(1);\r\n");
+            Sci.Call(M.GotoPos, Sci.LineStart(1) + 8);
+            GoToDefinition();
+            for (int i = 0; i < 40 && Cur!.Name != "functions.php"; i++) await Task.Delay(100);
+            ok("F12 goes to the declaration", Cur!.Name == "functions.php" && Sci.CaretLine == 2, Cur.Name + ":" + (Sci.CaretLine + 1));
+            GoBack();
+            ok("and back", Cur!.Name == "details.php" && Sci.CaretLine == 1, Cur.Name);
+            File.WriteAllText(P("admin/broken.php"), "<?php\necho 1\necho 2;\n");
+            await CheckFolder();
+            ok("the whole folder is checked", _ffHits.Any(h => h.Path.EndsWith("broken.php") && h.Line == 3 && h.Text.StartsWith("✕")), _resTitle.Text);
+            File.Delete(P("admin/broken.php"));
+
+            // ---------------------------------------------------------- history, comparing
+            Save(Cur);
+            S.SideView = "history"; S.SidePanel = true;
+            ShowSide();
+            await Idle(400);
+            ok("the version before the save is kept", FileHistory.List(Cur.Path).Count == 1 && _history.Items.Count >= 2, _history.Items.Count);
+            var old = TextFile.FromBytes(FileHistory.Read(FileHistory.List(Cur.Path)[0])).Text;
+            Compare(new CompareSide("старая", "<?php\r\n// одна\r\necho 1;\r\n" + PhpSample, Cur.Lang), new CompareSide("новая", "<?php\r\necho 2;\r\n" + PhpSample.Replace("PER_PAGE", "LIMIT"), Cur.Lang, t1 => old = t1));
+            await Idle(900);
+            ok("comparing", _compare!.Differences == 4, _compare.Differences);
+            if (_shots != null)
+            {
+                _compare.Left = 0; _compare.Top = 0;
+                await Idle(500);
+                var keep = Hwnd; Hwnd = new System.Windows.Interop.WindowInteropHelper(_compare).Handle;
+                await Shot("13-dark-compare");
+                Hwnd = keep;
+            }
+            _compare.Take(0);
+            ok("a difference is taken over", _compare.Differences == 3 && old.StartsWith("<?php\r\n// одна\r\necho 1;"), _compare.Differences);
+            _compare.Close();
+            CloseDoc(Cur);
+            CloseDoc(_docs.First(x => x.Name == "functions.php"));
+
+            // ---------------------------------------------------------- git
+            S.SideView = "git";
+            if (Git.Exe.Length == 0) SelfTest.Note("no git here");
+            else
+            {
+                ShowSide();
+                await Idle(400);
+                ok("a folder without git", _gitForm.Visibility != Visibility.Visible);
+                await Git.Run(dir, "", "init", "-q", "-b", "main");
+                await Git.Run(dir, "", "config", "user.name", "Тест");
+                await Git.Run(dir, "", "config", "user.email", "test@example.com");
+                await LoadGit();
+                int all = _git.Files.Count;
+                ok("new files are listed", all >= 12 && _git.Branch == "main", all);
+                _gitOff.Add("readme.txt");
+                _gitMessage.Text = "Первый коммит";
+                await Commit();
+                ok("a commit without the unticked file", _git.Files.Count == 1 && _git.Files[0].Path == "readme.txt", string.Join(" ", _git.Files.Select(f => f.Path)));
+                File.AppendAllText(P("index.php"), "// новое\n");
+                File.Move(P("upload.php"), P("загрузка файла.php"));
+                await LoadGit();
+                await Shot("14-dark-git");
+                _gitOff.Clear();
+                _gitMessage.Text = "Второй \"коммит\"";
+                await Commit();
+                ok("changed, moved and Russian names", _git.Files.Count == 0, string.Join(" ", _git.Files.Select(f => f.State + f.Path)) + _infos.Children.Count);
+                Open(P("index.php"));
+                S.SideView = "history";
+                ShowSide();
+                await Idle(900);
+                ok("the commits of a file", _history.Items.Count == 5, _history.Items.Count);
+                CloseDoc(Cur!);
+            }
+            _infos.Children.Clear();
+
+            // ---------------------------------------------------------- servers (started by the CI beside the program)
+            S.SideView = "server";
+            ShowSide();
+            foreach (var kind in new[] { "ftp", "ftps", "sftp" })
+            {
+                if (!int.TryParse(Environment.GetEnvironmentVariable("ACN_" + kind.ToUpperInvariant()), out var port)) { SelfTest.Note("no " + kind + " server here"); continue; }
+                var site = new RemoteSite { Id = "test" + kind, Name = "Мой трекер (" + kind + ")", Protocol = kind, Host = "127.0.0.1", Port = port, User = kind == "sftp" ? Environment.GetEnvironmentVariable("ACN_SFTP_USER") ?? "" : "user",
+                    Secret = kind == "sftp" ? "" : ServerLink.Hide("пароль1"), KeyFile = kind == "sftp" ? Environment.GetEnvironmentVariable("ACN_SFTP_KEY") ?? "" : "", Folder = kind == "sftp" ? Environment.GetEnvironmentVariable("ACN_SFTP_DIR") ?? "/" : "/" };
+                Sites.Add(site);
+                S.Server = site.Id;
+                SaveSites();
+                FillSites();
+                answer = 0;
+                int asks = answers.Count;
+                var f = RemoteSite.Join(site.Folder, "index.php");
+                try
+                {
+                    await Link(site).Do(c => { c.Write(f, TextEnc.Get("windows-1251").Encode("<?php\r\n// Сервер\r\n")); c.Write(RemoteSite.Join(site.Folder, "style.css"), new byte[] { 65 }); });
+                    ok(kind + ": the key or certificate is asked about once", answers.Count - asks == (kind == "ftp" ? 0 : 1) && (kind == "ftp" || site.Trusted.Length > 20), answers.Count - asks);
+                    LoadServer();
+                    for (int i = 0; i < 50 && ((TreeViewItem)_serverTree.Items[0]).Items.Count < 2; i++) await Task.Delay(100);
+                    ok(kind + ": the list of files", Items((TreeViewItem)_serverTree.Items[0]).Any(x => ((RemoteItem)x.Tag).Name == "index.php"));
+                    await OpenRemote(site, (await Link(site).Do(c => c.Stat(f)))!);
+                    var rd = Cur!;
+                    ok(kind + ": opened", rd.Remote != null && rd.Name == "index.php" && rd.Encoding.Id == "windows-1251" && Sci.Text.Contains("Сервер"), rd.Name);
+                    Sci.Str(M.AppendText, 2, ";;");
+                    Save(rd);
+                    for (int i = 0; i < 80 && rd.Remote!.Waiting; i++) await Task.Delay(100);
+                    ok(kind + ": saved to the server", (await Link(site).Do(c => c.Read(f))).Length == rd.Encoding.Encode(TextOf(rd)).Length && TextOf(rd).EndsWith(";;"));
+                    if (kind == "ftp") await Shot("15-dark-server");
+                    await Task.Delay(1100);
+                    await Link(site).Do(c => c.Write(f, new byte[] { 66, 66 }));
+                    Sci.Str(M.AppendText, 1, "!");
+                    _infos.Children.Clear();
+                    Save(rd);
+                    for (int i = 0; i < 50 && _infos.Children.Count == 0; i++) await Task.Delay(100);
+                    ok(kind + ": somebody else's change is not overwritten", rd.Remote!.Waiting && _infos.Children.Count == 1 && (await Link(site).Do(c => c.Read(f))).Length == 2);
+                    await SendRemote(rd, true);
+                    ok(kind + ": overwritten when the user says so", !rd.Remote.Waiting && (await Link(site).Do(c => c.Read(f))).Length > 10);
+                    ok(kind + ": kept in the session", RemoteFile.Parse(ToSession(rd).Remote)!.Path == f);
+                    CloseDoc(rd);
+                }
+                catch (RemoteException ex) { ok(kind + " server", false, ex); }
+                _infos.Children.Clear();
+            }
+            answer = 1;
+            S.SideView = "folder";
+            ShowSide();
+
             // ---------------------------------------------------------- in files
             Show(d);
             _ffText.Text = "$category";
@@ -474,7 +672,7 @@ namespace ArtCore.Notepad
 
         int TextByte(string part) => new Utf8Map(Sci.Text).ToByte(Sci.Text.IndexOf(part, StringComparison.Ordinal));
 
-        const string Php = @"<?php
+        const string PhpSample = @"<?php
 /**
  * ArtCore Tracker - список раздач
  * Фильтр по категории, поиск и постраничный вывод

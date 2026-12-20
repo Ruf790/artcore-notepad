@@ -29,6 +29,18 @@ jobs:
           python3 tests/ftp_server.py ftps 2122 & sleep 5
           ACN_FTP=2121 ACN_FTPS=2122 dotnet run -c Release --project tests/Core.Tests
 
+      - name: SFTP against a real sshd
+        run: |
+          sudo apt-get install -y -q openssh-server > /dev/null
+          sudo useradd -m -s /bin/bash acntest && echo 'acntest:pa ss1' | sudo chpasswd
+          ssh-keygen -q -t ed25519 -N '' -f /tmp/acnkey
+          sudo mkdir -p /home/acntest/.ssh /run/sshd && sudo cp /tmp/acnkey.pub /home/acntest/.ssh/authorized_keys
+          sudo chown -R acntest /home/acntest/.ssh && sudo chmod 700 /home/acntest/.ssh
+          sudo ssh-keygen -A
+          sudo /usr/sbin/sshd -p 2223 -o PasswordAuthentication=yes -o KbdInteractiveAuthentication=no -o MaxStartups=100
+          sleep 1
+          ACN_SSH_PORT=2223 ACN_SSH_USER=acntest ACN_SSH_PASS='pa ss1' ACN_SSH_KEY=/tmp/acnkey dotnet run -c Release --project tests/Sftp.Tests
+
   windows:
     needs: tests
     runs-on: windows-latest
@@ -60,13 +72,30 @@ jobs:
           Get-ChildItem dist/ArtCoreNotepad -Include *.pdb,*.xml -Recurse | Remove-Item
           Get-ChildItem dist/ArtCoreNotepad -Recurse -File | Select-Object Name, Length | Format-Table -AutoSize
 
+      - name: Servers for the self-test
+        shell: bash
+        run: |
+          pip install -q pyftpdlib pyopenssl
+          echo "ACN_FTP=2121" >> $GITHUB_ENV; echo "ACN_FTPS=2122" >> $GITHUB_ENV
+          # the sshd that comes with Git for Windows
+          mkdir -p /tmp/ssh && cd /tmp/ssh && ssh-keygen -q -t ed25519 -N '' -f host && ssh-keygen -q -t ed25519 -N '' -f client && cp client.pub keys && mkdir -p files
+          printf 'Port 2223\nListenAddress 127.0.0.1\nHostKey /tmp/ssh/host\nAuthorizedKeysFile /tmp/ssh/keys\nStrictModes no\nPasswordAuthentication no\nSubsystem sftp internal-sftp\nPidFile none\n' > config
+          echo "ACN_SFTP=2223" >> $GITHUB_ENV; echo "ACN_SFTP_USER=$(whoami)" >> $GITHUB_ENV; echo "ACN_SFTP_KEY=$(cygpath -w /tmp/ssh/client)" >> $GITHUB_ENV; echo "ACN_SFTP_DIR=/tmp/ssh/files" >> $GITHUB_ENV
+
       - name: Self-test of the built exe + screenshots
         shell: pwsh
         run: |
+          $srv = @()
+          $srv += Start-Process python -ArgumentList "tests/ftp_server.py", "ftp", "2121" -PassThru -WindowStyle Hidden
+          $srv += Start-Process python -ArgumentList "tests/ftp_server.py", "ftps", "2122" -PassThru -WindowStyle Hidden
+          $srv += Start-Process "C:\Program Files\Git\usr\bin\bash.exe" -ArgumentList "-lc", "`"/usr/bin/sshd -D -e -f /tmp/ssh/config 2> /tmp/ssh/log`"" -PassThru -WindowStyle Hidden
+          Start-Sleep 5
           Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
           Remove-Item "$env:TEMP\artcore_notepad_*.txt" -ErrorAction SilentlyContinue
           $p = Start-Process -FilePath "dist\ArtCoreNotepad\ArtCoreNotepad.exe" -ArgumentList "--screenshot", "$pwd\shots" -Wait -PassThru
           Write-Host "exit code: $($p.ExitCode)"
+          $srv | Stop-Process -Force -ErrorAction SilentlyContinue
+          Copy-Item "C:\Program Files\Git\tmp\ssh\log", "$env:TEMP\ssh\log" "$env:TEMP\artcore_notepad_sshd.txt" -ErrorAction SilentlyContinue
           Get-Content "$env:TEMP\artcore_notepad_crash.txt" -ErrorAction SilentlyContinue
           Get-Content "$env:TEMP\artcore_notepad_selftest.txt" -Encoding utf8 -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { Write-Error "self-test failed"; exit 1 }

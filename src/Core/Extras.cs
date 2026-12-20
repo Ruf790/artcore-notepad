@@ -81,6 +81,8 @@ namespace ArtCore.Notepad.Core
         public string Text = "";
         /// <summary>Fields in the order of their numbers, the last is $0 (where the cursor ends). Places in Text, in characters.</summary>
         public List<(int start, int len)> Fields = new List<(int, int)>();
+        /// <summary>Every field with all the places where it stands: they are typed together.</summary>
+        public List<List<(int start, int len)>> All = new List<List<(int, int)>>();
     }
 
     /// <summary>snippets.json: language → short word → text with ${1:name} fields and $0. "*" is for every language.</summary>
@@ -158,6 +160,7 @@ namespace ArtCore.Notepad.Core
             s = s.Replace("$DATE", DateTime.Now.ToString("d", Loc.Culture)).Replace("\r\n", "\n");
             var sb = new StringBuilder();
             var f = new Dictionary<int, (int, int)>();
+            var all = new Dictionary<int, List<(int, int)>>();
             var names = new Dictionary<int, string>();
             for (int i = 0; i < s.Length; i++)
             {
@@ -171,6 +174,8 @@ namespace ArtCore.Notepad.Core
                         int n = int.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value);
                         var name = m.Groups[3].Success ? m.Groups[3].Value : names.TryGetValue(n, out var old) ? old : "";
                         if (!f.ContainsKey(n)) { f[n] = (sb.Length, name.Length); names[n] = name; }
+                        if (!all.TryGetValue(n, out var places)) all[n] = places = new List<(int, int)>();
+                        places.Add((sb.Length, name.Length));
                         sb.Append(name);
                         i += m.Length - 1;
                         continue;
@@ -181,6 +186,8 @@ namespace ArtCore.Notepad.Core
             var r = new SnippetText { Text = sb.ToString() };
             foreach (var k in f.Keys.Where(k => k > 0).OrderBy(k => k)) r.Fields.Add(f[k]);
             r.Fields.Add(f.TryGetValue(0, out var z) ? z : (sb.Length, 0));
+            r.All = all.Keys.Where(k => k > 0).OrderBy(k => k).Select(k => all[k]).ToList();
+            r.All.Add(new List<(int, int)> { r.Fields[r.Fields.Count - 1] });
             return r;
         }
     }

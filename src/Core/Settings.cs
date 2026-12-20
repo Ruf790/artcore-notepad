@@ -46,6 +46,9 @@ namespace ArtCore.Notepad.Core
         /// <summary>Paths chosen by hand; "" = the program looks for them.</summary>
         public string PhpPath = "", NodePath = "";
 
+        public bool CheckVars = true, PhpTips = true, CssColors = true;
+        public string Server = "";
+
         public bool KeepSession = true;
         public bool AutoUpdate = true;
         public string LastUpdateCheck = "";
@@ -119,6 +122,8 @@ namespace ArtCore.Notepad.Core
     /// <summary>One tab as it is kept between starts.</summary>
     public sealed class SessionTab
     {
+        /// <summary>The server file this tab is a copy of ("" = none), as RemoteFile writes it.</summary>
+        public string Remote = "";
         public string Path = "", Title = "", Language = "", Encoding = "utf-8", Eol = "CrLf";
         /// <summary>The file in the backup folder with the text that is not saved yet; "" = the disk has everything.</summary>
         public string Backup = "";
@@ -142,7 +147,7 @@ namespace ArtCore.Notepad.Core
             foreach (var t in Tabs)
                 tabs.Add(new JObj
                 {
-                    ["path"] = t.Path, ["title"] = t.Title, ["language"] = t.Language, ["encoding"] = t.Encoding, ["eol"] = t.Eol, ["backup"] = t.Backup,
+                    ["path"] = t.Path, ["remote"] = t.Remote, ["title"] = t.Title, ["language"] = t.Language, ["encoding"] = t.Encoding, ["eol"] = t.Eol, ["backup"] = t.Backup,
                     ["caret"] = t.Caret, ["anchor"] = t.Anchor, ["firstLine"] = t.FirstLine, ["pinned"] = t.Pinned, ["stamp"] = t.Stamp.ToString(),
                     ["folds"] = t.Folds, ["marks"] = t.Marks,
                 });
@@ -159,7 +164,7 @@ namespace ArtCore.Notepad.Core
                 long.TryParse(t.Str("stamp"), out var stamp);
                 s.Tabs.Add(new SessionTab
                 {
-                    Path = t.Str("path"), Title = t.Str("title"), Language = t.Str("language"), Encoding = t.Str("encoding", "utf-8"), Eol = t.Str("eol", "CrLf"),
+                    Path = t.Str("path"), Remote = t.Str("remote"), Title = t.Str("title"), Language = t.Str("language"), Encoding = t.Str("encoding", "utf-8"), Eol = t.Str("eol", "CrLf"),
                     Backup = t.Str("backup"), Caret = t.Int("caret"), Anchor = t.Int("anchor"), FirstLine = t.Int("firstLine"), Pinned = t.Bool("pinned"), Stamp = stamp,
                     Folds = t.Arr("folds").OfType<double>().Select(d => (int)d).ToList(), Marks = t.Arr("marks").OfType<double>().Select(d => (int)d).ToList(),
                 });

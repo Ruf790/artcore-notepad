@@ -28,6 +28,13 @@ namespace ArtCore.Notepad
 
         void Add(string id, string icon, string keys, Action run, bool editor = false, bool native = false, Func<bool>? check = null)
         {
+            var go = run;
+            if (!native)
+                run = () =>
+                {
+                    if (_recording != null && _mute == 0 && !id.StartsWith("macro")) _recording.Add(new MacroStep { Command = id });
+                    Muted(go);
+                };
             var c = new Command { Id = id, Title = Loc.T("cmd." + id), Icon = icon, Keys = keys, Run = run, Editor = editor, Native = native, Checked = check };
             foreach (var p in keys.Split('+'))
                 switch (p)
@@ -38,6 +45,7 @@ namespace ArtCore.Notepad
                     case "Alt": c.Mods |= ModAlt; break;
                     case "Up": c.Vk = 0x26; break;
                     case "Down": c.Vk = 0x28; break;
+                    case "Left": c.Vk = 0x25; break;
                     case "Space": c.Vk = 0x20; break;
                     case "Tab": c.Vk = 0x09; break;
                     case "Del": c.Vk = 0x2E; break;
@@ -66,7 +74,7 @@ namespace ArtCore.Notepad
             Add("save", Fa.FloppyDisk, "Ctrl+S", () => Save(Cur!));
             Add("saveAs", "", "Ctrl+Alt+S", () => SaveAs(Cur!));
             Add("saveAll", Fa.Copy, "Ctrl+Shift+S", SaveAll);
-            Add("reload", Fa.Rotate, "Ctrl+R", () => { if (Cur!.Path.Length > 0 && (!Cur.IsDirty || Msg.Ask(this, Loc.T("reload.ask", Cur.Name), Loc.T("disk.reload"), Loc.T("cancel")) == 0)) Reload(Cur, Cur.Encoding); });
+            Add("reload", Fa.Rotate, "Ctrl+R", () => { if (Cur!.Remote != null) { if (!Cur.IsDirty || Msg.Ask(this, Loc.T("reload.ask", Cur.Name), Loc.T("disk.reload"), Loc.T("cancel")) == 0) { var _ = ReloadRemote(Cur); } return; } if (Cur.Path.Length > 0 && (!Cur.IsDirty || Msg.Ask(this, Loc.T("reload.ask", Cur.Name), Loc.T("disk.reload"), Loc.T("cancel")) == 0)) Reload(Cur, Cur.Encoding); });
             Add("close", Fa.Xmark, "Ctrl+W", () => CloseDoc(Cur!));
             Add("closeAll", "", "Ctrl+Shift+W", () => CloseMany(_docs.Where(d => !d.Pinned)));
             Add("reopen", Fa.ClockRotateLeft, "Ctrl+Shift+T", Reopen);
@@ -144,6 +152,22 @@ namespace ArtCore.Notepad
             ed("md5", "", "", () => Hash("MD5", TextTools.Md5));
             ed("sha1", "", "", () => Hash("SHA-1", TextTools.Sha1));
             ed("sha256", "", "", () => Hash("SHA-256", TextTools.Sha256));
+            Add("compare", Fa.CodeCompare, "Ctrl+Alt+C", () => OpenMenu(MenuOf(CompareItems()), _bar, PlacementMode.Bottom));
+            Add("print", Fa.Print, "Ctrl+P", Print);
+            Add("exportHtml", Fa.FileExport, "", ExportHtml);
+            Add("preview", Fa.Eye, "Ctrl+Shift+M", Preview, check: () => _md != null);
+            Add("definition", Fa.ArrowRightLong, "F12", GoToDefinition);
+            Add("usages", "", "Shift+F12", Usages);
+            Add("back", Fa.ArrowLeft, "Alt+Left", GoBack);
+            Add("manual", Fa.Book, "Ctrl+F1", Manual);
+            Add("checkFolder", Fa.ListCheck, "", () => { var _ = CheckFolder(); });
+            Add("snippets", Fa.Pen, "", EditSnippets);
+            ed("color", Fa.Palette, "", PickColor);
+            Add("macroRecord", Fa.Circle, "Ctrl+Shift+R", RecordMacro, check: () => _recording != null);
+            Add("macroPlay", Fa.Play, "Ctrl+Shift+P", () => PlayMacro());
+            Add("macroTimes", "", "", PlayTimes);
+            Add("macroEnd", "", "", () => PlayMacro(0));
+            Add("macroSave", Fa.FloppyDisk, "", SaveMacro);
             Add("settings", Fa.Gear, "Ctrl+,", () => new SettingsWindow(this).ShowDialog());
             Add("theme", Fa.Palette, "", NextTheme);
             Add("update", Fa.Download, "", () => { var _ = CheckUpdate(false); });
@@ -164,8 +188,11 @@ namespace ArtCore.Notepad
         bool OnKey(int vk, int mods, bool editor)
         {
             if (vk == 0x09 && (mods & ModCtrl) != 0 && (mods & ModAlt) == 0) { SwitchTab((mods & ModShift) != 0 ? -1 : 1); return true; }
+            if (vk == 0x09 && mods == 0 && editor) { bool done = false; Muted(() => done = SnippetKey()); return done; }
             if (vk == 0x1B && mods == 0)
             {
+                if (editor && _fields != null) { _fields = null; return false; }
+                if (editor && Sci.Int(M.CallTipActive) != 0) { _tip = false; return false; }
                 if (editor && (Sci.Int(M.AutoCActive) != 0 || Sci.Int(M.GetSelections) > 1)) return false;
                 if (_findRow.Visibility == Visibility.Visible) { HideFind(); return true; }
                 if (_full) { FullScreen(); return true; }
@@ -222,9 +249,11 @@ namespace ArtCore.Notepad
         }
 
         /// <summary>The items are made when the submenu opens: ticks and lists are always right, the start is quick.</summary>
-        MenuItem Sub(string key, string icon, Func<IEnumerable<object>> items)
+        MenuItem Sub(string key, string icon, Func<IEnumerable<object>> items) => SubOf(Loc.T(key), items, icon);
+
+        MenuItem SubOf(string title, Func<IEnumerable<object>> items, string icon = "")
         {
-            var m = new MenuItem { Header = Plain(Loc.T(key)) };
+            var m = new MenuItem { Header = Plain(title) };
             if (icon.Length > 0) m.Icon = Ui.Icon(icon, "muted", 13);
             m.Items.Add(new MenuItem());
             m.SubmenuOpened += (s, e) =>
@@ -240,17 +269,18 @@ namespace ArtCore.Notepad
 
         IEnumerable<MenuItem> MainMenu()
         {
-            yield return Sub("menu.file", Fa.File, () => List("new open openFolder").Concat(new object[] { Sub("menu.recent", Fa.ClockRotateLeft, Recent) }).Concat(List("- save saveAs saveAll reload - close closeAll reopen - exit")));
+            yield return Sub("menu.file", Fa.File, () => List("new open openFolder").Concat(new object[] { Sub("menu.recent", Fa.ClockRotateLeft, Recent) }).Concat(List("- save saveAs saveAll reload - print exportHtml - close closeAll reopen - exit")));
             yield return Sub("menu.edit", Fa.Pen, () => List("undo redo - cut copy paste delete selectAll - duplicate deleteLine lineUp lineDown join -").Concat(new object[]
             {
                 Sub("menu.lines", Fa.ArrowDownAZ, () => List("sortAsc sortDesc sortNum reverse - unique removeEmpty trimEnd trimBoth - tabsToSpaces spacesToTabs")),
                 Sub("menu.case", Fa.Font, () => List("upper lower title invert")),
-            }).Concat(List("comment blockComment - complete addNext date")));
-            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("find findNext findPrev replace findFiles - goto brace braceSelect - nextError prevError - mark markNext markPrev markClear"));
-            yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap - side split classic full - zoomIn zoomOut zoom0 - foldAll unfoldAll -").Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
+            }).Concat(List("comment blockComment - complete addNext date color")).Concat(new object[] { Sub("menu.snippets", Fa.PuzzlePiece, SnippetItems) }));
+            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("find findNext findPrev replace findFiles - definition usages back - goto brace braceSelect - nextError prevError - mark markNext markPrev markClear"));
+            yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap - side split preview classic full - zoomIn zoomOut zoom0 - foldAll unfoldAll -").Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
             yield return Sub("menu.language", Fa.Code, LanguageItems);
-            yield return Sub("menu.tools", Fa.Wrench, () => List("jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256"));
+            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems) }.Concat(List("checkFolder manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
+            yield return Sub("menu.macro", Fa.Play, MacroItems);
         }
 
         IEnumerable<object> Recent()
@@ -348,6 +378,8 @@ namespace ArtCore.Notepad
                 if (S.Folder.Length > 0) l.Add(Item(Loc.T("ctx.findFolder"), Fa.FolderTree, () => FindInFiles(word, openTabs: false)));
                 l.Add(new Separator());
             }
+            if (word.Length == 0 && Cur!.Lang.Id == "php" || Cur!.Lang.Id == "js") { l.AddRange(List("definition usages")); if (Cur.Lang.Id == "php") l.Add(Cmd("manual")); l.Add(new Separator()); }
+            if (ColorHere() != null) l.Add(Cmd("color"));
             l.AddRange(List("comment duplicate mark"));
             var m = MenuOf(l);
             m.Placement = PlacementMode.MousePoint;
@@ -389,7 +421,7 @@ namespace ArtCore.Notepad
                     new[] { ("find", blue), ("replace", violet), ("findFiles", orange) },
                     new[] { ("zoomIn", green), ("zoomOut", red) },
                     new[] { ("wrap", grey), ("spaces", violet), ("guides", grey), ("split", blue), ("minimap", green) },
-                    new[] { ("comment", grey), ("mark", red), ("theme", violet), ("settings", grey) },
+                    new[] { ("comment", grey), ("compare", violet), ("macroRecord", red), ("macroPlay", green), ("mark", red), ("theme", violet), ("settings", grey) },
                 };
                 for (int i = 0; i < groups.Length; i++)
                 {
@@ -406,7 +438,9 @@ namespace ArtCore.Notepad
                 foreach (var id in "new open save".Split(' ')) btn(id, Dock.Left);
                 sep(Dock.Left);
                 foreach (var id in "undo redo".Split(' ')) btn(id, Dock.Left);
-                foreach (var id in "settings theme split replace find".Split(' ')) btn(id, Dock.Right);
+                if (_recording != null) btn("macroRecord", Dock.Right, 0xd4453c);
+                if (Cur?.Lang.Id == "markdown" || Cur?.Lang.Id == "html") btn("preview", Dock.Right);
+                foreach (var id in "settings theme split compare replace find".Split(' ')) btn(id, Dock.Right);
             }
             var path = new Border { Height = 30, CornerRadius = new CornerRadius(6), Margin = new Thickness(10, 0, 10, 0), Padding = new Thickness(12, 0, 12, 0), Child = _crumbs, ClipToBounds = true }.Bg("window");
             row.Children.Add(path);

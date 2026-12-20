@@ -19,6 +19,8 @@ namespace ArtCore.Notepad
         public int TabSize = 4;
         public bool UseTabs;
         public bool ReadOnly, Pinned;
+        /// <summary>A file of a server: Path is its copy here.</summary>
+        public RemoteFile? Remote;
 
         /// <summary>The Scintilla document; zero until the tab is shown for the first time (quick start with many tabs).</summary>
         public IntPtr Ptr;
@@ -55,7 +57,7 @@ namespace ArtCore.Notepad
         public TextBlock? TabTitle, TabIcon, TabClose;
         public Ellipse? TabDot;
 
-        public string Name => Path.Length > 0 ? System.IO.Path.GetFileName(Path) : Title;
+        public string Name => Remote != null ? Remote.Path.Substring(Remote.Path.LastIndexOf('/') + 1) : Path.Length > 0 ? System.IO.Path.GetFileName(Path) : Title;
         public bool IsDirty => Dirty || ForcedDirty;
 
         public static long StampOf(string path)
