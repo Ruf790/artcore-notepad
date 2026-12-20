@@ -39,6 +39,8 @@ namespace ArtCore.Notepad.Core
         /// <summary>Null = there is no such file.</summary>
         RemoteItem? Stat(string path);
         byte[] Read(string path);
+        /// <summary>From this byte to the end: what was added to a log.</summary>
+        byte[] ReadFrom(string path, long offset);
         void Write(string path, byte[] data);
         void Rename(string from, string to);
         void Delete(string path, bool dir);
@@ -229,12 +231,13 @@ namespace ArtCore.Notepad.Core
             return Open(_site.Host, int.Parse(m.Groups[5].Value) * 256 + int.Parse(m.Groups[6].Value));
         }
 
-        void Transfer(string cmd, Action<Stream> work)
+        void Transfer(string cmd, Action<Stream> work, string before = "")
         {
             Guard(() =>
             {
                 using (var t = Data())
                 {
+                    if (before.Length > 0) Expect(Send(before), 3);
                     Expect(Send(cmd), 1);
                     Stream s = t.GetStream();
                     if (_tls) s = Tls(s);
@@ -323,6 +326,13 @@ namespace ArtCore.Notepad.Core
         {
             var m = new MemoryStream();
             Transfer("RETR " + path, s => s.CopyTo(m));
+            return m.ToArray();
+        }
+
+        public byte[] ReadFrom(string path, long offset)
+        {
+            var m = new MemoryStream();
+            Transfer("RETR " + path, s => s.CopyTo(m), offset > 0 ? "REST " + offset : "");
             return m.ToArray();
         }
 

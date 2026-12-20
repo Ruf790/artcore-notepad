@@ -581,6 +581,10 @@ namespace ArtCore.Notepad.Core
             Add("set.aiFirst", "первая из списка", "the first of the list");
             Add("set.aiFar", "Это адрес в интернете: ваш код будет уходить на чужой сервер.", "This address is on the internet: your code will be sent to somebody else's server.");
             Add("set.aiOk", "Отвечает, моделей: {0}", "Answers, models: {0}");
+            Add("db.noTls", "Сервер не умеет TLS", "The server has no TLS");
+            Add("db.plugin", "Сервер просит способ входа {0}, его программа не знает", "The server wants the login method {0}, which is not known here");
+            Add("db.broken", "Это не похоже на ответ MySQL", "This does not look like an answer of MySQL");
+            Add("db.lost", "Соединение с базой прервалось: {0}", "The connection to the database was lost: {0}");
             Add("set.program", "Программа", "Program");
             Add("set.update", "Проверять обновления раз в день", "Check for updates once a day");
             Add("update.none", "У вас последняя версия: {0}", "You have the newest version: {0}");

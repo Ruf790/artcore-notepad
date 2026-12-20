@@ -125,6 +125,9 @@ namespace ArtCore.Notepad.Core
         readonly Dictionary<string, string> _sig = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>Method name → signatures of all the classes that have it.</summary>
         readonly Dictionary<string, List<string>> _methods = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, List<string>> _classes = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>The methods of one class of PHP.</summary>
+        public List<string> Class(string name) => _classes.TryGetValue(name, out var l) ? l : new List<string>();
         public int Count => _sig.Count;
         public IEnumerable<string> Names => _sig.Keys;
 
@@ -139,6 +142,10 @@ namespace ArtCore.Notepad.Core
                 int c = name.IndexOf("::", StringComparison.Ordinal);
                 if (c < 0) { _sig[name] = l; continue; }
                 var m = name.Substring(c + 2);
+                var cn = name.Substring(0, c);
+                if (!_classes.TryGetValue(cn, out var own)) _classes[cn] = own = new List<string>();
+                own.RemoveAll(x => x.StartsWith(name + "(", StringComparison.OrdinalIgnoreCase));
+                own.Add(l);
                 if (!_methods.TryGetValue(m, out var list)) _methods[m] = list = new List<string>();
                 if (!list.Contains(l)) { list.RemoveAll(x => x.StartsWith(name + "(", StringComparison.OrdinalIgnoreCase)); list.Add(l); }
             }
@@ -409,7 +416,7 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
     /// <summary>Where the functions, classes and constants of the folder are declared. Only changed files are read again.</summary>
     public sealed class ProjectIndex
     {
-        readonly Dictionary<string, (long stamp, List<Definition> defs)> _files = new Dictionary<string, (long, List<Definition>)>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, (long stamp, List<Definition> defs, PhpFileTypes types)> _files = new Dictionary<string, (long, List<Definition>, PhpFileTypes)>(StringComparer.OrdinalIgnoreCase);
         public string Root = "";
         Dictionary<string, List<Definition>> _byName = new Dictionary<string, List<Definition>>(StringComparer.OrdinalIgnoreCase);
         public int Files => _files.Count;
@@ -429,16 +436,40 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                         var i = new FileInfo(f);
                         long stamp = i.LastWriteTimeUtc.Ticks ^ i.Length;
                         if (_files.TryGetValue(f, out var old) && old.stamp == stamp) continue;
-                        if (i.Length > 2 << 20 || f.EndsWith(".min.js", StringComparison.OrdinalIgnoreCase)) { _files[f] = (stamp, new List<Definition>()); continue; }
+                        if (i.Length > 2 << 20 || f.EndsWith(".min.js", StringComparison.OrdinalIgnoreCase)) { _files[f] = (stamp, new List<Definition>(), new PhpFileTypes()); continue; }
                         var data = TextFile.ReadShared(f);
-                        _files[f] = (stamp, Scan(TextFile.Detect(data).Decode(data), f));
+                        var text = TextFile.Detect(data).Decode(data);
+                        _files[f] = (stamp, Scan(text, f), f.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ? new PhpFileTypes() : PhpTypes.Scan(text, f));
                     }
                     catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
                 }
                 foreach (var gone in _files.Keys.Where(k => !seen.Contains(k)).ToList()) _files.Remove(gone);
+                _classes = _files.Values.SelectMany(v => v.types.Classes).GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+                var fn = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var gl = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+                foreach (var v in _files.Values)
+                {
+                    foreach (var x in v.types.Functions) fn[x.Key] = x.Value;
+                    foreach (var x in v.types.Globals) { if (!gl.TryGetValue(x.Key, out var l)) gl[x.Key] = l = new List<string>(); l.Add(x.Value); }
+                }
+                _functionTypes = fn;
+                // $db is a new Database in one place and something else in another: the most frequent one
+                _globals = gl.ToDictionary(x => x.Key, x => x.Value.GroupBy(y => y, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).First().Key, StringComparer.Ordinal);
                 _byName = _files.Values.SelectMany(v => v.defs).GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
             }
         }
+
+        Dictionary<string, List<PhpClass>> _classes = new Dictionary<string, List<PhpClass>>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> _functionTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), _globals = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>The knowledge of the project, the text being edited before the one on the disk.</summary>
+        public PhpTypes Types(PhpFileTypes now, string path, PhpFunctions php) => new PhpTypes
+        {
+            Classes = n => now.Classes.Where(c => string.Equals(c.Name, n, StringComparison.OrdinalIgnoreCase)).Concat(_classes.TryGetValue(n, out var l) ? l.Where(c => !string.Equals(c.Path, path, StringComparison.OrdinalIgnoreCase)) : Enumerable.Empty<PhpClass>()).Take(3).ToList(),
+            FunctionType = n => now.Functions.TryGetValue(n, out var a) ? a : _functionTypes.TryGetValue(n, out var b) ? b : "",
+            GlobalType = n => now.Globals.TryGetValue(n, out var a) ? a : _globals.TryGetValue(n, out var b) ? b : "",
+            Builtin = php.Class,
+        };
 
         public List<Definition> Find(string name) => _byName.TryGetValue(name.TrimStart('\\').Split('\\').Last(), out var l) ? l : new List<Definition>();
         public IEnumerable<string> Names => _byName.Keys;
