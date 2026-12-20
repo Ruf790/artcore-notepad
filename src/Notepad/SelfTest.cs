@@ -137,7 +137,7 @@ namespace ArtCore.Notepad
 
             // ---------------------------------------------------------- a project to work on
             var dir = Path.Combine(Path.GetTempPath(), "artcore_notepad_selftest_site", "tracker");
-            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            if (Directory.Exists(dir)) { foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(dir, true); }
             foreach (var s in new[] { "admin", "include", "languages", "templates", "uploads" }) Directory.CreateDirectory(Path.Combine(dir, s));
             void put(string name, string text, string enc = "utf-8") => File.WriteAllBytes(Path.Combine(dir, name), TextEnc.Get(enc).Encode(text.Replace("\r\n", "\n").Replace("\n", "\r\n")));
             put("browse.php", PhpSample, "windows-1251");

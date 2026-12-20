@@ -44,6 +44,8 @@ namespace ArtCore.Notepad.Tests
                 try { m.Invoke(null, null); pass++; }
                 catch (TargetInvocationException ex) { fail++; Console.WriteLine("FAIL " + m.Name + ": " + ex.InnerException); }
             }
+            // git makes its files read-only
+            foreach (var f in Directory.GetFiles(_tmp, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
             Directory.Delete(_tmp, true);
             Console.WriteLine($"{pass} passed, {fail} failed");
             return fail == 0 && pass > 0 ? 0 : 1;
