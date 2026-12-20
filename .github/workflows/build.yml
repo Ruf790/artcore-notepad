@@ -105,10 +105,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Install, start the installed copy, uninstall
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $setup = (Get-ChildItem installer/*.exe)[0].FullName
-          Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:TEMP\acn" -Wait
+          Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:TEMP\acn" -PassThru | ForEach-Object { if (-not $_.WaitForExit(120000)) { Write-Error "the installer hangs"; exit 1 } }      # -Wait would also wait for the program it starts
           Start-Sleep 4
           $p = Get-Process ArtCoreNotepad -ErrorAction SilentlyContinue
           if (-not $p) { Get-Content "$env:TEMP\artcore_notepad_crash.txt" -ErrorAction SilentlyContinue; Write-Error "the installed program did not start"; exit 1 }
