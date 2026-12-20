@@ -146,6 +146,25 @@ namespace ArtCore.Notepad.Core
     {
         static List<SpellDictionary>? _dics;
         public static readonly HashSet<string> Own = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Words that every programmer writes and no dictionary has.</summary>
+        static readonly HashSet<string> Jargon = new HashSet<string>((
+            "accessors affordance ajax ajaxurl announce api arg args ascii async attr attrs auth autocomplete autofill autoload autoloaded autoloader autosave autosaves await backend backtrace basename bbcode behaviour " +
+            "bencode bitrate bitwise blockquote blogname bool booleans cancelling captcha cdn changelog changeset charset charsets checkboxes chmod classname classnames cmd codebase codec combobox compat composer config configs " +
+            "const cors cron csrf css csv customizer datetime debounce debounced deps desc describedby destructor destructured dev dialogs dir dirs dns dom dropdown duotone elseif embeddable embeddings " +
+            "encodings endian enqueuing enum env esc eslint fallbacks falsey falsy favicon fetchpriority fid fieldset figcaption filepath filesize filesystem filesystems fixme focusable foreach frontend ftp fulltext func " +
+            "getter getters gif git github globals goto gravatar guid gzip hardcoded haspopup hostname hostnames href html http https iconv iframe iframes imap img indexable infohash init " +
+            "initialise inlined inserter instanceof instantiation int ints iso iterable javascript jpeg jpg jquery jshint json jsx jwt keydown keypress keyup lang laravel leecher leechers len lifecycle " +
+            "localhost login logout longhands lookups loopback lowercased mailto mariadb mbstring memcache memcached menuitem metadata middleware minified minify mousedown mouseenter mouseleave mousemove mouseout mouseover mouseup multibyte multiline " +
+            "multisite mutator mysql mysqli namespace namespaced namespaces natively nav newline newlines nginx nonces noncharacters noop npm num oauth onclick opcache optgroup orderby param params pdf permalink " +
+            "permalinks php phpass pid pingback pingbacks plaintext pluggable plugin plugins plupload png pointerdown pointerup polyfill polyfills popup pos postmeta pre preact preconnect prefetched preg preload preloaded " +
+            "preloading preloads prepended prepends prev programmatically queryable rawquery readme readonly reassociated recurse redis refactor regex regexes renderer repo rerender resizable rss rtl runtime sanitization schemas scrollable " +
+            "seeder seeders selectable sftp sha shortcode shortcodes sid signup siteurl smilie smilies smtp sortable sprintf sql src ssh ssl str stringable struct stylesheet stylesheets subclasses subdirectory " +
+            "submenu submenus substring subtree subtype subtypes successfulness svg symfony tabbable tabindex textarea textareas textbox textdomain thickbox throwable tid timestamp timestamps timezones tinymce todo tooltip torrent torrents " +
+            "trackback trackbacks tracker truthy typeable typeahead typeof uid unassociated uncomment undef unescape unescaped unhighlighted unicode unix unlink unmount unmounts unregister unregisters unserialization unserialize unserialized unsets unsetting " +
+            "unslashed untrapped untrusted upgrader uploader uri url urls useragent usergroup usergroups usermeta username usernames utf utils uuid validator viewport wakeup webpack webservers whitespace whitespaces wildcard wpdb " +
+            "www xdebug xhr xhtml xml xmlns xss yaml zlib " +
+            "админка админки аватар бэкап бэкапы баг баги багов бекап бан банить бэкенд фронтенд вёрстка верстка дебаг деплой дефолтный диапазон заглушка инклуд кастомный кеш кэш кеша кэша кешировать кэшировать кодировка коммит коммиты конфиг конфига конфиги конфигурация курл логин логина логи лог лога маппинг модератор никнейм обработчик онлайн офлайн парсер парсинг пагинация пароль пинг пир пиры плагин плагина плагины пост постер постраничный провайдер прокси пуш рейтинг релиз репозиторий раздающий раздающие рендер сабмит сид сиды сидер сидеры сервер скрипт скрипты скриншот скриншоты сниппет спойлер тег теги токен торрент торрента торренты торрентов трекер трекера трекере трекеры ток туду тултип тумба тумбы утилита файл фикс фиксы форум хеш хэш хеша хэша хостинг чекбокс чат шаблонизатор шаблон юзер юзера юзеры"
+            ).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
         static string OwnFile => AppPaths.DataFile("words.txt");
 
         static string Gz(string f)
@@ -190,7 +209,7 @@ namespace ArtCore.Notepad.Core
 
         public static bool Good(string w)
         {
-            if (_dics == null || Own.Contains(w)) return true;
+            if (_dics == null || Own.Contains(w) || Jargon.Contains(w)) return true;
             bool cyr = w.Any(c => c >= 0x400 && c < 0x530), lat = w.Any(c => c < 0x250 && char.IsLetter(c));
             if (cyr && lat) return false;                                      // a Latin "c" in a Russian word: a mistake worth seeing
             if (w.Skip(1).Any(char.IsUpper) && !w.All(c => !char.IsLower(c))) return true;         // camelCase

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -19,8 +20,45 @@ using Microsoft.Win32.SafeHandles;
 
 namespace ArtCore.Notepad
 {
+    /// <summary>What a terminal talks with: a program here or a shell of a server.</summary>
+    interface ITermLink : IDisposable
+    {
+        void Write(string s);
+        void Resize(int cols, int rows);
+        bool Running { get; }
+    }
+
+    /// <summary>The shell of a server over SSH.</summary>
+    sealed class SshShell : ITermLink
+    {
+        readonly SshLink _l;
+        readonly Renci.SshNet.ShellStream _s;
+        readonly BlockingCollection<byte[]> _out = new BlockingCollection<byte[]>();
+        volatile bool _closed;
+
+        public SshShell(SshLink l, int cols, int rows, Action<string> output, Action exited, string folder)
+        {
+            _l = l;
+            _s = l.Client.CreateShellStream("xterm-256color", (uint)cols, (uint)rows, 0, 0, 65536);
+            var d = new UTF8Encoding(false).GetDecoder();
+            _s.DataReceived += (o, e) => { string t; lock (d) { var c = new char[e.Data.Length + 2]; int n = d.GetChars(e.Data, 0, e.Data.Length, c, 0); t = new string(c, 0, n); } if (t.Length > 0) output(t); };
+            _s.Closed += (o, e) => { if (_closed) return; _closed = true; exited(); };
+            new Thread(() =>
+            {
+                try { foreach (var b in _out.GetConsumingEnumerable()) { _s.Write(b, 0, b.Length); _s.Flush(); } }
+                catch (Exception ex) when (SshRemote.Fails(ex) || ex is ObjectDisposedException) { if (!_closed) { _closed = true; exited(); } }
+            }) { IsBackground = true, Name = "ssh" }.Start();
+            if (folder.Length > 1) Write("cd '" + folder.Replace("'", "'\\''") + "'\r");
+        }
+
+        public void Write(string s) { if (!_out.IsAddingCompleted) _out.Add(new UTF8Encoding(false).GetBytes(s)); }
+        public void Resize(int cols, int rows) { try { _s.ChangeWindowSize((uint)cols, (uint)rows, 0, 0); } catch (Exception ex) when (SshRemote.Fails(ex) || ex is ObjectDisposedException) { } }
+        public bool Running => !_closed && _l.Connected;
+        public void Dispose() { _closed = true; _out.CompleteAdding(); Task.Run(() => { try { _s.Dispose(); } catch (Exception ex) when (SshRemote.Fails(ex) || ex is ObjectDisposedException) { } _l.Dispose(); }); }
+    }
+
     /// <summary>A console program behind the pseudo console of Windows (10 version 1809 and newer).</summary>
-    sealed class ConPty : IDisposable
+    sealed class ConPty : ITermLink
     {
         [StructLayout(LayoutKind.Sequential)] struct COORD { public short X, Y; }
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -112,7 +150,7 @@ namespace ArtCore.Notepad
         public string Title;
         public readonly string Kind;
         public TermScreen Screen { get; }
-        ConPty? _pty;
+        ITermLink? _pty;
         readonly Canvas_ _canvas;
         readonly ScrollBar _bar = new ScrollBar { Orientation = Orientation.Vertical };
         readonly StringBuilder _pending = new StringBuilder();
@@ -125,7 +163,7 @@ namespace ArtCore.Notepad
         double _cw = 8, _ch = 16;
         static Settings S => App.Settings;
 
-        public TerminalView(string title, string kind, string command, string dir)
+        public TerminalView(string title, string kind, Func<int, int, Action<string>, Action, ITermLink> start)
         {
             Title = title;
             Kind = kind;
@@ -136,7 +174,7 @@ namespace ArtCore.Notepad
             Children.Add(_bar.DockTo(Dock.Right));
             Children.Add(_canvas);
             Measure_();
-            _pty = new ConPty(command, dir, Screen.Cols, Screen.Rows, s =>
+            _pty = start(Screen.Cols, Screen.Rows, s =>
             {
                 lock (_pending) { _pending.Append(s); if (_posted) return; _posted = true; }
                 Dispatcher.BeginInvoke(new Action(Take), DispatcherPriority.Background);
@@ -157,7 +195,6 @@ namespace ArtCore.Notepad
         }
 
         public bool Running => _pty != null && !Ended && _pty.Running;
-        public int Pid => _pty?.Pid ?? 0;
         public bool HasFocus => _canvas.IsKeyboardFocused;
         public void TakeFocus() { Keyboard.Focus(_canvas); }
         public void Close() { _pty?.Dispose(); _pty = null; }
@@ -433,9 +470,13 @@ namespace ArtCore.Notepad
         {
             _bottom = what;
             bool t = what == "terminal" && _terms.Count > 0;
-            if (!t) _bottom = "results";
-            _resList.Visibility = _resTitle.Visibility = t ? Visibility.Collapsed : Visibility.Visible;
-            _termHost.Visibility = t ? Visibility.Visible : Visibility.Collapsed;
+            if (what == "terminal" && !t || what == "db" && !_dbOpen || what == "log" && !_logOpen) _bottom = "results";
+            Visibility on(string id) => _bottom == id ? Visibility.Visible : Visibility.Collapsed;
+            _resList.Visibility = _resTitle.Visibility = on("results");
+            _termHost.Visibility = on("terminal");
+            _dbHost.Visibility = on("db");
+            _logHost.Visibility = on("log");
+            if (_bottom == "log") _logNew = 0;
             foreach (var x in _terms) x.Visibility = x == _term ? Visibility.Visible : Visibility.Collapsed;
             BottomTabs();
             if (_results.Visibility != Visibility.Visible)
@@ -465,7 +506,9 @@ namespace ArtCore.Notepad
                 _botTabs.Children.Add(b);
             }
             if (_resOpen) tab(Loc.T("results"), Fa.MagnifyingGlass, _bottom == "results", () => ShowBottom("results"), null);
-            foreach (var t in _terms.ToList()) tab(t.Title, t.Kind == "site" ? Fa.Globe : Fa.Terminal, _bottom == "terminal" && t == _term, () => { _term = t; ShowBottom("terminal", true); }, () => CloseTerminal(t));
+            foreach (var t in _terms.ToList()) tab(t.Title, t.Kind == "site" ? Fa.Globe : t.Kind == "ssh" ? Fa.Server : Fa.Terminal, _bottom == "terminal" && t == _term, () => { _term = t; ShowBottom("terminal", true); }, () => CloseTerminal(t));
+            if (_dbOpen) tab(Loc.T("db.tab"), Fa.Database, _bottom == "db", () => ShowBottom("db"), () => { if (!KeepChanges()) return; _dbOpen = false; _gridData = null; _gridTable = ""; _gridRows.Clear(); _grid.ItemsSource = null; AfterClose(); });
+            if (_logOpen) tab(Loc.T("log.tab") + (_logNew > 0 ? " (" + _logNew + ")" : ""), Fa.TriangleExclamation, _bottom == "log", () => ShowBottom("log"), StopLog);
             var plus = Ui.IconButton(Fa.Plus, Loc.T("term.new"), () => { }, 12, 28, 26);
             plus.Click += (s, e) => OpenMenu(MenuOf(ShellItems()), plus);
             _botTools.Children.Add(plus);
@@ -492,7 +535,8 @@ namespace ArtCore.Notepad
             return _shells = l;
         }
 
-        IEnumerable<object> ShellItems() => Shells().Select(x => (object)Item(x.title, Fa.Terminal, () => { S.Shell = x.id; NewTerminal(x.id); }, null, true, S.Shell == x.id));
+        IEnumerable<object> ShellItems() => Shells().Select(x => (object)Item(x.title, Fa.Terminal, () => { S.Shell = x.id; NewTerminal(x.id); }, null, true, S.Shell == x.id))
+            .Concat(Sites.Where(s => s.Protocol == "sftp").Select(s => (object)Item("SSH: " + s.Title, Fa.Server, () => SshTerminal(s))));
 
         string TerminalDir()
         {
@@ -508,17 +552,19 @@ namespace ArtCore.Notepad
             StartTerminal(x.title, "shell", x.command, TerminalDir(), true);
         }
 
-        TerminalView? StartTerminal(string title, string kind, string command, string dir, bool focus)
+        TerminalView? StartTerminal(string title, string kind, string command, string dir, bool focus) => StartTerminal(title, kind, (c, r, o, e) => new ConPty(command, dir, c, r, o, e), focus);
+
+        TerminalView? StartTerminal(string title, string kind, Func<int, int, Action<string>, Action, ITermLink> start, bool focus)
         {
             TerminalView t;
-            try { t = new TerminalView(title, kind, command, dir); }
+            try { t = new TerminalView(title, kind, start); }
             catch (EntryPointNotFoundException) { Info(Loc.T("term.old")); return null; }
-            catch (Win32Exception ex) { Info(Loc.T("term.failed", title, ex.Message)); return null; }
+            catch (Exception ex) when (ex is Win32Exception || SshRemote.Fails(ex) || ex is ObjectDisposedException) { Info(Loc.T("term.failed", title, ex.Message)); return null; }
             t.End += () =>
             {
                 if (!_terms.Contains(t)) return;
                 // the end of a shell closes its tab; what a server said last stays to be read
-                if (kind == "shell") CloseTerminal(t);
+                if (kind == "shell" || kind == "ssh" && t.Screen.ScreenText().TrimEnd().EndsWith("logout")) CloseTerminal(t);
                 else { t.Title = title + " (" + Loc.T("term.ended") + ")"; if (_results.Visibility == Visibility.Visible) BottomTabs(); }
             };
             _terms.Add(t);
@@ -537,8 +583,16 @@ namespace ArtCore.Notepad
             if (t == _site) _site = null;
             if (_term == t) _term = _terms.LastOrDefault();
             if (_results.Visibility != Visibility.Visible) return;
-            if (_terms.Count == 0 && !_resOpen) HideResults();
-            else { ShowBottom(_bottom); if (had) _view.FocusEditor(); }
+            AfterClose();
+            if (had) _view.FocusEditor();
+        }
+
+        /// <summary>A tab of the bottom panel went: another one takes its place, or the panel goes too.</summary>
+        void AfterClose()
+        {
+            bool has(string id) => id == "terminal" ? _terms.Count > 0 : id == "db" ? _dbOpen : id == "log" ? _logOpen : _resOpen;
+            var next = new[] { _bottom, "terminal", "db", "log", "results" }.FirstOrDefault(has);
+            if (next == null) HideResults(); else ShowBottom(next);
         }
 
         /// <summary>Ctrl+`: open, go to it, and back to the text.</summary>

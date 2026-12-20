@@ -99,6 +99,10 @@ namespace ArtCore.Notepad
                 list.AddRange(ProjectIndex.Scan(s.Length < 1 << 20 ? TextOf(Cur) : "", "x.php").Where(d => Same(d.Name, c.Value.name) && d.Kind == "function").Concat(_index.Find(c.Value.name).Where(d => d.Kind == "function" && d.Signature.Length > 0))
                               .Where(d => c.Value.method == d.Class.Length > 0).Select(d => d.Title));
                 if (c.Value.method) list.AddRange(Php.Methods(c.Value.name));
+                // when the class is known, only its method
+                int open = from + Encoding.UTF8.GetByteCount(text.Substring(0, Math.Max(0, Math.Min(text.Length, c.Value.open))));
+                var exact = c.Value.method ? MemberAt(s, open - 1) : null;
+                if (exact != null && exact.Signature.Length > 0) list = new List<string> { exact.Class + "::" + exact.Signature };
                 list = list.Distinct().Take(4).ToList();
             }
             if (list.Count == 0) { CloseTip(); return; }
@@ -133,6 +137,8 @@ namespace ArtCore.Notepad
             if (!S.PhpTips || v.Doc?.Lang.Id != "php" || v != _view || !InPhp(s, pos + 1)) return false;
             int a = s.Int(M.WordStartPosition, pos, 1), b = s.Int(M.WordEndPosition, pos, 1);
             if (b - a < 2 || (char)s.ByteAt(b) != '(') return false;
+            var known = MemberAt(s, pos);
+            if (known != null && known.Signature.Length > 0) { s.Str(M.CallTipShow, a, Wrap(known.Class + "::" + known.Signature) + (known.Path.Length > 0 ? "\n" + Path.GetFileName(known.Path) + ":" + known.Line : "")); return true; }
             var w = s.Range(a, b);
             bool method = a > 1 && (s.Range(a - 2, a) == "->" || s.Range(a - 2, a) == "::");
             var l = method ? _index.Find(w).Where(d => d.Class.Length > 0).Select(d => d.Title).Concat(Php.Methods(w)).Distinct().Take(4).ToList()
@@ -183,6 +189,19 @@ namespace ArtCore.Notepad
             var w = WordHere();
             if (w.Length == 0) { Say(Loc.T("goto.noWord")); return; }
             var d = Cur!;
+            if (d.Lang.Id == "php" && !Sci.HasSelection && MemberAt(Sci, Sci.Caret) != null)
+            {
+                // $db->query(): the class is known, so is the very method
+                await UpdateIndex();
+                _types = null;
+                var mem = Cur == d ? MemberAt(Sci, Sci.Caret) : null;
+                if (mem != null && mem.Path.Length > 0)
+                {
+                    Remember_Place();
+                    if (Same(mem.Path, d.Path) || Open(mem.Path) != null) { Sci.GoToLine(mem.Line - 1); _view.FocusEditor(); }
+                    return;
+                }
+            }
             var own = ProjectIndex.Scan(Sci.Length < 4 << 20 ? TextOf(d) : "", d.Lang.Id == "js" ? "x.js" : "x.php").Where(x => Same(x.Name, w)).Select(x => { x.Path = ""; return x; }).ToList();
             Say(Loc.T("goto.looking"));
             await UpdateIndex();

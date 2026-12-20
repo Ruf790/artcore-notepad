@@ -44,9 +44,11 @@ namespace ArtCore.Notepad
             add("outline", Fa.ListUl, Loc.T("side.outline"));
             add("marks", Fa.Bookmark, Loc.T("side.marks"));
             add("server", Fa.Server, Loc.T("side.server"));
+            add("db", Fa.Database, Loc.T("side.db"));
             add("git", Fa.CodeBranch, Loc.T("side.git"));
             add("debug", Fa.Bug, Loc.T("side.debug") + " (F5)");
             add("history", Fa.ClockRotateLeft, Loc.T("side.history"));
+            add("todo", Fa.ListCheck, Loc.T("side.todo"));
             return b;
         }
 
@@ -108,6 +110,10 @@ namespace ArtCore.Notepad
             g.Children.Add(_gitPanel);
             g.Children.Add((FrameworkElement)BuildHistory());
             g.Children.Add(BuildDebug());
+            g.Children.Add(BuildDb());
+            _todo = new ListBox();
+            _todo.PreviewMouseLeftButtonUp += (s, e) => Dispatcher.BeginInvoke(new Action(() => OpenHit((_todo.SelectedItem as ListBoxItem)?.Tag as FileHit, true)));
+            g.Children.Add(_todo);
             p.Children.Add(g);
             return p;
         }
@@ -133,6 +139,10 @@ namespace ArtCore.Notepad
             _history.Visibility = vis(v == "history");
             _dbgPanel.Visibility = vis(v == "debug");
             if (v == "debug") ShowDebug();
+            _dbPanel.Visibility = vis(v == "db");
+            _todo.Visibility = vis(v == "todo");
+            if (v == "db" && S.SidePanel) ShowDbs();
+            if (v == "todo" && S.SidePanel && _ready) ShowTodo();
             _sideTitle.Text = Loc.T("side." + v);
             _sideTools.Children.Clear();
             void tool(string icon, string tip, Action a) => _sideTools.Children.Add(Ui.IconButton(icon, tip, a, 11.5, 26, 24));
@@ -154,6 +164,8 @@ namespace ArtCore.Notepad
                 }
                 if (S.SidePanel) ShowServer();
             }
+            if (v == "db") tool(Fa.Plus, Loc.T("db.add"), () => EditDb(null));
+            if (v == "todo") tool(Fa.Rotate, Loc.T("tree.refresh"), ShowTodo);
             if (v == "git") { tool(Fa.Rotate, Loc.T("tree.refresh"), () => { var _ = LoadGit(); }); if (_ready && S.SidePanel) { var _ = LoadGit(); } }
             if (v == "history") ShowHistory();
             if (v == "outline") ShowOutline();
@@ -277,7 +289,7 @@ namespace ArtCore.Notepad
         void OpenFromTree(string path)
         {
             if (!File.Exists(path)) { LoadTree(); return; }
-            if (Ui.IsPicture(path) || Ui.IconKey(path) == "bin") { Shell(path); return; }
+            if (!Ui.IsPicture(path) && Ui.IconKey(path) == "bin") { Shell(path); return; }
             Open(path);
         }
 

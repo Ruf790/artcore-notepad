@@ -890,6 +890,7 @@ namespace ArtCore.Notepad.Tests
             A.Eq("mysqli_result fetch_assoc,fetch_array,fetch_all".Split(' ')[0], Types("<?php function x() { global $db; $r = $db->query('SELECT 1'); while ($a = $r->fetch_a§", lib).Split(' ')[0]);
             A.Eq("Db query", Types("<?php echo $db->q§", lib));
             A.Eq("-", Types("<?php function x() { $db->q§", lib));
+            A.Eq("Db query", Types("<?php function x() { global $database; $database->q§", lib, "<?php function y(Db $database) {}"));
             A.Eq("User torrent", Types("<?php current_user()->t§", lib));
             A.Eq("Cache get", Types("<?php class My extends Torrent { function a() { $this->cache->g§ } }", lib));
             A.Eq("My own", Types("<?php class My extends Torrent { private $own; function a() { $this->ow§", lib).Replace(",owner", ""));
@@ -1083,6 +1084,7 @@ namespace ArtCore.Notepad.Tests
                     var data = Enumerable.Range(0, 300000).Select(i => (byte)i).ToArray();
                     c.Write(f, data);
                     A.True(c.Read(f).SequenceEqual(data), "the same bytes");
+                    A.True(c.ReadFrom(f, 5).SequenceEqual(data.Skip(5)), "from the 5th byte");
                     c.Write(f, new byte[] { 1, 2, 3 });
                     A.Eq(3L, c.Stat(f)!.Size, "overwritten with a shorter one");
                     A.True(Math.Abs((c.Stat(f)!.Time - DateTime.UtcNow).TotalMinutes) < 2, "time " + c.Stat(f)!.Time);

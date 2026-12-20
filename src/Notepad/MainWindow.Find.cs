@@ -512,10 +512,16 @@ namespace ArtCore.Notepad
             _resList.SelectionChanged += (s, e) => { if (_resList.IsMouseOver && Mouse.LeftButton == MouseButtonState.Pressed) OpenHit(_resList.SelectedItem as FileHit, false); };
             _resList.MouseDoubleClick += (s, e) => OpenHit(_resList.SelectedItem as FileHit, true);
             _resList.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter) { OpenHit(_resList.SelectedItem as FileHit, true); e.Handled = true; } };
-            if (_termHost.Parent is Panel old) old.Children.Remove(_termHost);
+            BuildGrid();
+            BuildLog();
             var g = new Grid();
             g.Children.Add(_resList);
-            g.Children.Add(_termHost);
+            foreach (var x in new FrameworkElement[] { _termHost, _dbHost, _logHost })
+            {
+                if (x.Parent is Panel old) old.Children.Remove(x);
+                x.Visibility = Visibility.Collapsed;
+                g.Children.Add(x);
+            }
             p.Children.Add(g);
             BottomTabs();
             return p;

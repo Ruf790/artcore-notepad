@@ -152,6 +152,7 @@ namespace ArtCore.Notepad
         {
             if (Cur == null || !_ready) return;
             MarkBrackets(Cur);
+            CheckSpelling(Cur);
             _stickyKey = "?";
             UpdateSticky();
             ClearLineNote();

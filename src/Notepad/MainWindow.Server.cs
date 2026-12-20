@@ -70,7 +70,8 @@ namespace ArtCore.Notepad
 
         public Task Do(Action<IRemote> f) => Do<object?>(r => { f(r); return null; });
 
-        async Task Connect()
+        /// <summary>The login of the server for another kind of connection; asks for the password when it is not saved.</summary>
+        public (string password, string keyPassword, Func<string, string, bool> trust) Login()
         {
             if (_password == null)
             {
@@ -82,7 +83,12 @@ namespace ArtCore.Notepad
                 }
             }
             if (_keyPassword == null) _keyPassword = Open(Site.KeySecret);
-            bool trust(string print, string kind) => (bool)_w.Dispatcher.Invoke(new Func<bool>(() =>
+            return (_password, _keyPassword, Trust);
+        }
+
+        public void Forget() => _password = null;
+
+        bool Trust(string print, string kind) => (bool)_w.Dispatcher.Invoke(new Func<bool>(() =>
             {
                 var q = Site.Trusted.Length > 0 ? Loc.T("server.keyChanged", Site.Host, print) : Loc.T(Site.Protocol == "sftp" ? "server.keyNew" : "server.certificate", Site.Host, print, kind);
                 if (Msg.Ask(_w, q, Loc.T("server.trust"), Loc.T("cancel")) != 0) return false;
@@ -90,11 +96,15 @@ namespace ArtCore.Notepad
                 _w.SaveSites();
                 return true;
             }));
+
+        async Task Connect()
+        {
+            var (_password, _keyPassword, trust) = Login();
             _r?.Dispose();
             _r = Site.Protocol == "sftp" ? (IRemote)new SshRemote(Site, _password, _keyPassword, trust) : new FtpRemote(Site, _password, trust);
             var r = _r;
             try { await Task.Run(() => r.Connect()); }
-            catch (RemoteException ex) when (ex.Code == 530 || ex.Code == 430) { _password = null; throw; }
+            catch (RemoteException ex) when (ex.Code == 530 || ex.Code == 430) { Forget(); throw; }
         }
 
         public void Close() { try { _r?.Dispose(); } catch (IOException) { } _r = null; }

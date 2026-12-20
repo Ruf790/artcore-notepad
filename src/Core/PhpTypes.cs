@@ -30,6 +30,8 @@ namespace ArtCore.Notepad.Core
         public Dictionary<string, string> Functions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>$db → mysqli: variables outside of functions that get "new …".</summary>
         public Dictionary<string, string> Globals = new Dictionary<string, string>(StringComparer.Ordinal);
+        /// <summary>What functions call a parameter of this name: (Database $db) lets one guess the global $db too.</summary>
+        public Dictionary<string, string> Hints = new Dictionary<string, string>(StringComparer.Ordinal);
     }
 
     /// <summary>Finds out what class an expression has, as far as the text tells it.</summary>
@@ -131,16 +133,15 @@ namespace ArtCore.Notepad.Core
             var t = PhpLexer.Cut(text);
             int line = 1, at = 0;
             int lineOf(int p) { for (; at < p; at++) if (text[at] == '\n') line++; return line; }
-            int depth = 0;
-            PhpClass? cls = null;
-            int clsTo = -1;
+            foreach (Match m in Regex.Matches(text, @"@global\s+(\w+)\s+(\$\w+)")) if (Clean(m.Groups[1].Value, "").Length > 0) r.Globals[m.Groups[2].Value] = m.Groups[1].Value;
+            for (int i = 2; i < t.Count; i++)
+                if (t[i].Kind == PhpTok.Var && t[i - 1].Kind == PhpTok.Name && i + 1 < t.Count && (Op(t, i + 1, ",") || Op(t, i + 1, ")") || Op(t, i + 1, "=")) && (Op(t, i - 2, "(") || Op(t, i - 2, ",") || Op(t, i - 2, "?")) && !t[i].Text.Equals("$this") && Clean(t[i - 1].Text, "").Length > 0) r.Hints[t[i].Text] = Short(t[i - 1].Text);
             for (int i = 0; i < t.Count; i++)
             {
-                if (cls != null && i >= clsTo) cls = null;
-                if (t[i].Kind == PhpTok.Op) { if (t[i].Text == "{") depth++; else if (t[i].Text == "}") depth--; continue; }
+                if (t[i].Kind == PhpTok.Op) continue;
                 if (t[i].Kind == PhpTok.Var)
                 {
-                    if (cls == null && Op(t, i + 1, "=") && i + 2 < t.Count)
+                    if (Op(t, i + 1, "=") && i + 2 < t.Count)
                     {
                         if (t[i + 2].Word("new") && i + 3 < t.Count && t[i + 3].Kind == PhpTok.Name) r.Globals[t[i].Text] = Short(t[i + 3].Text);
                     }
@@ -180,7 +181,14 @@ namespace ArtCore.Notepad.Core
                     // the body has variables of its own
                     int q = i;
                     while (q < t.Count && !Op(t, q, "{") && !Op(t, q, ";")) q++;
-                    if (named && Op(t, q, "{")) i = Match(t, q);
+                    if (!named || !Op(t, q, "{")) continue;
+                    int end = Match(t, q);
+                    // function connect() { global $db; $db = new Database; }
+                    var glob = new HashSet<string>(StringComparer.Ordinal);
+                    for (; q < end; q++)
+                        if (t[q].Word("global")) for (q++; q < end && !Op(t, q, ";"); q++) glob.Add(t[q].Text);
+                        else if (t[q].Kind == PhpTok.Var && glob.Contains(t[q].Text) && Op(t, q + 1, "=") && q + 3 < end && t[q + 2].Word("new") && t[q + 3].Kind == PhpTok.Name) r.Globals[t[q].Text] = Short(t[q + 3].Text);
+                    i = end;
                 }
             }
             return r;

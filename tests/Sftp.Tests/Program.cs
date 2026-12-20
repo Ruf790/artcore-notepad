@@ -27,6 +27,7 @@ namespace ArtCore.Notepad
                     var data = Enumerable.Range(0, 400000).Select(i => (byte)(i * 7)).ToArray();
                     c.Write(f, data);
                     Check(c.Read(f).SequenceEqual(data), "the same bytes");
+                    Check(c.ReadFrom(f, 399990).SequenceEqual(data.Skip(399990)), "from a place in it");
                     c.Write(f, new byte[] { 1, 2, 3 });
                     Check(c.Stat(f)!.Size == 3, "overwritten with a shorter one");
                     Check(Math.Abs((c.Stat(f)!.Time - DateTime.UtcNow).TotalMinutes) < 2, "time");

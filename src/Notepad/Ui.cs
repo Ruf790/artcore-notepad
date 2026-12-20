@@ -329,6 +329,29 @@ namespace ArtCore.Notepad
     <Setter Property='VirtualizingStackPanel.VirtualizationMode' Value='Recycling'/>
     <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
   </Style>
+  <Style TargetType='DataGrid'>
+    <Setter Property='Background' Value='{DynamicResource c.editor}'/><Setter Property='RowBackground' Value='Transparent'/><Setter Property='Foreground' Value='{DynamicResource c.text}'/>
+    <Setter Property='HorizontalGridLinesBrush' Value='{DynamicResource c.border}'/><Setter Property='VerticalGridLinesBrush' Value='{DynamicResource c.border}'/>
+  </Style>
+  <Style TargetType='DataGridColumnHeader'>
+    <Setter Property='Foreground' Value='{DynamicResource c.text}'/>
+    <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='DataGridColumnHeader'>
+      <Grid><Border x:Name='b' Background='{DynamicResource c.panel}' BorderBrush='{DynamicResource c.border}' BorderThickness='0,0,1,1' Padding='8,4'><ContentPresenter VerticalAlignment='Center'/></Border>
+        <Thumb x:Name='PART_RightHeaderGripper' HorizontalAlignment='Right' Width='6' Cursor='SizeWE'><Thumb.Template><ControlTemplate TargetType='Thumb'><Border Background='Transparent'/></ControlTemplate></Thumb.Template></Thumb></Grid>
+      <ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource c.hover}'/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType='DataGridRow'>
+    <Setter Property='Background' Value='Transparent'/><Setter Property='FocusVisualStyle' Value='{x:Null}'/>
+    <Style.Triggers><Trigger Property='IsSelected' Value='True'><Setter Property='Background' Value='{DynamicResource c.selected}'/></Trigger></Style.Triggers>
+  </Style>
+  <Style TargetType='DataGridCell'>
+    <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
+    <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='DataGridCell'>
+      <Border x:Name='b' Background='Transparent' BorderThickness='1' BorderBrush='Transparent'><ContentPresenter/></Border>
+      <ControlTemplate.Triggers><Trigger Property='IsKeyboardFocusWithin' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource c.accent}'/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
   <Style TargetType='ListBoxItem'>
     <Setter Property='Foreground' Value='{DynamicResource c.text}'/>
     <Setter Property='HorizontalContentAlignment' Value='Stretch'/>

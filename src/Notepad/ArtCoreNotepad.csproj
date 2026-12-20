@@ -32,6 +32,7 @@
     <Resource Include="..\..\fonts\*.ttf" Link="fonts\%(Filename)%(Extension)" />
     <Resource Include="..\..\assets\icon.ico" Link="assets\icon.ico" />
     <Content Include="..\..\themes\*.json" Link="themes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\spell\*.*" Link="data\spell\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\*.txt" Link="data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\third_party\scintilla\x64\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

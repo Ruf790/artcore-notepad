@@ -183,6 +183,7 @@ namespace ArtCore.Notepad
             {
                 var l = _cmd.Values.Where(c => c.Id != "palette").Select(c => new PaletteItem { Title = c.Title.TrimEnd('…'), Icon = c.Icon, Keys = c.Keys, Run = c.Run }).ToList();
                 l.AddRange(ThemeDef.All.Select(x => new PaletteItem { Title = Loc.T("theme") + ": " + x.Title, Icon = Fa.Palette, Run = () => SetTheme(x.Id) }));
+                l.AddRange(S.Projects.Select(x => new PaletteItem { Title = Loc.T("menu.projects") + ": " + Path.GetFileName(x.TrimEnd('\\')), Detail = x, Icon = Fa.FolderTree, Run = () => SwitchProject(x) }));
                 l.AddRange(Languages.All.Select(x => new PaletteItem { Title = Loc.T("menu.language") + ": " + (x.Id == "txt" ? Loc.T("lang.text") : x.Title), Icon = Fa.Code, Run = () => SetLanguage(Cur!, x, true) }));
                 l.AddRange(Shells().Select(x => new PaletteItem { Title = Loc.T("term.new") + ": " + x.title, Icon = Fa.Terminal, Run = () => NewTerminal(x.id) }));
                 return Pick(l, t.Substring(1));

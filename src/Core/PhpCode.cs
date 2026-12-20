@@ -447,11 +447,14 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                 _classes = _files.Values.SelectMany(v => v.types.Classes).GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
                 var fn = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 var gl = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+                var hints = new Dictionary<string, List<string>>(StringComparer.Ordinal);
                 foreach (var v in _files.Values)
                 {
                     foreach (var x in v.types.Functions) fn[x.Key] = x.Value;
                     foreach (var x in v.types.Globals) { if (!gl.TryGetValue(x.Key, out var l)) gl[x.Key] = l = new List<string>(); l.Add(x.Value); }
+                    foreach (var x in v.types.Hints) { if (!hints.TryGetValue(x.Key, out var l)) hints[x.Key] = l = new List<string>(); l.Add(x.Value); }
                 }
+                foreach (var x in hints) if (!gl.ContainsKey(x.Key)) gl[x.Key] = x.Value;
                 _functionTypes = fn;
                 // $db is a new Database in one place and something else in another: the most frequent one
                 _globals = gl.ToDictionary(x => x.Key, x => x.Value.GroupBy(y => y, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).First().Key, StringComparer.Ordinal);
