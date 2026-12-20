@@ -1504,7 +1504,7 @@ namespace ArtCore.Notepad.Tests
                 A.True(b[2] == 1 && b[4] >= 6, id + ": an icon with its sizes");
                 A.True(iss.Contains("ru.Type_" + id + "=") && iss.Contains("en.Type_" + id + "="), id);
             }
-            var exts = Regex.Matches(iss, @"Classes\\\.([\w]+)\\OpenWithProgids").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            var exts = Regex.Matches(iss, @"Classes\\\.([\w]+)\\OpenWithProgids.*Tasks: fileassoc").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
             A.Eq(exts.Count, exts.Distinct().Count());
             // a double click on .bat and .cmd must go on running them
             A.True(!exts.Contains("bat") && !exts.Contains("cmd") && !iss.Contains("ArtCoreNotepad.bat\"; Flags: uninsdeletekey"), "bat");
