@@ -333,7 +333,7 @@ namespace ArtCore.Notepad
             if (_docs.Count == 0) NewDoc();
             if (_view.Doc == null) Show(_docs[Math.Min(_docs.Count - 1, Math.Max(0, _activeAtStart))]);
             _view.FocusEditor();
-            StartMs = Program.Clock.ElapsedMilliseconds;
+            StartMs = (long)(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds;
             _started = true;
             if (!App.SelfTestMode) Dispatcher.BeginInvoke(new Action(() => { LoadTree(); AutoUpdate(); }), DispatcherPriority.ApplicationIdle);
         }

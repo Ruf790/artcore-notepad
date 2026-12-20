@@ -18,8 +18,6 @@ namespace ArtCore.Notepad
 {
     public static class Program
     {
-        public static readonly Stopwatch Clock = Stopwatch.StartNew();
-
         [STAThread]
         public static int Main(string[] args)
         {
@@ -78,7 +76,7 @@ namespace ArtCore.Notepad
             _window = new MainWindow();
             MainWindow = _window;
             _window.Show();
-            if (SelfTestMode) SelfTest.Run(_window, shots);
+            if (SelfTestMode) Dispatcher.BeginInvoke(new Action(() => SelfTest.Run(_window, shots)));
             else _window.Started(args);
             return Run();
         }
