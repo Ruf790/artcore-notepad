@@ -1236,13 +1236,19 @@ namespace ArtCore.Notepad
                 for (int p = 0; p < Sci.Length;) { int e = Sci.Int(M.IndicatorEnd, EditorStyle.IndWord, p); if (Sci.Int(M.IndicatorValueAt, EditorStyle.IndWord, p) != 0) n++; if (e <= p) break; p = e; }
                 return n;
             }
+            List<int> where()
+            {
+                var l = new List<int>();
+                for (int p = 0; p < Sci.Length;) { int e = Sci.Int(M.IndicatorEnd, EditorStyle.IndWord, p); if (Sci.Int(M.IndicatorValueAt, EditorStyle.IndWord, p) != 0) l.Add(p); if (e <= p) break; p = e; }
+                return l;
+            }
             var bt = Sci.Text;
             var um = new Utf8Map(bt);
             int row = bt.IndexOf("$row"), last = bt.LastIndexOf("$row");
             Sci.Select(um.ToByte(row), um.ToByte(row) + 4);
             HighlightWord();
             int want = System.Text.RegularExpressions.Regex.Matches(bt, @"\$row\b").Count + System.Text.RegularExpressions.Regex.Matches(bt, @"\$rows").Count;
-            ok("a $variable is marked, also far below", hits() == want && Sci.Int(M.IndicatorValueAt, EditorStyle.IndWord, um.ToByte(last)) != 0, hits() + " of " + want);
+            ok("a $variable is marked, also far below", hits() == want && Sci.Int(M.IndicatorValueAt, EditorStyle.IndWord, um.ToByte(last)) != 0, hits() + " of " + want + " at " + string.Join(",", where()) + " want " + string.Join(",", System.Text.RegularExpressions.Regex.Matches(bt, @"\$row").Cast<System.Text.RegularExpressions.Match>().Select(m => um.ToByte(m.Index))) + " word " + Sci.Int(M.IsRangeWord, um.ToByte(row), um.ToByte(row) + 4) + " len " + Sci.Length + " " + System.Text.Encoding.UTF8.GetByteCount(bt));
             int st = bt.IndexOf("->");
             Sci.Select(um.ToByte(st), um.ToByte(st) + 2);
             HighlightWord();
