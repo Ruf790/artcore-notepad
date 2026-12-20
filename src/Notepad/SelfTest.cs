@@ -1229,6 +1229,30 @@ namespace ArtCore.Notepad
             _cmd["phpTint"].Run();
             ok("and back", S.PhpTint && ground() != plain);
 
+            // ---------------------------------------------------------- what is selected is marked everywhere
+            int hits()
+            {
+                int n = 0;
+                for (int p = 0; p < Sci.Length;) { int e = Sci.Int(M.IndicatorEnd, EditorStyle.IndWord, p); if (Sci.Int(M.IndicatorValueAt, EditorStyle.IndWord, p) != 0) n++; if (e <= p) break; p = e; }
+                return n;
+            }
+            var bt = TextOf(d);
+            var um = new Utf8Map(bt);
+            int row = bt.IndexOf("$row"), last = bt.LastIndexOf("$row");
+            Sci.Select(um.ToByte(row), um.ToByte(row) + 4);
+            HighlightWord();
+            int want = System.Text.RegularExpressions.Regex.Matches(bt, @"\$row\b").Count + System.Text.RegularExpressions.Regex.Matches(bt, @"\$rows").Count;
+            ok("a $variable is marked, also far below", hits() == want && Sci.Int(M.IndicatorValueAt, EditorStyle.IndWord, um.ToByte(last)) != 0, hits() + " of " + want);
+            int st = bt.IndexOf("->");
+            Sci.Select(um.ToByte(st), um.ToByte(st) + 2);
+            HighlightWord();
+            ok("and a sign", hits() > 1, hits());
+            Sci.Select(um.ToByte(row), um.ToByte(row) + 1);
+            HighlightWord();
+            ok("not one letter", hits() == 0, hits());
+            Sci.Select(Sci.Caret, Sci.Caret);
+            HighlightWord();
+
             // ---------------------------------------------------------- shortcuts
             var kw = new KeysWindow(this);
             place(kw, 320, 60);
