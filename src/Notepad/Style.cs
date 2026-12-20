@@ -76,6 +76,8 @@ namespace ArtCore.Notepad
             // the bar under #d4453c has the colour that is its value
             s.Call(M.IndicSetStyle, IndColor, C.INDIC_COMPOSITIONTHICK);
             s.Call(M.IndicSetFlags, IndColor, C.SC_INDICFLAG_VALUEFORE);
+            s.Call(M.IndicSetAlpha, IndColor, 255);
+            s.Call(M.IndicSetOutlineAlpha, IndColor, 255);
             s.Call(M.SetMouseDwellTime, 350);
             s.Call(M.CallTipUseStyle, 0);
             foreach (var m in new[] { C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN, C.SC_MARKNUM_HISTORY_SAVED, C.SC_MARKNUM_HISTORY_MODIFIED, C.SC_MARKNUM_HISTORY_REVERTED_TO_MODIFIED })

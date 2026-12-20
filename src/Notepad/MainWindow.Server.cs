@@ -188,6 +188,7 @@ namespace ArtCore.Notepad
             S.Server = w.Result.Id;
             _serverTree.Items.Clear();
             FillSites();
+            ShowSide();
             LoadServer();
         }
 
@@ -200,7 +201,7 @@ namespace ArtCore.Notepad
             SaveSites();
             _serverTree.Items.Clear();
             _siteBox.Items.Clear();
-            ShowServer();
+            ShowSide();
         }
 
         public async void LoadServer()

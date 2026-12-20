@@ -443,6 +443,9 @@ namespace ArtCore.Notepad
         {
             var d = Cur;
             if (d == null || !_ready) return;
+            // the toolbar has a button that is only for some languages
+            bool see = d.Lang.Id == "markdown" || d.Lang.Id == "html";
+            if (see != _barPreview) { _barPreview = see; BuildBars(); }
             _stLang.Text = d.Lang.Title + (d.ReadOnly ? "  ·  " + Loc.T("tab.readonly") : "") + (d.Huge ? "  ·  " + Loc.T("st.huge") : "");
             _stTab.Text = Loc.T(d.UseTabs ? "st.tabs" : "st.spaces", d.TabSize);
             _stEol.Text = TextFile.EolTitle(d.Eol);
@@ -452,6 +455,7 @@ namespace ArtCore.Notepad
             ShowProblems();
         }
 
+        bool _barPreview;
         string _crumbKey = "";
 
         void UpdateCrumbs(bool again = false)
