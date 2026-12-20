@@ -28,7 +28,6 @@ TYPES = [
     ("csv",  "CSV",  "#21875A", "#fff", "Таблица CSV", "CSV table", "csv tsv"),
     ("py",   "PY",   "#3572A5", "#fff", "Файл Python", "Python file", "py pyw"),
     ("sh",   "SH",   "#3E9B35", "#fff", "Сценарий", "Shell script", "sh bash zsh"),
-    ("bat",  "BAT",  "#4D5A63", "#fff", "Пакетный файл", "Batch file", "bat cmd"),
     ("ps",   "PS",   "#2C5591", "#fff", "Сценарий PowerShell", "PowerShell script", "ps1 psm1 psd1"),
     ("c",    "C",    "#5C6BC0", "#fff", "Файл C", "C file", "c h"),
     ("cpp",  "C++",  "#00599C", "#fff", "Файл C++", "C++ file", "cpp cc cxx hpp hh hxx"),
@@ -114,6 +113,19 @@ def main():
             reg.append(f'Root: HKA; Subkey: "Software\\Classes\\.{e}\\OpenWithProgids"; ValueType: string; ValueName: "{pid}"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc')
             reg.append(f'Root: HKA; Subkey: "Software\\Classes\\Applications\\{{#AppExe}}\\SupportedTypes"; ValueType: string; ValueName: ".{e}"; ValueData: ""; Tasks: fileassoc')
             reg.append(f'Root: HKA; Subkey: "{caps}\\FileAssociations"; ValueType: string; ValueName: ".{e}"; ValueData: "{pid}"; Tasks: fileassoc')
+    # .bat and .cmd stay with Windows (double click runs them): only "Edit with" in their menu,
+    # and what 3.2.1–3.2.3 wrote for them is taken away again
+    reg.append("")
+    reg.append("; .bat and .cmd: only an item in the menu, they keep running on a double click")
+    for e in ("bat", "cmd"):
+        key = f"Software\\Classes\\SystemFileAssociations\\.{e}\\shell\\ArtCoreNotepad.edit"
+        reg.append(f'Root: HKA; Subkey: "{key}"; ValueType: string; ValueData: "{{cm:EditWith}}"; Flags: uninsdeletekey')
+        reg.append(f'Root: HKA; Subkey: "{key}"; ValueType: string; ValueName: "Icon"; ValueData: "{{app}}\\{{#AppExe}},0"')
+        reg.append(f'Root: HKA; Subkey: "{key}\\command"; ValueType: string; ValueData: """{{app}}\\{{#AppExe}}"" ""%1"""')
+        reg.append(f'Root: HKA; Subkey: "Software\\Classes\\.{e}\\OpenWithProgids"; ValueType: none; ValueName: "ArtCoreNotepad.bat"; Flags: deletevalue')
+        reg.append(f'Root: HKA; Subkey: "Software\\Classes\\Applications\\{{#AppExe}}\\SupportedTypes"; ValueType: none; ValueName: ".{e}"; Flags: deletevalue')
+        reg.append(f'Root: HKA; Subkey: "{caps}\\FileAssociations"; ValueType: none; ValueName: ".{e}"; Flags: deletevalue')
+    reg.append('Root: HKA; Subkey: "Software\\Classes\\ArtCoreNotepad.bat"; Flags: deletekey')
     open(os.path.join(root, "setup-types.iss"), "w", encoding="utf-8-sig", newline="\r\n").write("\n".join(reg) + "\n")
     # a sheet of all of them, to look at
     cols = 10

@@ -2,7 +2,7 @@
 ; Build: run build.bat (dotnet build first, then this script). Expects the program in dist\ArtCoreNotepad\.
 
 #define AppName      "ArtCore Notepad"
-#define AppVersion   "3.2.3"
+#define AppVersion   "3.3.0"
 #define AppPublisher "ArtCore"
 #define AppURL       "https://github.com/Ruf790/artcore-notepad"
 #define AppExe       "ArtCoreNotepad.exe"
@@ -55,6 +55,8 @@ ru.FileAssoc=Зарегистрировать как редактор файло
 en.FileAssoc=Register as an editor for code and text files (own icons in Explorer)
 ru.AppDescription=Редактор текста и кода
 en.AppDescription=Text and code editor
+ru.EditWith=Изменить в ArtCore Notepad
+en.EditWith=Edit with ArtCore Notepad
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -81,7 +83,9 @@ Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities"; ValueType: st
 Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "{cm:AppDescription}"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\{#AppExe},0"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "{#AppName}"; ValueData: "Software\ArtCore\ArtCoreNotepad\Capabilities"; Flags: uninsdeletevalue; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\*\shell\ArtCoreNotepad"; ValueType: string; ValueData: "{cm:OpenIn}"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\*\shell\ArtCoreNotepad"; ValueType: string; ValueData: "{cm:EditWith}"; Flags: uninsdeletekey; Tasks: contextmenu
+; .bat and .cmd have their own item (setup-types.iss), always
+Root: HKA; Subkey: "Software\Classes\*\shell\ArtCoreNotepad"; ValueType: string; ValueName: "AppliesTo"; ValueData: "NOT (System.FileExtension:=.bat OR System.FileExtension:=.cmd)"; Tasks: contextmenu
 Root: HKA; Subkey: "Software\Classes\*\shell\ArtCoreNotepad"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"; Tasks: contextmenu
 Root: HKA; Subkey: "Software\Classes\*\shell\ArtCoreNotepad\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: contextmenu
 Root: HKA; Subkey: "Software\Classes\Directory\shell\ArtCoreNotepad"; ValueType: string; ValueData: "{cm:OpenIn}"; Flags: uninsdeletekey; Tasks: contextmenu

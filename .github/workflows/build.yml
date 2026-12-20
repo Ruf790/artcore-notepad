@@ -187,6 +187,9 @@ jobs:
         shell: pwsh
         run: |
           $setup = (Get-ChildItem installer/*.exe)[0].FullName
+          # what 3.2.1 wrote for .bat: the new installer takes it away
+          New-Item -Force "HKCU:\Software\Classes\ArtCoreNotepad.bat\DefaultIcon" | Out-Null
+          New-Item -Force "HKCU:\Software\Classes\.bat\OpenWithProgids" | New-ItemProperty -Name "ArtCoreNotepad.bat" -Value "" -Force | Out-Null
           Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:TEMP\acn" -PassThru | ForEach-Object { if (-not $_.WaitForExit(120000)) { Write-Error "the installer hangs"; exit 1 } }      # -Wait would also wait for the program it starts
           Start-Sleep 4
           $p = Get-Process ArtCoreNotepad -ErrorAction SilentlyContinue
@@ -197,6 +200,9 @@ jobs:
           if ($null -eq (Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\.php\OpenWithProgids" -Name "ArtCoreNotepad.php" -ErrorAction SilentlyContinue)) { Write-Error "not offered for .php"; exit 1 }
           if ((Get-ItemProperty -LiteralPath "HKCU:\Software\ArtCore\ArtCoreNotepad\Capabilities\FileAssociations").".htaccess" -ne "ArtCoreNotepad.cfg") { Write-Error "not in Default apps"; exit 1 }
           if ($null -eq (Get-ItemProperty -LiteralPath "HKCU:\Software\RegisteredApplications" -Name "ArtCore Notepad" -ErrorAction SilentlyContinue)) { Write-Error "not registered"; exit 1 }
+          if (Test-Path -LiteralPath "HKCU:\Software\Classes\ArtCoreNotepad.bat") { Write-Error "the old .bat type is left"; exit 1 }
+          if ($null -ne (Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\.bat\OpenWithProgids" -Name "ArtCoreNotepad.bat" -ErrorAction SilentlyContinue)) { Write-Error ".bat still offers it"; exit 1 }
+          if (-not (Test-Path -LiteralPath "HKCU:\Software\Classes\SystemFileAssociations\.cmd\shell\ArtCoreNotepad.edit\command")) { Write-Error "no Edit item for .cmd"; exit 1 }
           Write-Host ("file types: " + (Get-ChildItem "$env:TEMP\acn\icons").Count)
           $p | ForEach-Object { $_.CloseMainWindow() | Out-Null }
           Start-Sleep 3
@@ -205,6 +211,7 @@ jobs:
           Start-Sleep 3
           if (Test-Path -LiteralPath "HKCU:\Software\Classes\*\shell\ArtCoreNotepad") { Write-Error "the Explorer menu is left"; exit 1 }
           if (Test-Path -LiteralPath "HKCU:\Software\Classes\ArtCoreNotepad.php") { Write-Error "the file types are left"; exit 1 }
+          if (Test-Path -LiteralPath "HKCU:\Software\Classes\SystemFileAssociations\.bat\shell\ArtCoreNotepad.edit") { Write-Error "the Edit item of .bat is left"; exit 1 }
           if ($null -ne (Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\.php\OpenWithProgids" -Name "ArtCoreNotepad.php" -ErrorAction SilentlyContinue)) { Write-Error ".php still offers it"; exit 1 }
           if ($null -ne (Get-ItemProperty -LiteralPath "HKCU:\Software\RegisteredApplications" -Name "ArtCore Notepad" -ErrorAction SilentlyContinue)) { Write-Error "still in Default apps"; exit 1 }
 

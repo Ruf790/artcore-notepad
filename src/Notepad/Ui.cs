@@ -208,6 +208,31 @@ namespace ArtCore.Notepad
         <Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.45'/></Trigger>
       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
+  <Style TargetType='RadioButton'>
+    <Setter Property='Foreground' Value='{DynamicResource c.text}'/>
+    <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='RadioButton'>
+      <DockPanel Background='Transparent'>
+        <Border x:Name='b' Width='17' Height='17' CornerRadius='9' BorderThickness='1' BorderBrush='{DynamicResource c.muted}' Background='{DynamicResource c.field}' VerticalAlignment='Center'>
+          <Ellipse x:Name='t' Width='7' Height='7' Fill='{DynamicResource c.accentText}' Visibility='Collapsed'/></Border>
+        <ContentPresenter Margin='8,0,0,0' VerticalAlignment='Center'/></DockPanel>
+      <ControlTemplate.Triggers>
+        <Trigger Property='IsChecked' Value='True'><Setter TargetName='t' Property='Visibility' Value='Visible'/>
+          <Setter TargetName='b' Property='Background' Value='{DynamicResource c.accent}'/><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource c.accent}'/></Trigger>
+        <Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.45'/></Trigger>
+      </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType='Slider'>
+    <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Slider'>
+      <Grid Height='20' Background='Transparent'>
+        <Border Height='4' CornerRadius='2' Background='{DynamicResource c.border}' VerticalAlignment='Center'/>
+        <Track x:Name='PART_Track'>
+          <Track.DecreaseRepeatButton><RepeatButton Command='Slider.DecreaseLarge' Opacity='0' Focusable='False'/></Track.DecreaseRepeatButton>
+          <Track.IncreaseRepeatButton><RepeatButton Command='Slider.IncreaseLarge' Opacity='0' Focusable='False'/></Track.IncreaseRepeatButton>
+          <Track.Thumb><Thumb Width='12' Height='18'><Thumb.Template><ControlTemplate TargetType='Thumb'><Border CornerRadius='4' Background='{DynamicResource c.accent}'/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        </Track></Grid>
+      <ControlTemplate.Triggers><Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.45'/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
   <Style TargetType='TextBox'>
     <Setter Property='Foreground' Value='{DynamicResource c.text}'/>
     <Setter Property='Background' Value='{DynamicResource c.field}'/>

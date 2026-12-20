@@ -226,6 +226,8 @@ namespace ArtCore.Notepad
             int a = Sci.SelStart, b = Sci.SelEnd, i;
             if (dir > 0) { i = _hits.FindIndex(h => h.a >= b && (h.a > a || a == b)); if (i < 0) { i = 0; Say(Loc.T("find.fromTop")); } }
             else { i = _hits.FindLastIndex(h => h.b <= a); if (i < 0) { i = _hits.Count - 1; Say(Loc.T("find.fromEnd")); } }
+            // "wrap around" off in the window of Notepad++: F3 stops at the end too
+            if (!S.FindWrap && (dir > 0 ? _hits[i].a < b : _hits[i].b > a) && !(dir > 0 ? _hits.Any(h => h.a >= b && h.a > a) : _hits.Any(h => h.b <= a))) { Say(Loc.T(dir > 0 ? "fw.end" : "fw.start", _q.Text)); return; }
             Sci.Select(_hits[i].a, _hits[i].b);
             Sci.Center();
             ShowCount();
@@ -487,7 +489,7 @@ namespace ArtCore.Notepad
             var _ = FindFiles();
         }
 
-        SearchQuery FileQuery() => new SearchQuery { Text = _ffText.Text, Case = _ffCase.IsChecked == true, Word = _ffWord.IsChecked == true, Regex = _ffRegex.IsChecked == true };
+        SearchQuery FileQuery() => new SearchQuery { Text = _ffText.Text, Case = _ffCase.IsChecked == true, Word = _ffWord.IsChecked == true, Regex = _ffRegex.IsChecked == true, Extended = _ffExt, Dot = _ffDot };
 
         public async Task FindFiles()
         {
@@ -496,13 +498,14 @@ namespace ArtCore.Notepad
             if (q.Text.Length == 0) return;
             if (FindSite is RemoteSite far) { await FindRemote(far, q); return; }
             bool tabs = _ffTabs.IsChecked == true;
-            if (!tabs && !Directory.Exists(S.Folder)) { PickFolder(); if (!Directory.Exists(S.Folder)) return; }
+            if (_ffRoot == null && !tabs && !Directory.Exists(S.Folder)) { PickFolder(); if (!Directory.Exists(S.Folder)) return; }
+            var root = _ffRoot ?? S.Folder;
             Regex rx;
             try { rx = q.Build(); }
             catch (ArgumentException ex) { Info(Loc.T("find.badRegex") + ": " + ex.Message); return; }
             Settings.Push(S.FindHistory, q.Text, 30);
             S.FindMasks = _ffMasks.Text.Trim().Length > 0 ? _ffMasks.Text.Trim() : "*.*";
-            var fs = new FolderSearch { Root = S.Folder, Masks = S.FindMasks, Subfolders = _ffSub.IsChecked == true };
+            var fs = new FolderSearch { Root = root, Masks = S.FindMasks, Subfolders = _ffSub.IsChecked == true };
             // texts that are not saved yet are searched as they are in the tabs
             var open = _docs.Where(d => d.IsDirty && d.Path.Length > 0).ToDictionary(d => d.Path, TextOf, StringComparer.OrdinalIgnoreCase);
             var stop = _ffStop = new CancellationTokenSource();
@@ -539,7 +542,7 @@ namespace ArtCore.Notepad
             int n = 0, done = 0;
             var errors = new List<string>();
             Regex rx = q.Build();
-            var keep = (_q.Text, _q.Case, _q.Word, _q.Regex, _q.Extended, _replace.Text);
+            var keep = (_q.Text, _q.Case, _q.Word, _q.Regex, _q.Extended, _q.Dot, _replace.Text);
             foreach (var f in files)
             {
                 try
@@ -550,7 +553,7 @@ namespace ArtCore.Notepad
                     if (d != null)
                     {
                         _scopeA = _scopeB = -1;
-                        (_q.Text, _q.Case, _q.Word, _q.Regex, _q.Extended) = (q.Text, q.Case, q.Word, q.Regex, false);
+                        (_q.Text, _q.Case, _q.Word, _q.Regex, _q.Extended, _q.Dot) = (q.Text, q.Case, q.Word, q.Regex, q.Extended, q.Dot);
                         _replace.Text = with;
                         k = ReplaceIn(d, rx);
                     }
@@ -560,7 +563,7 @@ namespace ArtCore.Notepad
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is RegexMatchTimeoutException) { errors.Add(f + ": " + ex.Message); }
             }
-            (_q.Text, _q.Case, _q.Word, _q.Regex, _q.Extended, _replace.Text) = keep;
+            (_q.Text, _q.Case, _q.Word, _q.Regex, _q.Extended, _q.Dot, _replace.Text) = keep;
             _backupTimer.Start();
             ShowResults(Loc.T("ff.replaced", n, done) + (errors.Count > 0 ? "  ·  " + Loc.T("ff.errors", errors.Count) : ""), new List<FileHit>(), errors);
         }

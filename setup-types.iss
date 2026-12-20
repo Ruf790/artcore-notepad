@@ -39,8 +39,6 @@ ru.Type_py=Файл Python
 en.Type_py=Python file
 ru.Type_sh=Сценарий
 en.Type_sh=Shell script
-ru.Type_bat=Пакетный файл
-en.Type_bat=Batch file
 ru.Type_ps=Сценарий PowerShell
 en.Type_ps=PowerShell script
 ru.Type_c=Файл C
@@ -318,15 +316,6 @@ Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities\FileAssociation
 Root: HKA; Subkey: "Software\Classes\.zsh\OpenWithProgids"; ValueType: string; ValueName: "ArtCoreNotepad.sh"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".zsh"; ValueData: ""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities\FileAssociations"; ValueType: string; ValueName: ".zsh"; ValueData: "ArtCoreNotepad.sh"; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\ArtCoreNotepad.bat"; ValueType: string; ValueData: "{cm:Type_bat}"; Flags: uninsdeletekey; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\ArtCoreNotepad.bat\DefaultIcon"; ValueType: string; ValueData: "{app}\icons\bat.ico"; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\ArtCoreNotepad.bat\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\.bat\OpenWithProgids"; ValueType: string; ValueName: "ArtCoreNotepad.bat"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".bat"; ValueData: ""; Tasks: fileassoc
-Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities\FileAssociations"; ValueType: string; ValueName: ".bat"; ValueData: "ArtCoreNotepad.bat"; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\.cmd\OpenWithProgids"; ValueType: string; ValueName: "ArtCoreNotepad.bat"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".cmd"; ValueData: ""; Tasks: fileassoc
-Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities\FileAssociations"; ValueType: string; ValueName: ".cmd"; ValueData: "ArtCoreNotepad.bat"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\ArtCoreNotepad.ps"; ValueType: string; ValueData: "{cm:Type_ps}"; Flags: uninsdeletekey; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\ArtCoreNotepad.ps\DefaultIcon"; ValueType: string; ValueData: "{app}\icons\ps.ico"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\ArtCoreNotepad.ps\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: fileassoc
@@ -429,3 +418,18 @@ Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities\FileAssociation
 Root: HKA; Subkey: "Software\Classes\.vtt\OpenWithProgids"; ValueType: string; ValueName: "ArtCoreNotepad.srt"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".vtt"; ValueData: ""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities\FileAssociations"; ValueType: string; ValueName: ".vtt"; ValueData: "ArtCoreNotepad.srt"; Tasks: fileassoc
+
+; .bat and .cmd: only an item in the menu, they keep running on a double click
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bat\shell\ArtCoreNotepad.edit"; ValueType: string; ValueData: "{cm:EditWith}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bat\shell\ArtCoreNotepad.edit"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.bat\shell\ArtCoreNotepad.edit\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.bat\OpenWithProgids"; ValueType: none; ValueName: "ArtCoreNotepad.bat"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: none; ValueName: ".bat"; Flags: deletevalue
+Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities\FileAssociations"; ValueType: none; ValueName: ".bat"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.cmd\shell\ArtCoreNotepad.edit"; ValueType: string; ValueData: "{cm:EditWith}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.cmd\shell\ArtCoreNotepad.edit"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.cmd\shell\ArtCoreNotepad.edit\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.cmd\OpenWithProgids"; ValueType: none; ValueName: "ArtCoreNotepad.bat"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: none; ValueName: ".cmd"; Flags: deletevalue
+Root: HKA; Subkey: "Software\ArtCore\ArtCoreNotepad\Capabilities\FileAssociations"; ValueType: none; ValueName: ".cmd"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\ArtCoreNotepad.bat"; Flags: deletekey

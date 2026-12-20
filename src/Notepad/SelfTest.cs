@@ -237,12 +237,25 @@ namespace ArtCore.Notepad
             await Keys(0x11, 0x5A);
             eq("Ctrl+Z from the keyboard", "ab\r\ncd", Sci.Text);
             await Keys(0x11, 0x46);
-            ok("Ctrl+F opens the search", _findRow.Visibility == Visibility.Visible && _find.IsKeyboardFocused);
+            await Idle(300);
+            ok("Ctrl+F opens the find window", _findWin != null && _findWin.IsActive && _findWin.What.IsKeyboardFocused);
+            await Keys(0x43); await Keys(0x44); await Keys(0x0D);
+            await Idle(300);
+            ok("typing goes to the window, Enter finds", _findWin?.What.Text == "cd" && Sci.Selected == "cd", _findWin?.What.Text + " / " + Sci.Selected);
+            await Keys(0x1B);
+            await Idle(300);
+            ok("Esc closes the window, back to the text", _findWin == null && _view.Focused);
+            // the bar over the text, for those who choose it
+            S.FindWindow = false;
+            Sci.Select(0, 0);
+            await Keys(0x11, 0x46);
+            ok("Ctrl+F opens the bar", _findRow.Visibility == Visibility.Visible && _find.IsKeyboardFocused);
             await Keys(0x43); await Keys(0x44);
             await Idle(300);
             ok("typing goes to the search field", _find.Text == "cd" && Sci.Selected == "cd", _find.Text + " / " + Sci.Selected);
             await Keys(0x1B);
             ok("Esc closes it, back to the text", _findRow.Visibility == Visibility.Collapsed && _view.Focused);
+            S.FindWindow = true;
             await Keys(0x11, 0x09);
             ok("Ctrl+Tab", Cur != n1);
             await Keys(0x11, 0x09);
@@ -1258,6 +1271,61 @@ namespace ArtCore.Notepad
             ok("not one letter", hits() == 0, hits());
             Sci.Select(Sci.Caret, Sci.Caret);
             HighlightWord();
+
+            // ---------------------------------------------------------- the find window of Notepad++
+            {
+                var fw = ShowFindWindow("find");
+                place(fw, 380, 120);
+                fw.Take(new SearchQuery { Text = "$row" }, false);
+                fw.SetOptions(false, true, true, false, "normal");
+                var q = fw.Query();
+                Sci.Select(0, 0);
+                fw.Next();
+                eq("find next", "$row", Sci.Selected);
+                eq("count", Loc.T("fw.counted", 5), WinCount(q, false));
+                Sci.Select(Sci.Length, Sci.Length);
+                fw.SetOptions(false, true, false, false, "normal");
+                fw.Next();
+                ok("without wrap it stops at the end", fw.State == Loc.T("fw.end", "$row") && !Sci.HasSelection, fw.State);
+                fw.Next(true);
+                ok("backward", Sci.Selected == "$row" && Sci.SelStart > Sci.LineStart(Sci.LineCount - 4), Sci.SelStart);
+                fw.SetOptions(false, true, true, false, "ext");
+                fw.What.Text = "\\x24row";
+                eq("extended: \\x24 is $", Loc.T("fw.counted", 5), WinCount(fw.Query(), false));
+                fw.SetOptions(false, true, true, false, "regex");
+                fw.What.Text = "torrents.*?\\$row";
+                eq("a regular expression", Loc.T("fw.counted", 1), WinCount(fw.Query(), false));
+                fw.What.Text = "$row";
+                fw.SetOptions(false, true, true, false, "normal");
+                WinFindAll(fw.Query(), false);
+                eq("find all in the document", "5", _ffHits.Count.ToString());
+                await Idle(500);
+                await Shot("46-dark-find-window");
+                HideResults();
+                fw.Show("mark");
+                Sci.Call(M.MarkerDeleteAll, EditorStyle.MarkBookmark);
+                eq("mark all", Loc.T("fw.marked", 5), WinMark(fw.Query(), false, true, true));
+                int marked = 0;
+                for (int l = Sci.Int(M.MarkerNext, 0, 1 << EditorStyle.MarkBookmark); l >= 0; l = Sci.Int(M.MarkerNext, l + 1, 1 << EditorStyle.MarkBookmark)) marked++;
+                eq("with bookmarks", "5", marked.ToString());
+                eq("copy what is marked", Loc.T("fw.copied", 5), WinCopyMarked());
+                eq("all five", string.Join("\r\n", Enumerable.Repeat("$row", 5)), Clipboard.GetText());
+                await Idle(400);
+                await Shot("47-dark-find-mark");
+                Sci.Call(M.MarkerDeleteAll, EditorStyle.MarkBookmark);
+                ShowMarks();
+                WinClearMarks();
+                fw.Show("files");
+                fw.Masks.Text = "*.php";
+                fw.Dir.Text = Path.GetDirectoryName(d.Path)!;
+                await WinFiles(fw.Query(), fw.Masks.Text, fw.Dir.Text, true, null);
+                ok("find in the files of a folder", _ffHits.Count >= 5 && _ffHits.Any(h => Path.GetFileName(h.Path) == "browse.php"), _resTitle.Text);
+                await Shot("48-dark-find-files");
+                HideResults();
+                fw.Close();
+                await Idle();
+                ok("closed", _findWin == null);
+            }
 
             // ---------------------------------------------------------- shortcuts
             var kw = new KeysWindow(this);

@@ -14,21 +14,24 @@ namespace ArtCore.Notepad.Core
     {
         public string Text = "";
         public bool Case, Word, Regex, Extended;
+        /// <summary>In a regular expression "." takes the line breaks too.</summary>
+        public bool Dot;
 
         public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
         /// <summary>Throws ArgumentException for a wrong regular expression.</summary>
         public Regex Build()
         {
-            var p = Regex ? FixPattern(Text) : System.Text.RegularExpressions.Regex.Escape(Extended ? Unescape(Text) : Text);
+            var p = Regex ? FixPattern(Text, Dot) : System.Text.RegularExpressions.Regex.Escape(Extended ? Unescape(Text) : Text);
             if (Word) p = @"(?<![\p{L}\p{N}_])(?:" + p + @")(?![\p{L}\p{N}_])";
             var o = RegexOptions.Multiline | RegexOptions.CultureInvariant;
             if (!Case) o |= RegexOptions.IgnoreCase;
+            if (Regex && Dot) o |= RegexOptions.Singleline;
             return new Regex(p, o, Timeout);
         }
 
         /// <summary>In .NET "." takes \r and "$" stands only before \n; in an editor both must stop at any line end.</summary>
-        static string FixPattern(string p)
+        static string FixPattern(string p, bool dot = false)
         {
             var sb = new StringBuilder();
             bool cls = false;
@@ -45,7 +48,7 @@ namespace ArtCore.Notepad.Core
                     if (i + 1 < p.Length && p[i + 1] == ']') sb.Append(p[++i]);
                     continue;
                 }
-                if (c == '.') sb.Append(@"[^\r\n]");
+                if (c == '.') sb.Append(dot ? "." : @"[^\r\n]");
                 else if (c == '$') sb.Append(@"(?=\r|\n|\z)(?<!\r(?=\n))");
                 else sb.Append(c);
             }

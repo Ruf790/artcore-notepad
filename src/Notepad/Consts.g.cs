@@ -403,6 +403,7 @@ namespace ArtCore.Notepad
         public const string Font = "\uf031";
         public const string Gear = "\uf013";
         public const string Globe = "\uf0ac";
+        public const string Highlighter = "\uf591";
         public const string Image = "\uf03e";
         public const string Indent = "\uf03c";
         public const string Key = "\uf084";
