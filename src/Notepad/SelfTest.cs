@@ -1218,6 +1218,17 @@ namespace ArtCore.Notepad
             HideResults();
             _infos.Children.Clear();
 
+            // ---------------------------------------------------------- PHP on a yellow ground, and without
+            Show(d);
+            int ground() => (int)Sci.Call(M.StyleGetBack, 118);
+            int plain = (int)Sci.Call(M.StyleGetBack, C.STYLE_DEFAULT);
+            ok("PHP has its ground", S.PhpTint && ground() != plain && Sci.Call(M.StyleGetEOLFilled, 118) == 1);
+            await Shot("45-dark-php-ground");
+            _cmd["phpTint"].Run();
+            ok("and it can be taken away", !S.PhpTint && ground() == plain);
+            _cmd["phpTint"].Run();
+            ok("and back", S.PhpTint && ground() != plain);
+
             // ---------------------------------------------------------- shortcuts
             var kw = new KeysWindow(this);
             place(kw, 320, 60);

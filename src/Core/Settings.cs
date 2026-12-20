@@ -31,6 +31,8 @@ namespace ArtCore.Notepad.Core
         public bool IndentGuides = true;
         public bool MiniMap = true;
         public bool CaretLine = true;
+        /// <summary>The PHP code of a page on a faint yellow ground, as in Notepad++.</summary>
+        public bool PhpTint = true;
 
         public bool AutoComplete = true;
         public bool AutoBrackets = true;

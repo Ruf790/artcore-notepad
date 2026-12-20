@@ -892,6 +892,7 @@ namespace ArtCore.Notepad.Core
             Add("cmd.defaultApps", "Программа по умолчанию для файлов…", "Default app for files…");
             Add("assoc.tip", "Откроет страницу Windows, где можно отдать ArtCore Notepad файлы PHP, JS, CSS и другие. Тогда в Проводнике у них будут значки ArtCore Notepad.", "Opens the page of Windows where PHP, JS, CSS and other files can be given to ArtCore Notepad. Explorer then shows them with the icons of ArtCore Notepad.");
             Add("assoc.none", "Типы файлов регистрирует установщик (галочка «Зарегистрировать как редактор файлов кода и текста»). В переносной версии этого нет.", "The installer registers the types of files (the tick “Register as an editor for code and text files”). The portable version does not.");
+            Add("cmd.phpTint", "Код PHP на жёлтом фоне", "PHP code on a yellow ground");
             Add("set.program", "Программа", "Program");
             Add("set.update", "Проверять обновления раз в день", "Check for updates once a day");
             Add("update.none", "У вас последняя версия: {0}", "You have the newest version: {0}");

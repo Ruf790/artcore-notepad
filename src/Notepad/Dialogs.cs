@@ -171,6 +171,7 @@ namespace ArtCore.Notepad
             Check("cmd.minimap", S.MiniMap, v => S.MiniMap = v, true);
             Check("cmd.guides", S.IndentGuides, v => S.IndentGuides = v, true);
             Check("set.caretLine", S.CaretLine, v => S.CaretLine = v, true);
+            Check("cmd.phpTint", S.PhpTint, v => S.PhpTint = v, true);
             Check("cmd.sticky", S.Sticky, v => { S.Sticky = v; _main.LinesAgain(); });
             Check("cmd.bracketColors", S.BracketColors, v => { S.BracketColors = v; _main.LinesAgain(); });
             Check("cmd.blame", S.Blame, v => { S.Blame = v; _main.LinesAgain(); });

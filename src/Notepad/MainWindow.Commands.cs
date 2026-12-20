@@ -112,6 +112,7 @@ namespace ArtCore.Notepad
             Add("markClear", "", "", () => { Sci.Call(M.MarkerDeleteAll, EditorStyle.MarkBookmark); ShowMarks(); });
 
             Add("wrap", Fa.TextWidth, "Alt+Z", () => Set(() => S.WordWrap = !S.WordWrap), check: () => S.WordWrap);
+            Add("phpTint", Fa.FillDrip, "", () => Set(() => S.PhpTint = !S.PhpTint), check: () => S.PhpTint);
             Add("spaces", Fa.Paragraph, "", () => Set(() => S.ShowSpaces = S.ShowEol = !S.ShowSpaces), check: () => S.ShowSpaces);
             Add("guides", Fa.Indent, "", () => Set(() => S.IndentGuides = !S.IndentGuides), check: () => S.IndentGuides);
             Add("numbers", Fa.ListOl, "", () => Set(() => S.LineNumbers = !S.LineNumbers), check: () => S.LineNumbers);
@@ -306,7 +307,7 @@ namespace ArtCore.Notepad
                 Sub("menu.case", Fa.Font, () => List("upper lower title invert")),
             }).Concat(List("comment blockComment - complete addNext date color")).Concat(new object[] { Sub("menu.snippets", Fa.PuzzlePiece, SnippetItems) }).Concat(List("- rename format")));
             yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("palette quickFunction - find findNext findPrev replace findFiles - definition usages back - goto brace braceSelect - nextError prevError - mark markNext markPrev markClear"));
-            yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap sticky bracketColors blame spell - side terminal split preview classic full - zoomIn zoomOut zoom0 - foldAll unfoldAll -").Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
+            yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap phpTint sticky bracketColors blame spell - side terminal split preview classic full - zoomIn zoomOut zoom0 - foldAll unfoldAll -").Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
             yield return Sub("menu.language", Fa.Code, LanguageItems);
             yield return Sub("menu.run", Fa.Play, () => List("run runStop log logPick - debug debugStop - stepOver stepInto stepOut - breakpoint -").Concat(new object[] { Cmd("terminal"), SubOf(Loc.T("term.new"), ShellItems) }));
