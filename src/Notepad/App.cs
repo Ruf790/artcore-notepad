@@ -60,7 +60,7 @@ namespace ArtCore.Notepad
             if (SelfTestMode)
             {
                 var dir = Path.Combine(Path.GetTempPath(), "artcore_notepad_selftest_data");
-                try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (IOException) { }
+                try { if (!quick && Directory.Exists(dir)) Directory.Delete(dir, true); } catch (IOException) { }
                 AppPaths.Override(dir);
             }
             else if (!SingleInstance.First(args, Dispatcher, a => _window?.FromOutside(a))) return 0;

@@ -81,10 +81,17 @@ namespace ArtCore.Notepad
             await Idle(80);
         }
 
+        const string Restart = "текст, который не сохраняли 😀\r\nвторая строка";
+
         public async Task TestStart()
         {
             for (int i = 0; i < 200 && !_started; i++) await Task.Delay(50);
             SelfTest.Check("started again", _started, StartMs + " ms");
+            SelfTest.Eq("the unsaved text is back after a restart", Restart, _started ? Sci.Text : "");
+            SelfTest.Check("it is still marked as unsaved", Cur!.IsDirty && Cur.Path.Length == 0);
+            SelfTest.Check("all the tabs are back", _docs.Count == 5, _docs.Count);
+            var php = _docs.First(x => x.Name == "browse.php");
+            SelfTest.Check("the place in the text too", php.Caret > 0 && php.Encoding.Id == "windows-1251", php.Caret);
         }
 
         [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, int flags, IntPtr extra);
@@ -410,6 +417,13 @@ namespace ArtCore.Notepad
             CloseDoc(b);
             SelfTest.Note("memory " + (Process.GetCurrentProcess().PrivateMemorySize64 >> 20) + " MB");
             ok("nothing is left open by mistake", _docs.Count == 4, _docs.Count);
+
+            // closed like by the user; --starttest looks at what comes back
+            NewDoc();
+            Sci.ReplaceAllText(Restart);
+            int asked = answers.Count;
+            OnClosing(null, new System.ComponentModel.CancelEventArgs());
+            ok("closing asks nothing", _closing && answers.Count == asked);
         }
 
         int TextByte(string part) => new Utf8Map(Sci.Text).ToByte(Sci.Text.IndexOf(part, StringComparison.Ordinal));
