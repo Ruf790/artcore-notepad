@@ -396,7 +396,9 @@ namespace ArtCore.Notepad
         void ZenWidth()
         {
             double w = _zen && !_split && _md == null ? Math.Max(0, (_work.ActualWidth - 940) / 2) : 0;
-            _ed1.Margin = _sticky.Margin = new Thickness(w, 0, w, 0);
+            _ed1.Margin = new Thickness(w, 0, w, 0);
+            _stickyKey = "?";
+            if (_ready) { UpdateSticky(); PlacePeek(); }
         }
 
         // ------------------------------------------------------------------ the menu and the buttons
@@ -663,11 +665,14 @@ namespace ArtCore.Notepad
 
         // ------------------------------------------------------------------ settings of a folder
 
+        string _gitFolder = "?";
+
         /// <summary>The folder has changed: its own values of the settings take effect.</summary>
         void FolderEntered()
         {
             CenterName();
             if (S.Folder.Length > 0) { S.RecentFolders.RemoveAll(x => Same(x, S.Folder)); Settings.Push(S.RecentFolders, S.Folder, 12); }
+            if (_started && !Same(_gitFolder, S.Folder)) { _gitFolder = S.Folder; var _ = LoadGit(); }
             if (!S.EnterFolder(S.Folder)) { RefreshPages(); return; }
             SettingsChanged();
         }
@@ -681,6 +686,7 @@ namespace ArtCore.Notepad
             CheckAgain();
             LinesAgain();
             ColorsAgain();
+            ChangesAgain();
         }
     }
 }

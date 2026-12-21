@@ -115,7 +115,7 @@ namespace ArtCore.Notepad
             var dpi = PresentationSource.FromVisual(this)?.CompositionTarget.TransformFromDevice.M22 ?? 1;
             _sticky.Height = l.Count * s.Int(M.TextHeight, 0) * dpi;
             System.Windows.Controls.Grid.SetColumn(_sticky, _view == _ed1 ? 0 : 2);
-            _sticky.Margin = new Thickness(0, 0, SystemParameters.VerticalScrollBarWidth, 0);
+            _sticky.Margin = new Thickness(_view.Margin.Left, 0, _view.Margin.Right + SystemParameters.VerticalScrollBarWidth, 0);
             _sticky.Visibility = Visibility.Visible;
             Native.SetWindowPos(k.Handle, IntPtr.Zero, 0, 0, 0, 0, 0x13 /* only the order */);
             Native.InvalidateRect(k.Handle, IntPtr.Zero, false);

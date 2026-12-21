@@ -65,6 +65,11 @@ namespace ArtCore.Notepad
         public List<BlameLine>? Blame;
         public int BlameVersion = -1;
 
+        /// <summary>The lines of the last commit; null = not a file of a repository.</summary>
+        public string[]? Base;
+        public bool BaseAsked;
+        public List<LineChange> Changes = new List<LineChange>();
+
         // the tab on the strip
         public Border? Tab;
         public TextBlock? TabTitle, TabIcon, TabClose, TabPin;

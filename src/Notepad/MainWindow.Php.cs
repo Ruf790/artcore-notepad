@@ -138,24 +138,6 @@ namespace ArtCore.Notepad
             return b.ToString();
         }));
 
-        /// <summary>The pointer rests on the name of a function.</summary>
-        bool NameTip(EditorView v, int pos)
-        {
-            var s = v.Sci;
-            if (!S.PhpTips || v.Doc?.Lang.Id != "php" || v != _view || !InPhp(s, pos + 1)) return false;
-            int a = s.Int(M.WordStartPosition, pos, 1), b = s.Int(M.WordEndPosition, pos, 1);
-            if (b - a < 2 || (char)s.ByteAt(b) != '(') return false;
-            var known = MemberAt(s, pos);
-            if (known != null && known.Signature.Length > 0) { s.Str(M.CallTipShow, a, Wrap(known.Class + "::" + known.Signature) + (known.Path.Length > 0 ? "\n" + Path.GetFileName(known.Path) + ":" + known.Line : "")); return true; }
-            var w = s.Range(a, b);
-            bool method = a > 1 && (s.Range(a - 2, a) == "->" || s.Range(a - 2, a) == "::");
-            var l = method ? _index.Find(w).Where(d => d.Class.Length > 0).Select(d => d.Title).Concat(Php.Methods(w)).Distinct().Take(4).ToList()
-                           : Php.Get(w) is string f ? new List<string> { f } : _index.Find(w).Where(d => d.Kind == "function" && d.Class.Length == 0).Select(d => d.Title + "\n" + Path.GetFileName(d.Path) + ":" + d.Line).Take(3).ToList();
-            if (l.Count == 0) return false;
-            s.Str(M.CallTipShow, a, Wrap(string.Join("\n", l)));
-            return true;
-        }
-
         // ------------------------------------------------------------------ F12
 
         readonly List<(Doc? doc, string path, int pos)> _back = new List<(Doc?, string, int)>();
@@ -194,6 +176,7 @@ namespace ArtCore.Notepad
 
         async void GoToDefinition()
         {
+            if (_peekAt != null) { PeekGo(); return; }
             var w = WordHere();
             if (w.Length == 0) { Say(Loc.T("goto.noWord")); return; }
             var d = Cur!;

@@ -196,6 +196,11 @@ namespace ArtCore.Notepad
             Add("exportHtml", Fa.FileExport, "", ExportHtml);
             Add("preview", Fa.Eye, "Ctrl+Shift+M", Preview, check: () => _md != null);
             Add("definition", Fa.ArrowRightLong, "F12", GoToDefinition);
+            Add("peek", Fa.Eye, "Alt+F12", Peek);
+            Add("hover", Fa.CircleInfo, "Ctrl+K Ctrl+I", HoverHere);
+            Add("nextChange", Fa.ArrowDown, "Alt+F5", () => NextChange(1));
+            Add("prevChange", Fa.ArrowUp, "Alt+Shift+F5", () => NextChange(-1));
+            Add("gitMarks", Fa.CodeBranch, "", () => { S.GitMarks = !S.GitMarks; ChangesAgain(); RefreshPages(); }, check: () => S.GitMarks);
             Add("usages", "", "Shift+F12", Usages);
             Add("back", Fa.ArrowLeft, "Alt+Left", GoBack);
             Add("manual", Fa.Book, "Ctrl+F1", Manual);
@@ -252,10 +257,12 @@ namespace ArtCore.Notepad
             if (vk == 0x09 && mods == 0 && editor) { bool done = false; Muted(() => done = SnippetKey()); return done; }
             if (vk == 0x1B && mods == 0)
             {
+                if (_card != null) { CloseCard(); return true; }
                 if (editor && DropGhost()) return true;
                 if (editor && _fields != null) { _fields = null; return false; }
                 if (editor && Sci.Int(M.CallTipActive) != 0) { _tip = false; return false; }
                 if (editor && (Sci.Int(M.AutoCActive) != 0 || Sci.Int(M.GetSelections) > 1)) return false;
+                if (_peekAt != null) { ClosePeek(); return true; }
                 if (_findRow.Visibility == Visibility.Visible) { HideFind(); return true; }
                 if (_zen) return ZenEsc();
                 if (_full) { FullScreen(); return true; }
@@ -349,8 +356,8 @@ namespace ArtCore.Notepad
                 Sub("menu.lines", Fa.ArrowDownAZ, () => List("sortAsc sortDesc sortNum reverse - unique removeEmpty trimEnd trimBoth - tabsToSpaces spacesToTabs")),
                 Sub("menu.case", Fa.Font, () => List("upper lower title invert")),
             }).Concat(List("comment blockComment - complete addNext date color")).Concat(new object[] { Sub("menu.snippets", Fa.PuzzlePiece, SnippetItems) }).Concat(List("- rename format")));
-            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("quickOpen palette quickFunction quickText - find findNext findPrev replace findFiles markText - definition usages back - goto brace braceSelect - nextError prevError - mark markNext markPrev markClear"));
-            yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap phpTint sticky bracketColors blame spell - side panel problems output terminal split preview").Concat(new object[] { new Separator(), Sub("lay.title", Fa.TableColumns, LayoutItems) }).Concat(List("classic full zen - zoomIn zoomOut zoom0 - foldAll unfoldAll - welcome")).Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
+            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("quickOpen palette quickFunction quickText - find findNext findPrev replace findFiles markText - definition peek hover usages back - goto brace braceSelect - nextError prevError - nextChange prevChange - mark markNext markPrev markClear"));
+            yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap phpTint sticky bracketColors blame gitMarks spell - side panel problems output terminal split preview").Concat(new object[] { new Separator(), Sub("lay.title", Fa.TableColumns, LayoutItems) }).Concat(List("classic full zen - zoomIn zoomOut zoom0 - foldAll unfoldAll - welcome")).Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
             yield return Sub("menu.language", Fa.Code, LanguageItems);
             yield return Sub("menu.run", Fa.Play, () => List("run runStop log logPick - debug debugStop - stepOver stepInto stepOut - breakpoint -").Concat(new object[] { Cmd("terminal"), SubOf(Loc.T("term.new"), ShellItems) }));
@@ -456,7 +463,7 @@ namespace ArtCore.Notepad
                 if (S.Folder.Length > 0) l.Add(Item(Loc.T("ctx.findFolder"), Fa.FolderTree, () => FindInFiles(word, openTabs: false)));
                 l.Add(new Separator());
             }
-            if (word.Length == 0 && Cur!.Lang.Id == "php" || Cur!.Lang.Id == "js") { l.AddRange(List("definition usages rename")); if (Cur.Lang.Id == "php") l.Add(Cmd("manual")); l.Add(new Separator()); }
+            if (word.Length == 0 && Cur!.Lang.Id == "php" || Cur!.Lang.Id == "js") { l.AddRange(List("definition peek usages rename")); if (Cur.Lang.Id == "php") l.Add(Cmd("manual")); l.Add(new Separator()); }
             if (Cur.Lang.Id == "sql" || Sci.HasSelection && Cur.Lang.Id == "php" && _db != null) { l.Add(Cmd("sqlRun")); l.Add(Cmd("sqlExplain")); }
             else if (Cur.Lang.Id == "php" && SqlExplain.FromPhp(TextOf(Cur), Utf8Map.ToChar(TextOf(Cur), Sci.Caret)).Length > 0) l.Add(Cmd("sqlExplain"));
             if (ColorHere() != null) l.Add(Cmd("color"));

@@ -163,7 +163,7 @@ namespace ArtCore.Notepad
 
             SetFolder(dir);
             await Idle();
-            if (SelfTest.OnlyWindow) { Open(P("browse.php")); await TestWindow(dir); return; }
+            if (SelfTest.OnlyWindow) { Open(P("browse.php")); await TestCode(dir); if (Environment.GetEnvironmentVariable("ACN_CODE") == null) await TestWindow(dir); return; }
             ok("folder tree", _tree.Items.Count == 1 && ((TreeViewItem)_tree.Items[0]).Items.Count == 13, ((TreeViewItem)_tree.Items[0]).Items.Count);
             foreach (var k in Items((TreeViewItem)_tree.Items[0]).Take(4)) if (k.Tag is string q && (q.EndsWith("include") || q.EndsWith("templates"))) k.IsExpanded = true;
 
@@ -595,6 +595,7 @@ namespace ArtCore.Notepad
             await Test32(dir, _docs.First(x => x.Name == "browse.php"));
             await Test34(dir);
             await TestWindow(dir);
+            await TestCode(dir);
             d = _docs.First(x => x.Name == "browse.php");
 
             // ---------------------------------------------------------- in files
@@ -1810,6 +1811,138 @@ namespace ArtCore.Notepad
             Show(d);
             ok("nothing is left", _docs.Count == keep.Count && !d.IsDirty, _docs.Count + " " + d.IsDirty);
             Topmost = false;
+        }
+
+        // ---------------------------------------------------------- 3.6: the description, the declaration under the line, the changes
+        async Task TestCode(string dir)
+        {
+            void ok(string n, bool c, object? x = null) => SelfTest.Check(n, c, x);
+            void eq(string n, string a, string b) => SelfTest.Eq(n, a, b);
+            var keep = _docs.ToList();
+            var was = S.Folder;
+            var v = Path.Combine(Path.GetTempPath(), "artcore_notepad_selftest_site", "code36");
+            if (Directory.Exists(v)) { foreach (var f in Directory.GetFiles(v, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(v, true); }
+            Directory.CreateDirectory(Path.Combine(v, "include"));
+            string P(string n) => Path.Combine(v, n.Replace('/', '\\'));
+            void put(string n, string t, string enc = "utf-8") => File.WriteAllBytes(P(n), TextEnc.Get(enc).Encode(t.Replace("\n", "\r\n")));
+            put("include/lib.php", "<?php\n\n/**\n * Раздачи одной категории, новые сверху.\n *\n * @param mysqli $db соединение с базой\n * @param int $category номер категории, 0 = все\n * @param int $page страница, с первой\n * @return array<int, array> строки таблицы torrents\n * @throws RuntimeException если база не отвечает\n */\nfunction get_torrents(mysqli $db, int $category = 0, int $page = 1): array\n{\n    $limit = 50;\n    $from = ($page - 1) * $limit;\n    $sql = \"SELECT * FROM torrents WHERE category = $category LIMIT $from, $limit\";\n    return $db->query($sql)->fetch_all();\n}\n\nclass Tracker\n{\n    /** Адрес для клиента. @deprecated вместо него url() */\n    public function announce(string $key): string\n    {\n        return 'https://site/announce.php?passkey=' . $key;\n    }\n}\n");
+            put("page.php", "<?php\nrequire 'include/lib.php';\n\n$t = new Tracker();\necho $t->announce('abc');\n$rows = get_torrents($db, 3);\n$n = strlen('abc');\n\nforeach ($rows as $row) {\n    echo $row['name'];\n}\n// конец\n", "windows-1251");
+            SetTheme("dark");
+            SetFolder(v);
+            Topmost = true;
+            Activate();
+            Native.SetForegroundWindow(Hwnd);
+            var d = Open(P("page.php"))!;
+            await UpdateIndex();
+            _types = null;
+            await Idle(400);
+            int At(string part, int plus = 1) => TextByte(part) + plus;
+
+            string card() { var b = new StringBuilder(); void walk(DependencyObject o) { if (o is TextBlock t) b.Append(t.Text.Length > 0 && t.Inlines.Count < 2 ? t.Text : string.Concat(t.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text))).Append('\n'); foreach (var k in LogicalTreeHelper.GetChildren(o).OfType<DependencyObject>().Where(k => !(k is System.Windows.Documents.Inline))) walk(k); } if (_card?.Child != null) walk(_card.Child); return b.ToString(); }
+            ok("the pointer on a function: its description", NameTip(_view, At("get_torrents(")) && card().Contains("новые сверху") && card().Contains("$category") && card().Contains("номер категории") && card().Contains("lib.php:12"), card());
+            await Shot("71-dark-hover");
+            LeaveCard();
+            await Idle(700);
+            ok("the pointer leaves, so does the card", _card == null);
+            ok("a method, its class is known", NameTip(_view, At("announce(")) && card().Contains("Tracker::announce") && card().Contains(Loc.T("hover.deprecated")), card());
+            CloseCard();
+            ok("a class", NameTip(_view, At("Tracker()")) && card().Contains("class Tracker"), card());
+            CloseCard();
+            ok("a function of PHP", NameTip(_view, At("strlen(")) && card().Contains("strlen(string"), card());
+            CloseCard();
+            ok("nothing for a string and a comment", !NameTip(_view, At("abc')", 1)) && !NameTip(_view, At("// конец", 5)));
+
+            // the declaration under the line
+            Sci.Call(M.GotoPos, At("get_torrents("));
+            var before = Sci.Text;
+            Peek();
+            ok("the declaration under the line", await Wait(() => _peek.IsVisible && _peek.ActualHeight > 50, 5000) && _peek.Sci.CaretLine == 11 && _peek.Sci.LineText(11).StartsWith("function get_torrents"), _peek.Sci.CaretLine);
+            await Idle(300);
+            ok("the text itself is not touched", Sci.Text == before && !d.IsDirty && Sci.Int(M.AnnotationGetLines, 5) == PeekLines + 1);
+            Native.GetWindowRect(_peek.Sci.Handle, out var pr);
+            Native.GetWindowRect(Sci.Handle, out var sr);
+            ok("it stands inside of the editor", pr.Top > sr.Top && pr.Bottom <= sr.Bottom && pr.Left > sr.Left && pr.Right < sr.Right, pr.Top + " " + pr.Bottom + " / " + sr.Top + " " + sr.Bottom);
+            await Shot("72-dark-peek");
+            OnKey(0x1B, 0, true);
+            ok("Esc closes it", _peekAt == null && !_peek.IsVisible && Sci.Int(M.AnnotationGetLines, 5) == 0);
+            Peek();
+            await Wait(() => _peek.IsVisible, 5000);
+            GoToDefinition();
+            ok("F12 goes there", await Wait(() => Cur!.Name == "lib.php" && Sci.CaretLine == 11, 3000), Cur!.Name + ":" + Sci.CaretLine);
+            GoBack();
+            ok("and back", Cur == d);
+            Peek();
+            await Wait(() => _peek.IsVisible, 5000);
+            Sci.Str(M.InsertText, 0, "");
+            Sci.Call(M.GotoPos, Sci.Length);
+            TypeText("x");
+            await Idle(200);
+            ok("typing closes it", _peekAt == null);
+            Sci.Call(M.Undo);
+
+            // without git: against the disk
+            Sci.ReplaceAllText(Sci.Text.Replace("$n = strlen('abc');", "$n = 5;"));
+            ChangeAt(6);
+            ok("without git: what is on the disk", d.Base == null && card().Contains("$n = strlen('abc');"), card());
+            CloseCard();
+            Sci.Call(M.Undo);
+
+            // against the last commit
+            if (Git.Exe.Length > 0)
+            {
+                async Task git(params string[] a) { var r = await Git.Run(v, "", a); if (r.Code != 0) SelfTest.Note(string.Join(" ", a) + ": " + r.Text); }
+                await git("init", "-q", "-b", "main");
+                await git("config", "user.name", "Тест"); await git("config", "user.email", "t@example.com"); await git("config", "core.autocrlf", "true");
+                await git("add", "-A"); await git("commit", "-q", "-m", "Первый");
+                await LoadGit();
+                ok("the committed text", await Wait(() => d.Base != null, 5000) && d.Changes.Count == 0, d.Changes.Count);
+                var t0 = Sci.Text;
+                Sci.ReplaceAllText(t0.Replace("get_torrents($db, 3)", "get_torrents($db, 5)").Replace("// конец\r\n", "").Replace("$t = new", "$a = 1;\r\n$b = 2;\r\n$t = new"));
+                ok("three changes", await Wait(() => d.Changes.Count == 3, 5000) && string.Concat(d.Changes.Select(c => c.Kind)) == "+~-", string.Join(" ", d.Changes.Select(c => "" + c.Kind + c.Line + "," + c.Count)));
+                ok("the strip", (Sci.Int(M.MarkerGet, 3) & 1 << EditorStyle.MarkAdded) != 0 && (Sci.Int(M.MarkerGet, 7) & 1 << EditorStyle.MarkChanged) != 0 && (Sci.Int(M.MarkerGet, 12) & 1 << EditorStyle.MarkGone) != 0, Sci.Int(M.GetMarginMaskN, EditorStyle.MarginChanges));
+                Sci.Call(M.GotoPos, 0);
+                NextChange(1); NextChange(1);
+                ok("to the next change", Sci.CaretLine == 7 && card().Contains("get_torrents($db, 3)") && card().Contains("2 из 3"), Sci.CaretLine + card());
+                await Shot("73-dark-change");
+                CloseCard();
+                var l = ChangesNow();
+                UndoChange(l[1], d.Version);
+                ok("one place back, the others stay", Sci.Text.Contains("get_torrents($db, 3)") && Sci.Text.Contains("$b = 2;") && !Sci.Text.Contains("// конец"));
+                UndoChange(ChangesNow().Last(), d.Version);
+                UndoChange(ChangesNow().First(), d.Version);
+                eq("all back", t0, Sci.Text);
+                Sci.Call(M.Undo); Sci.Call(M.Undo); Sci.Call(M.Undo);
+                ok("each is one step of Ctrl+Z", Sci.Text.Contains("get_torrents($db, 5)") && Sci.Text.Contains("$b = 2;"));
+                // the first and the last lines, a file without an end of line
+                foreach (var (a, b) in new[] { ("a\r\nb\r\nc", "b"), ("a\r\nb", "a\r\nb\r\nc"), ("a", "x\r\na"), ("a\r\nb\r\n", "a"), ("", "a\r\nb\r\n"), ("a\r\nb\r\nc\r\n", "c\r\n") })
+                {
+                    Sci.ReplaceAllText(b);
+                    d.Base = LineChange.Cut(a);
+                    for (int i = 0; i < 5 && ChangesNow().Count > 0; i++) UndoChange(ChangesNow().Last(), d.Version);
+                    eq("back: " + b.Replace("\r\n", "/") + " to " + a.Replace("\r\n", "/"), a, Sci.Text);
+                }
+                Sci.ReplaceAllText(t0);
+                Save(d);
+                ChangesAgain();
+                await Wait(() => d.BaseAsked && !_changesBusy && d.Changes.Count == 0, 5000);
+                Sci.Str(M.AppendText, 6, "$z=1;\n");
+                Save(d);
+                await git("commit", "-q", "-am", "Второй");
+                await LoadGit();
+                ok("after a commit the strip is empty", await Wait(() => d.BaseAsked && !_changesBusy && d.Changes.Count == 0, 5000), d.Changes.Count);
+                S.GitMarks = false;
+                ChangesAgain();
+                ok("switched off", await Wait(() => d.Base == null, 3000) && Sci.Int(M.GetMarginMaskN, EditorStyle.MarginChanges) == 0xF << C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN);
+                S.GitMarks = true;
+            }
+            else SelfTest.Note("no git here");
+            CloseCard();
+            answer = 1;
+            foreach (var x in _docs.Except(keep).ToList()) CloseDoc(x);
+            SetFolder(was);
+            _infos.Children.Clear();
+            Topmost = false;
+            ok("3.6: nothing is left open", _docs.Count == keep.Count, _docs.Count);
         }
 
         List<string> answers_ = new List<string>();

@@ -80,6 +80,8 @@ namespace ArtCore.Notepad.Core
         public bool Spell = true;
 
         public bool Sticky = true, BracketColors = true, Blame = true, Emmet = true;
+        /// <summary>The strip beside the numbers shows the changes since the last commit.</summary>
+        public bool GitMarks = true;
 
         public bool AiAuto;
         public string AiUrl = "", AiKey = "", AiModel = "";
