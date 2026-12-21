@@ -442,7 +442,7 @@ namespace ArtCore.Notepad
             CloseTip();
             Sci.ReplaceAllText("<?php\r\nfunction f() {\r\n    $total = 1;\r\n    return $totl;\r\n}\r\n");
             for (int i = 0; i < 60 && n2.CheckedVersion != n2.Version; i++) await Task.Delay(200);
-            ok("a misprint in a variable", n2.Problems.Count == 1 && n2.Problems[0].Warning && n2.Problems[0].Line == 4, n2.Problems.FirstOrDefault()?.Message);
+            ok("a misprint in a variable", n2.Problems.Count == 2 && n2.Problems.All(p => p.Warning) && n2.Problems.Any(p => p.Line == 4 && p.Message.Contains("$totl")) && n2.Problems.Any(p => p.Line == 3 && p.Message.Contains("$total")), string.Join(" | ", n2.Problems.Select(p => p.Line + " " + p.Message)));
             SetLanguage(n2, Languages.Get("markdown"), true);
             Sci.ReplaceAllText("# ArtCore Notepad\r\n\r\nТекст **жирный**, *курсив*, `код` и [ссылка](readme.txt).\r\n\r\n- [x] сравнение\r\n- [ ] ещё\r\n\r\n| Функция | Клавиша |\r\n|---|:-:|\r\n| Найти | Ctrl+F |\r\n\r\n> Цитата\r\n\r\n```php\r\necho 1;\r\n```\r\n");
             Run("preview");
