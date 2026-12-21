@@ -78,6 +78,7 @@ namespace ArtCore.Notepad
             SetResourceReference(BackgroundProperty, "c.window");
             SetResourceReference(ForegroundProperty, "c.text");
 
+            LoadOwn();
             BuildCommands();
             BuildLayout();
             Content = _root;

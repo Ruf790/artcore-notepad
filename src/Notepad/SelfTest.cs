@@ -1930,6 +1930,20 @@ namespace ArtCore.Notepad
                 await git("commit", "-q", "-am", "Второй");
                 await LoadGit();
                 ok("after a commit the strip is empty", await Wait(() => d.BaseAsked && !_changesBusy && d.Changes.Count == 0, 5000), d.Changes.Count);
+                // one changed place goes into a commit, the other one and what is staged stay
+                File.WriteAllText(P("staged.txt"), "x\n");
+                await git("add", "staged.txt");
+                Sci.ReplaceAllText(Sci.Text.Replace("get_torrents($db, 3)", "get_torrents($db, 7)").Replace("strlen('abc')", "strlen('кот')").Replace("echo $row['name'];", "echo $row['id'];"));
+                var piece = ChangesNow();
+                ok("two places", piece.Count == 2, piece.Count);
+                ok("a commit of one place", await CommitChange(piece[1], "Только id"));
+                var shown = d.Encoding.Decode((await Git.Run(v, "", "show", "HEAD:page.php")).Raw);
+                ok("only it is in the commit", shown.Contains("$row['id']") && shown.Contains("get_torrents($db, 3)") && !shown.Contains("кот"), shown);
+                var st = (await Git.Run(v, "", "status", "--porcelain")).Out.Replace("\n", " ");
+                ok("the other place waits, the staged file too", st.Contains(" M page.php") && st.Contains("A  staged.txt") && ChangesNow().Count == 1, st);
+                eq("one file in that commit", "page.php", (await Git.Run(v, "", "show", "--name-only", "--format=", "HEAD")).Out.Trim());
+                ok("the text here has both", Sci.Text.Contains("$row['id']") && Sci.Text.Contains("strlen('кот')") && !d.IsDirty);
+                _infos.Children.Clear();
                 S.GitMarks = false;
                 ChangesAgain();
                 ok("switched off", await Wait(() => d.Base == null, 3000) && Sci.Int(M.GetMarginMaskN, EditorStyle.MarginChanges) == 0xF << C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN);
@@ -1937,6 +1951,63 @@ namespace ArtCore.Notepad
             }
             else SelfTest.Note("no git here");
             CloseCard();
+
+            // ---------------------------------------------------------- 3.7: many cursors, own commands
+            var n = NewDoc("", "", Languages.Get("php"));
+            Sci.ReplaceAllText("<?php\r\n$кот = 1;\r\n$котик = $кот + 2;\r\necho $кот;\r\n");
+            Sci.Call(M.GotoPos, At("$кот", 3));
+            Run("addAll");
+            ok("a cursor at every such word", Sci.Int(M.GetSelections) == 3, Sci.Int(M.GetSelections));
+            await Shot("74-dark-cursors");
+            TypeText("x");
+            eq("typed at all of them", "<?php\r\n$x = 1;\r\n$котик = $x + 2;\r\necho $x;\r\n", Sci.Text);
+            Sci.ReplaceAllText("abcdef\r\nab\r\nabcdef\r\nabcdef");
+            Sci.Call(M.GotoPos, 4);
+            Run("cursorDown"); Run("cursorDown"); Run("cursorDown"); Run("cursorDown");
+            TypeText("|");
+            eq("cursors one under another, past a short line", "abcd|ef\r\nab|\r\nabcd|ef\r\nabcd|ef", Sci.Text);
+            Sci.ReplaceAllText("a\r\nbb\r\nccc");
+            Sci.Call(M.SetSel, 0, Sci.LineStart(2));
+            Run("cursorEnds");
+            TypeText(";");
+            eq("cursors at the ends of the lines", "a;\r\nbb;\r\nccc", Sci.Text);
+
+            File.Delete(OwnCommand.FilePath);
+            EditOwn();
+            ok("the examples of own commands", Cur!.Path == OwnCommand.FilePath && _own.Count == 3 && _cmd.ContainsKey("own." + _own[0].Name) && OwnItems().Count() == 5, _own.Count);
+            await Shot("75-dark-own-commands");
+            Sci.ReplaceAllText("{\"commands\":[{\"name\":\"one\",\"run\":\"php\",\"keys\":\"A\"},{\"name\":\"two\",\"run\":\"php\",\"keys\":\"Ctrl+S\"},{\"name\":\"three\",\"run\":\"php\",\"keys\":\"Ctrl+Alt+Shift+F9\"}]}");
+            Save(Cur!);
+            ok("a letter and taken keys are refused, free ones work", KeysOf("own.one") == "" && KeysOf("own.two") == "" && KeysOf("own.three") == "Ctrl+Alt+Shift+F9" && _infos.Children.Count == 1, KeysOf("own.three"));
+            Sci.ReplaceAllText("{ broken");
+            Save(Cur!);
+            ok("a broken file says so and breaks nothing", _own.Count <= 3 && _ownError.Length > 0 && OwnItems().Count() > 1, _ownError);
+            Sci.ReplaceAllText(OwnCommand.Default);
+            Save(Cur!);
+            _infos.Children.Clear();
+            CloseDoc(Cur!);
+            Show(n);
+            if (ExeOf("php").Length > 0)
+            {
+                Sci.ReplaceAllText("до\r\nодин\r\nдва 'три'\r\nпосле");
+                Sci.Select(TextByte("один"), TextByte("\r\nпосле"));
+                await RunOwn(_own[0]);
+                eq("the lines became an array", "до\r\n'один',\r\n'два \\'три\\'',\r\nпосле", Sci.Text);
+                Sci.Call(M.Undo);
+                ok("one step back", Sci.Text.StartsWith("до\r\nодин"), Sci.Text);
+                await RunOwn(new OwnCommand { Name = "bad", Run = "php", Args = new List<string> { "-r", "fwrite(STDERR, 'не вышло'); exit(3);" }, Output = "replace" });
+                ok("an error does not touch the text", Sci.Text.StartsWith("до\r\nодин") && _infos.Children.Count == 1 && _output.Text.Contains("не вышло"), _infos.Children.Count);
+                _infos.Children.Clear();
+            }
+            else SelfTest.Note("no php here");
+            await RunOwn(new OwnCommand { Name = "file", Run = "php", Args = new List<string> { "{file}" }, Input = "none" });
+            ok("a command that needs a file says so", _infos.Children.Count == 1);
+            _infos.Children.Clear();
+            await RunOwn(new OwnCommand { Name = "none", Run = "no-such-program-37" });
+            ok("no such program", _infos.Children.Count == 1);
+            File.Delete(OwnCommand.FilePath);
+            OwnAgain();
+            HideBottom();
             answer = 1;
             foreach (var x in _docs.Except(keep).ToList()) CloseDoc(x);
             SetFolder(was);

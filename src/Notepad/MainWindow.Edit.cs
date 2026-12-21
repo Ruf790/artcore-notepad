@@ -391,6 +391,56 @@ namespace ArtCore.Notepad
             s.Call(M.ScrollCaret);
         }
 
+        /// <summary>A cursor at every place with the selected text; without a selection, at every such word.</summary>
+        void AddAll()
+        {
+            var s = Sci;
+            int a = s.SelStart, b = s.SelEnd;
+            bool word = a == b;
+            if (word) { int p = s.Caret; a = s.Int(M.WordStartPosition, p, 1); b = s.Int(M.WordEndPosition, p, 1); }
+            if (a == b) { Say(Loc.T("goto.noWord")); return; }
+            var what = s.Range(a, b);
+            var text = s.Text;
+            var l = Regex.Matches(text, word ? @"(?<![\p{L}\p{N}_])" + Regex.Escape(what) + @"(?![\p{L}\p{N}_])" : Regex.Escape(what), RegexOptions.CultureInvariant).Cast<Match>().Take(MaxCursors + 1).ToList();
+            var map = new Utf8Map(text);
+            int main = 0, n = 0, first = s.Int(M.GetFirstVisibleLine);
+            foreach (var m in l.Take(MaxCursors))
+            {
+                int x = map.ToByte(m.Index), y = map.ToByte(m.Index + m.Length);
+                if (x == a) main = n;
+                s.Call(n++ == 0 ? M.SetSelection : M.AddSelection, y, x);
+            }
+            s.Call(M.SetMainSelection, main);
+            s.Call(M.SetFirstVisibleLine, first);
+            Say(l.Count > MaxCursors ? Loc.T("cur.max", MaxCursors) : Loc.T("st.cursors", n));
+        }
+
+        const int MaxCursors = 5000;
+
+        /// <summary>One more cursor in the line above the first one or below the last one, in the same column.</summary>
+        void AddCursor(int dir)
+        {
+            var s = Sci;
+            var l = Enumerable.Range(0, s.Int(M.GetSelections)).Select(i => s.Int(M.GetSelectionNCaret, i)).OrderBy(p => p).ToList();
+            if (l.Count >= MaxCursors) return;
+            int from = dir < 0 ? l[0] : l[l.Count - 1], line = s.LineOf(from) + dir;
+            if (line < 0 || line >= s.LineCount) return;
+            // the column of the cursor that all began with: a short line on the way does not pull the next ones to the left
+            int col = l.Max(p => s.Int(M.GetColumn, p));
+            int to = s.Int(M.FindColumn, line, col);
+            s.Call(M.AddSelection, to, to);
+            s.Call(M.ScrollCaret);
+        }
+
+        /// <summary>A cursor at the end of every selected line.</summary>
+        void CursorsAtEnds()
+        {
+            var s = Sci;
+            int a = s.LineOf(s.SelStart), b = s.LineOf(s.SelEnd);
+            if (b > a && s.SelEnd == s.LineStart(b)) b--;
+            for (int i = a; i <= b && i - a < MaxCursors; i++) s.Call(i == a ? M.SetSelection : M.AddSelection, s.LineEnd(i), s.LineEnd(i));
+        }
+
         void MatchingBrace(bool select)
         {
             var s = Sci;

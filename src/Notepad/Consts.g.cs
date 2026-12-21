@@ -80,6 +80,7 @@ namespace ArtCore.Notepad
         public const int GetRangePointer = 2643;
         public const int GetSelText = 2161;
         public const int GetSelectionEnd = 2145;
+        public const int GetSelectionNCaret = 2577;
         public const int GetSelectionNEnd = 2587;
         public const int GetSelectionNStart = 2585;
         public const int GetSelectionStart = 2143;

@@ -583,6 +583,7 @@ namespace ArtCore.Notepad
             _noRepo.Remove(path);
             _indexedAt = DateTime.MinValue;
             if (Same(path, Snippets.FilePath)) LoadSnippets();
+            if (Same(path, OwnCommand.FilePath)) OwnAgain();
             if (d.Remote != null) { var _ = SendRemote(d); }
             if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); }
             ShowHistory();

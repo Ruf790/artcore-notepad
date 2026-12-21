@@ -32,11 +32,14 @@ namespace ArtCore.Notepad
             return "";
         }
 
-        static string Quote(string a) => a.Length > 0 && a.IndexOfAny(new[] { ' ', '\t', '"' }) < 0 ? a : "\"" + System.Text.RegularExpressions.Regex.Replace(a, "(\\\\*)(\"|$)", m => new string('\\', m.Groups[1].Length * 2) + (m.Groups[2].Length > 0 ? "\\\"" : "")) + "\"";
+        internal static string Quote(string a) => a.Length > 0 && a.IndexOfAny(new[] { ' ', '\t', '"' }) < 0 ? a : "\"" + System.Text.RegularExpressions.Regex.Replace(a, "(\\\\*)(\"|$)", m => new string('\\', m.Groups[1].Length * 2) + (m.Groups[2].Length > 0 ? "\\\"" : "")) + "\"";
 
         public static Task<Answer> Run(string dir, string input, params string[] args) => Run(dir, new UTF8Encoding(false).GetBytes(input), args);
 
-        public static Task<Answer> Run(string dir, byte[] input, params string[] args) => Task.Run(() =>
+        public static Task<Answer> Run(string dir, byte[] input, params string[] args) => RunOn("", dir, input, args);
+
+        /// <summary>With an index of its own ("" = the one of the repository): what the user has staged stays as it is.</summary>
+        public static Task<Answer> RunOn(string index, string dir, byte[] input, params string[] args) => Task.Run(() =>
         {
             var psi = new ProcessStartInfo(Exe, string.Join(" ", new[] { "-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "-c", "i18n.logOutputEncoding=utf-8" }.Concat(args).Select(Quote)))
             {
@@ -45,6 +48,7 @@ namespace ArtCore.Notepad
             // a question in a window that nobody sees would hang for ever; the window of Git Credential Manager still works
             psi.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
             psi.EnvironmentVariables["GIT_OPTIONAL_LOCKS"] = "0";
+            if (index.Length > 0) psi.EnvironmentVariables["GIT_INDEX_FILE"] = index;
             using (var p = Process.Start(psi)!)
             {
                 var err = p.StandardError.ReadToEndAsync();
@@ -214,6 +218,57 @@ namespace ArtCore.Notepad
             }
             finally { try { File.Delete(file); } catch (IOException) { } }
             await LoadGit();
+        }
+
+        /// <summary>A commit with one changed place of the file; the other changes stay where they are, staged ones too.</summary>
+        async Task<bool> CommitChange(LineChange c, string message)
+        {
+            var d = Cur!;
+            if (d.Base == null || d.Path.Length == 0) return false;
+            if (d.IsDirty && !Save(d)) return false;
+            var repo = RepoOf(Path.GetDirectoryName(d.Path)!);
+            var rel = d.Path.Substring(repo.Length).TrimStart('\\').Replace('\\', '/');
+            async Task<string?> ask(string index, byte[] input, params string[] a)
+            {
+                var r = await Git.RunOn(index, repo, input, a);
+                if (r.Code == 0) return r.Out;
+                Info(Loc.T("git.failed", r.Text));
+                return null;
+            }
+            var none = new byte[0];
+            foreach (var busy in new[] { "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD" })
+                if ((await Git.Run(repo, none, "rev-parse", "-q", "--verify", busy)).Code == 0) { Info(Loc.T("chg.merging")); return false; }
+            var head = await Git.Run(repo, none, "show", "HEAD:" + rel);
+            var tree = await ask("", none, "ls-tree", "-z", "HEAD", "--", rel);
+            if (head.Code != 0 || tree == null) return false;
+            var was = System.Text.RegularExpressions.Regex.Match(tree, @"^(\d+) blob ([0-9a-f]+)\t");
+            var old = d.Encoding.Decode(head.Raw);
+            // the bytes that git has must come back exactly, or the commit would change more than this place
+            if (!was.Success || !d.Encoding.Encode(old).SequenceEqual(head.Raw)) { Info(Loc.T("chg.whole")); return false; }
+            var text = TextOf(d);
+            var now = LineChange.Cut(text);
+            var x = LineChange.Between(LineChange.Cut(old), now).FirstOrDefault(y => y.Kind == c.Kind && y.OldLine == c.OldLine && y.Old.SequenceEqual(c.Old));
+            if (x == null) { ChangesAgain(); Say(Loc.T("chg.moved")); return false; }
+            var part = x.Apply(old, x.Kind == '-' ? new List<string>() : now.Skip(x.Line).Take(x.Count).ToList(), TextFile.EolString(d.Eol));
+            if (!d.Encoding.CanEncode(part)) { Info(Loc.T("chg.whole")); return false; }
+            string index = Path.Combine(Path.GetTempPath(), "acn-index-" + Guid.NewGuid().ToString("N")), file = index + ".txt";
+            try
+            {
+                File.WriteAllText(file, message, new UTF8Encoding(false));
+                var blob = (await ask("", d.Encoding.Encode(part), "hash-object", "-w", "--stdin"))?.Trim();
+                if (blob == null) return false;
+                var entry = was.Groups[1].Value + "," + blob + "," + rel;
+                if (await ask(index, none, "read-tree", "HEAD") == null || await ask(index, none, "update-index", "--cacheinfo", entry) == null) return false;
+                if (await ask(index, none, "commit", "-F", file) == null) return false;
+                // the file was not staged: its place in the real index goes on with the commit
+                var staged = (await Git.Run(repo, none, "--literal-pathspecs", "ls-files", "-s", "-z", "--", rel)).Out;
+                if (staged.Contains(" " + was.Groups[2].Value + " 0\t")) await ask("", none, "update-index", "--cacheinfo", entry);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Info(ex.Message); return false; }
+            finally { foreach (var f in new[] { file, index, index + ".lock" }) try { File.Delete(f); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { } }
+            Info(Loc.T("git.done", message.Split('\n')[0].Trim()), (Loc.T("git.push"), () => { _repo = repo; var _ = GitNet("push"); }));
+            await LoadGit();
+            return true;
         }
 
         async Task GitNet(string what)
