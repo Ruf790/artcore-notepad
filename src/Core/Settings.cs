@@ -48,6 +48,8 @@ namespace ArtCore.Notepad.Core
         /// <summary>Paths chosen by hand; "" = the program looks for them.</summary>
         public string PhpPath = "", NodePath = "";
 
+        /// <summary>Server id / database whose names the hints show: the one opened last in the panel.</summary>
+        public string NamesDb = "";
         public bool CheckVars = true, CheckUnused = true, CheckArgs = true, SqlNames = true, PhpTips = true, CssColors = true;
         public string Server = "";
 

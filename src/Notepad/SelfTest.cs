@@ -1451,6 +1451,15 @@ namespace ArtCore.Notepad
                 ok("the columns of t.", SqlOffered.Contains("category") && SqlOffered.Contains("size") && !SqlOffered.Contains("ip") && Sci.Int(M.AutoCActive) != 0, string.Join(",", SqlOffered));
                 await Shot("50-dark-sql-columns");
                 Sci.Call(M.AutoCCancel);
+                // after a restart nothing is open: the database opened last in the panel is taken
+                var used = _db;
+                _db = null;
+                _schemas.Clear();
+                SqlOffered = new List<string>();
+                Complete(true);
+                ok("the names without an open database", S.NamesDb == site.Id + "/acn_v32" && await Wait(() => SqlOffered.Contains("category"), 8000), S.NamesDb + " " + string.Join(",", SqlOffered));
+                Sci.Call(M.AutoCCancel);
+                _db = used;
                 put("list.php", "<?php\n$cat = (int)$_GET['cat'];\n$q = $db->query(\"SELECT * FROM torrents WHERE category = $cat ORDER BY added DESC LIMIT 50\");\n");
                 Open(P("list.php"));
                 Sci.Call(M.GotoPos, Sci.LineStart(2) + 30);

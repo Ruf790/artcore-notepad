@@ -252,6 +252,7 @@ namespace ArtCore.Notepad
 
         async Task FillTables(DbNode n, TreeViewItem i, int level)
         {
+            NamesFrom(n.Link, n.Database);
             var r = (await n.Link.Query("SHOW FULL TABLES FROM " + SqlText.Name(n.Database), 20000))[0];
             await UseDb(n.Link, n.Database);
             i.Items.Clear();
@@ -286,6 +287,7 @@ namespace ArtCore.Notepad
         async Task UseDb(DbLink l, string database)
         {
             _db = l;
+            NamesFrom(l, database);
             if (l.Database != database) { await l.Query("USE " + SqlText.Name(database), 0); l.Database = database; }
         }
 
