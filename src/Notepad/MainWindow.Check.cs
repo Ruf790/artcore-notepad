@@ -43,13 +43,21 @@ namespace ArtCore.Notepad
                 bool scripts = (lang.Id == "php" || lang.Id == "html") && text.IndexOf("<script", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (scripts && !_tools.ContainsKey("node")) _tools["node"] = await Task.Run(() => Checks.Find("node", S.NodePath));
                 var node = scripts ? _tools["node"] : "";
-                var functions = lang.Id == "php" && S.CheckVars ? Php : null;
+                bool deep = lang.Id == "php" && (S.CheckVars || S.CheckUnused || S.CheckArgs);
+                var functions = deep ? Php : null;
+                Func<string, List<Definition>>? project = null;
+                if (deep && S.CheckArgs && d.Remote == null && d.Path.Length > 0)
+                {
+                    await Task.WhenAny(UpdateIndex(), Task.Delay(3000));
+                    project = _index.Find;
+                }
+                bool vars = S.CheckVars, unused = S.CheckUnused, args = S.CheckArgs;
                 try
                 {
                     found = await Task.Run(() =>
                     {
                         var r = exe.Length > 0 || tool.Length == 0 ? Checks.Run(lang, text, exe) : new List<Problem>();
-                        if (functions != null && !r.Any(p => !p.Warning)) r.AddRange(PhpVars.Check(text, functions));
+                        if (functions != null && !r.Any(p => !p.Warning)) r.AddRange(PhpDeep(text, functions, project, vars, unused, args));
                         if (node.Length > 0) r.AddRange(Checks.PageScripts(text, node));
                         return r.OrderBy(p => p.Start).ToList();
                     });

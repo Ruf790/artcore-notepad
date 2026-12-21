@@ -404,6 +404,7 @@ namespace ArtCore.Notepad
             catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException) { Info(Loc.T("open.failed", path, ex.Message)); return null; }
             var d = _docs.FirstOrDefault(x => Same(x.Path, path));
             if (d != null) { Show(d); _view.FocusEditor(); return d; }
+            if (enc == null && path.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase) && File.Exists(path) && OpenTorrent(path)) return null;
             if (!File.Exists(path))
             {
                 if (Msg.Ask(this, Loc.T("open.notFound", path), Loc.T("open.create"), Loc.T("cancel")) != 0) return null;

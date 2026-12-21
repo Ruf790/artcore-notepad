@@ -46,6 +46,7 @@ namespace ArtCore.Notepad
         public const int CountCharacters = 2633;
         public const int CreateDocument = 2375;
         public const int Cut = 2177;
+        public const int DeleteBack = 2326;
         public const int DeleteRange = 2645;
         public const int DocLineFromVisible = 2221;
         public const int DocumentEnd = 2318;

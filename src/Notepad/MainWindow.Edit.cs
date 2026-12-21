@@ -72,6 +72,7 @@ namespace ArtCore.Notepad
         void OnChar(SciWindow s, Doc d, int ch)
         {
             if (s.Int(M.GetSelections) > 1) return;
+            if (S.AutoComplete && S.SqlNames && (ch == ' ' || ch == '.' || ch == '(' || ch == ',') && (d.Lang.Id == "sql" || d.Lang.Id == "php")) SqlNames(false, (char)ch);
             if (ch == '(' || ch == ',') { if (S.AutoBrackets && d.Lang.Lexer.Length > 0) Pair(s, (char)ch); Signature(); return; }
             if (ch == '\n' || ch == '\r' && d.Eol == Eol.Cr)
             {
@@ -156,6 +157,7 @@ namespace ArtCore.Notepad
             var s = Sci;
             var d = Cur!;
             if (d.Lang.Id == "php" && Members(asked)) return;
+            if (S.SqlNames && SqlNames(asked)) return;
             int pos = s.Caret, start = s.Int(M.WordStartPosition, pos, 1);
             var pre = s.Range(start, pos);
             if (!asked && (pre.Length < 2 || char.IsDigit(pre[0])) || pos < s.Length && (char.IsLetterOrDigit((char)s.ByteAt(pos)) || s.ByteAt(pos) == '_')) { if (!asked && s.Int(M.AutoCActive) != 0) s.Call(M.AutoCCancel); return; }

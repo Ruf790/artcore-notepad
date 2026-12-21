@@ -385,7 +385,7 @@ namespace ArtCore.Notepad.Tests
 
         [Test] static void PhpVariables()
         {
-            string v(string body) => string.Join(" ", PhpVars.Check("<?php\n" + body, Php).Select(p => p.Message.Split(' ')[1]));
+            string v(string body) => string.Join(" ", PhpVars.Check("<?php\n" + body, Php, unused: false).Select(p => p.Message.Split(' ')[1]));
             string f(string body, string args = "") => v("function f(" + args + ") {\n" + body + "\n}");
             A.Eq("$totl", f("$total = 1; return $totl;"));
             A.Eq("", v("echo $outside;"));
@@ -1513,6 +1513,176 @@ namespace ArtCore.Notepad.Tests
             foreach (var e in new[] { "php", "js", "css", "html", "sql", "json", "txt", "md", "htaccess" }) A.True(exts.Contains(e), e);
             var setup = File.ReadAllText(Path.Combine(Root, "setup.iss"));
             A.True(setup.Contains("#include \"setup-types.iss\"") && setup.Contains(@"assets\files\*.ico"), "setup.iss");
+        }
+
+        static DbSchema Schema()
+        {
+            var s = new DbSchema { Database = "tracker" };
+            s.Tables["mybb_users"] = new List<string> { "uid", "username", "email", "uploaded" };
+            s.Tables["mybb_torrents"] = new List<string> { "tid", "name", "seeders", "leechers", "owner" };
+            s.Tables["mybb_posts"] = new List<string> { "pid", "uid", "message" };
+            s.Tables["mybb_threads"] = new List<string> { "tid", "subject" };
+            s.Tables["peers"] = new List<string> { "ip", "port" };
+            s.FindPrefix();
+            return s;
+        }
+
+        static List<string> SqlAt(string code, DbSchema db)
+        {
+            int pos = code.IndexOf('|');
+            code = code.Remove(pos, 1);
+            var spot = code.StartsWith("<?") ? SqlComplete.InPhp(code, pos) : SqlComplete.InSql(code, pos);
+            return spot == null ? new List<string>() : SqlComplete.Offer(spot, db);
+        }
+
+        [Test] static void SqlNamesFromTheDatabase()
+        {
+            var db = Schema();
+            A.Eq("mybb_", db.Prefix);
+            string j(string c) => string.Join(",", SqlAt(c, db));
+            A.Eq("mybb_posts,mybb_threads,mybb_torrents,mybb_users,peers", j("SELECT * FROM |"));
+            A.Eq("mybb_torrents", j("SELECT * FROM mybb_to|"));
+            A.Eq("email,uid,uploaded,username", j("SELECT u.| FROM mybb_users u"));
+            A.Eq("seeders", j("SELECT t.se| FROM mybb_torrents AS t JOIN mybb_users u ON u.uid = t.owner"));
+            A.Eq("uid,uploaded,username", j("SELECT * FROM mybb_users WHERE u|"));
+            A.Eq("uid,uploaded,username", j("SELECT * FROM mybb_users u, mybb_posts p WHERE p.uid = u.u|"));
+            A.Eq("", j("SELECT * FROM mybb_users WHERE name = 'u|"));
+            A.Eq("", j("SELECT * FROM mybb_users LIMIT |"));
+            A.Eq("ip,port", j("INSERT INTO peers (|"));
+            A.Eq("port", j("INSERT INTO peers (ip, p|"));
+            A.Eq("ip,port", j("UPDATE peers SET |"));
+            // the statement of a .sql file around the cursor
+            A.Eq("ip,port", j("SELECT 1;\nSELECT | FROM peers;\nSELECT * FROM mybb_users;"));
+            // in PHP
+            A.Eq("mybb_posts,mybb_threads,mybb_torrents,mybb_users,peers", j("<?php $q = $db->query(\"SELECT * FROM |\");"));
+            A.Eq("email,uid,uploaded,username", j("<?php $r = mysqli_query($c, 'SELECT u.| FROM mybb_users u WHERE u.uid = ' . (int)$id);"));
+            // MyBB: TABLE_PREFIX."users"
+            A.Eq("posts,threads,torrents,users", j("<?php $q = $db->query(\"SELECT * FROM \".TABLE_PREFIX.\"|\");"));
+            A.Eq("users", j("<?php $q = $db->query(\"SELECT * FROM \".TABLE_PREFIX.\"us|\");"));
+            A.Eq("email,uid,uploaded,username", j("<?php $q = $db->query(\"SELECT u.| FROM \".TABLE_PREFIX.\"users u\");"));
+            A.Eq("users", j("<?php $q = $db->query(\"SELECT * FROM {$db->table_prefix}us|\");"));
+            A.Eq("torrents", j("<?php $q = $db->simple_select(\"tor|\", \"*\");"));
+            A.Eq("seeders", j("<?php $q = $db->simple_select(\"torrents\", \"tid, se|\");"));
+            // a string that is not a query
+            A.Eq("", j("<?php echo \"Select from |\";"));
+            A.Eq("", j("<?php $q = \"SELECT * FROM users\"; $x = 'u|';"));
+        }
+
+        [Test] static void PhpDeeperCheck()
+        {
+            var php = new PhpFunctions();
+            php.Load(File.ReadAllText(Path.Combine(Root, "data/php-functions.txt")));
+            List<string> un(string code) => PhpVars.Check(code, php, undefined: false).Select(p => p.Message).ToList();
+            A.Eq(1, un("<?php function f() { $a = 1; $b = 2; return $b; }").Count);
+            A.True(un("<?php function f() { $a = 1; $b = 2; return $b; }")[0].Contains("$a"));
+            // what is not reported
+            A.Eq(0, un("<?php function f($p) { $p = 1; }").Count, "a parameter");
+            A.Eq(0, un("<?php function f($l) { foreach ($l as $k => $v) { echo 1; } }").Count, "foreach");
+            A.Eq(0, un("<?php function f() { global $g; $g = 1; }").Count, "global");
+            A.Eq(0, un("<?php function f() { static $n = 0; $n = 1; }").Count, "static");
+            A.Eq(0, un("<?php function f() { $a = 1; $b = 2; return compact('a', 'b'); }").Count, "compact");
+            A.Eq(0, un("<?php function f() { $a = 1; echo \"x {$a} y\"; }").Count, "in a string");
+            A.Eq(0, un("<?php function f() { $a = 1; include 'x.php'; }").Count, "include");
+            A.Eq(0, un("<?php function f() { $t = 0; $g = function () use (&$t) { $t = 5; }; $g(); return $t; }").Count, "use by reference");
+            A.Eq(0, un("<?php function f() { $i = 0; $i++; }").Count, "++");
+            A.Eq(0, un("<?php function f() { $a = []; $r = &$a; $r = 1; return $a; }").Count, "a reference");
+            A.Eq(0, un("<?php function f() { $a = null; $a ??= 1; }").Count, "??=");
+            A.Eq(0, un("<?php $top = 1;").Count, "outside a function");
+            A.Eq(0, un("<?php function f() { try { x(); } catch (Exception $e) { } }").Count, "catch");
+            A.Eq(1, un("<?php function f() { $x = 1; $x = 2; }").Count, "only once");
+            A.Eq(1, un("<?php class C { function m() { $q = $this->db->query('x'); return 1; } }").Count, "a method");
+            // and the old check is still there
+            A.Eq(1, PhpVars.Check("<?php function f() { return $nope; }", php, unused: false).Count);
+
+            List<string> args(string code, ProjectIndex? ix = null) => PhpCalls.Check(code, php, ix == null ? null : ix.Find).Select(p => p.Message).ToList();
+            A.Eq(1, args("<?php echo strlen();").Count, "too few");
+            A.True(args("<?php echo strlen('a', 'b');")[0].Contains("strlen(): 2") || args("<?php echo strlen('a', 'b');")[0].Contains("strlen()"), args("<?php echo strlen('a', 'b');")[0]);
+            A.Eq(0, args("<?php echo strlen('a'); echo str_replace('a', 'b', $s); echo sprintf('%s %s', 1, 2, 3); echo max(1, 2, 3, 4);").Count, "right");
+            A.Eq(1, args("<?php echo str_replace('a', 'b');").Count, "str_replace with 2");
+            A.Eq(0, args("<?php echo str_replace(...$a); echo htmlspecialchars(string: 'a');").Count, "spread and named");
+            A.Eq(0, args("<?php echo implode(',', [1, 2],);").Count - 0, "a comma at the end");
+            A.Eq(1, args("<?php echo mt_rand(1, 2, 3);").Count, "mt_rand");
+            // functions of the file itself, and of classes
+            var code = "<?php\nfunction add($a, $b = 1) { return $a + $b; }\nfunction any() { return func_get_args(); }\nclass T { function __construct($x) {} function m($a) { return $this->m(1, 2); } static function s() { return self::s(1); } }\n" +
+                       "add(); add(1); add(1, 2); add(1, 2, 3); any(1, 2, 3, 4); $t = new T(); $t2 = new T(1); T::s(); T::s(5);";
+            var l = args(code);
+            A.Eq(6, l.Count, string.Join(" | ", l));
+            foreach (var (who, n) in new[] { ("add():", 2), ("$this->m():", 1), ("new T():", 1), ("self::s():", 1), ("T::s():", 1) }) A.Eq(n, l.Count(m => m.StartsWith(who)), who);
+            // two different ones with the same name: nothing is said
+            A.Eq(0, args("<?php if (1) { function g($a) {} } else { function g($a, $b) {} } g(1, 2, 3);").Count);
+        }
+
+        static byte[] B(string s) => Encoding.UTF8.GetBytes(s);
+        static byte[] Cat(params byte[][] parts) => parts.SelectMany(x => x).ToArray();
+
+        [Test] static void TorrentFiles()
+        {
+            var pieces = new byte[40];
+            for (int i = 0; i < 40; i++) pieces[i] = (byte)(i * 7);
+            // the keys of info are not in order: a writer that sorts again would change the hash
+            var info = Cat(B("d5:filesld6:lengthi1000e4:pathl3:cd15:a.mp3eed6:lengthi24e4:pathl8:info.nfoeee4:name12:Альбом12:piece lengthi16384e6:pieces40:"), pieces, B("7:privatei1e6:source3:ACGe"));
+            var file = Cat(B("d8:announce29:http://artcore-gangsta.eu/a/x13:announce-listll29:http://artcore-gangsta.eu/a/xel21:udp://backup.org:6969ee7:comment5:hello10:created by8:qBittorr13:creation datei1700000000e4:info"), info, B("e"));
+            var t = TorrentFile.Load(file);
+            string sha1(byte[] b) { using (var h = System.Security.Cryptography.SHA1.Create()) return string.Concat(h.ComputeHash(b).Select(x => x.ToString("x2"))); }
+            var hash = sha1(info);
+            A.Eq(hash, t.InfoHash);
+            A.Eq("Альбом", t.Name);
+            A.Eq(2, t.Files.Count);
+            A.Eq("cd1/a.mp3", string.Join("/", t.Files[0].Path));
+            A.Eq(1024L, t.TotalSize);
+            A.Eq(2, t.Pieces);
+            A.Eq(16384L, t.PieceLength);
+            A.True(t.Private && t.Source == "ACG" && t.CreatedBy == "qBittorr" && t.Comment == "hello");
+            A.Eq(2, t.AnnounceList.Count);
+            A.Eq("", t.InfoHashV2);
+            // nothing changed: the same bytes
+            A.True(t.Save().SequenceEqual(file), "the same file");
+            // a new announce, a tier more, a web seed, no comment: info stays byte for byte
+            t.Announce = "https://artcore-gangsta.eu/announce.php?passkey=abc";
+            t.AnnounceList = TorrentFile.Tiers("https://artcore-gangsta.eu/announce.php?passkey=abc\r\n\r\nudp://one:1\nudp://two:2\n\n\n");
+            t.UrlList = new List<string> { "https://seed/x" };
+            t.Comment = "";
+            var saved = t.Save();
+            var again = TorrentFile.Load(saved);
+            A.Eq(hash, again.InfoHash);
+            A.Eq("https://artcore-gangsta.eu/announce.php?passkey=abc", again.Announce);
+            A.Eq("udp://one:1,udp://two:2", string.Join(",", again.AnnounceList[1]));
+            A.Eq("https://seed/x", string.Join(",", again.UrlList));
+            A.Eq("", again.Comment);
+            A.True(Encoding.UTF8.GetString(saved).Contains("8:url-listl14:https://seed/xe"), "url-list");
+            // the keys stay sorted
+            var keys = again.Root.Dict.Select(p => p.Key).ToList();
+            A.True(keys.SequenceEqual(keys.OrderBy(k => k, StringComparer.Ordinal)), string.Join(",", keys));
+            A.True(again.Magnet().StartsWith("magnet:?xt=urn:btih:" + hash + "&dn=%D0%90"), again.Magnet());
+            A.Eq("a\r\nb\r\n\r\nc", TorrentFile.TiersText(new List<List<string>> { new List<string> { "a", "b" }, new List<string> { "c" } }));
+            // one file
+            var one = TorrentFile.Load(B("d4:infod6:lengthi5e4:name5:a.txt12:piece lengthi16384e6:pieces0:ee"));
+            A.True(one.Single && one.Files.Count == 1 && one.TotalSize == 5 && one.Announce == "");
+            // v2: SHA-256 of the same info
+            var v2info = B("d9:file treed5:a.txtd0:d6:lengthi5e11:pieces root0:eee12:meta versioni2e4:name5:a.txt12:piece lengthi16384ee");
+            var v2 = TorrentFile.Load(Cat(B("d4:info"), v2info, B("e")));
+            using (var h = System.Security.Cryptography.SHA256.Create()) A.Eq(string.Concat(h.ComputeHash(v2info).Select(x => x.ToString("x2"))), v2.InfoHashV2);
+            A.True(v2.Single && v2.Files.Count == 1 && v2.Files[0].Length == 5 && !v2.HasV1, "v2 files");
+            A.True(v2.Magnet().StartsWith("magnet:?xt=urn:btmh:1220"), v2.Magnet());
+            // not a torrent
+            A.Throws<FormatException>(() => TorrentFile.Load(B("d3:fooi1ee")));
+            A.Throws<FormatException>(() => TorrentFile.Load(B("d4:infod")));
+            A.Throws<FormatException>(() => TorrentFile.Load(B("hello")));
+        }
+
+        [Test] static void DbSchemaReads()
+        {
+            foreach (var port in Servers())
+                using (var c = Sql(port))
+                {
+                    c.Query("DROP DATABASE IF EXISTS acn_names; CREATE DATABASE acn_names; CREATE TABLE acn_names.mybb_users (uid INT, username VARCHAR(20)); CREATE TABLE acn_names.mybb_posts (pid INT); CREATE TABLE acn_names.mybb_threads (tid INT); CREATE TABLE acn_names.peers (ip VARCHAR(45), port INT)", 0);
+                    var s = DbSchema.Load(c, "acn_names");
+                    A.Eq(4, s.Tables.Count, port);
+                    A.Eq("uid,username", string.Join(",", s.Tables["mybb_users"]), port);
+                    A.Eq("mybb_", s.Prefix, port);
+                    A.Eq("mybb_users", s.Table("users"), port);
+                    c.Query("DROP DATABASE acn_names", 0);
+                }
         }
 
         [Test] static void SameVersionEverywhere()

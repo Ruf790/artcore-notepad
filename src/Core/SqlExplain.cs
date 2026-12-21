@@ -120,7 +120,7 @@ namespace ArtCore.Notepad.Core
             r.Append('1');
         }
 
-        static string Literal(string s)
+        internal static string Literal(string s)
         {
             if (s.StartsWith("<<<", StringComparison.Ordinal)) { int a = s.IndexOf('\n') + 1, b = s.LastIndexOf('\n'); return Vars(b > a ? s.Substring(a, b - a) : ""); }
             if (s.Length < 2) return "";
@@ -129,7 +129,7 @@ namespace ArtCore.Notepad.Core
             return Regex.Replace(Vars(t), @"\\([nrt""$])", m => m.Groups[1].Value == "n" || m.Groups[1].Value == "r" || m.Groups[1].Value == "t" ? " " : m.Groups[1].Value);
         }
 
-        static string Vars(string t) => Regex.Replace(t, @"(?<!\\)(?:\{\$(?:[^{}]|\{[^{}]*\})*\}|\$\{\w+\}|\$[A-Za-z_]\w*(?:->\w+|\[[^\]]*\])?)(?<n>[A-Za-z_])?", m => m.Groups["n"].Success ? m.Groups["n"].Value : "1");
+        internal static string Vars(string t) => Regex.Replace(t, @"(?<!\\)(?:\{\$(?:[^{}]|\{[^{}]*\})*\}|\$\{\w+\}|\$[A-Za-z_]\w*(?:->\w+|\[[^\]]*\])?)(?<n>[A-Za-z_])?", m => m.Groups["n"].Success ? m.Groups["n"].Value : "1");
 
         /// <summary>? and :name of a prepared query become a value: EXPLAIN needs one.</summary>
         public static string Fill(string sql)
