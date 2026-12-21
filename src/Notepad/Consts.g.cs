@@ -75,6 +75,7 @@ namespace ArtCore.Notepad
         public const int GetLineEndPosition = 2136;
         public const int GetLineIndentPosition = 2128;
         public const int GetLineIndentation = 2127;
+        public const int GetMarginMaskN = 2245;
         public const int GetMarginWidthN = 2243;
         public const int GetRangePointer = 2643;
         public const int GetSelText = 2161;
@@ -126,6 +127,8 @@ namespace ArtCore.Notepad
         public const int MultipleSelectAddNext = 2688;
         public const int NewLine = 2329;
         public const int Paste = 2179;
+        public const int PointXFromPosition = 2164;
+        public const int PointYFromPosition = 2165;
         public const int PositionFromLine = 2167;
         public const int PositionFromPoint = 2022;
         public const int Redo = 2011;
@@ -170,6 +173,7 @@ namespace ArtCore.Notepad
         public const int SetLayoutCache = 2272;
         public const int SetLineIndentation = 2126;
         public const int SetMainSelection = 2574;
+        public const int SetMarginCursorN = 2248;
         public const int SetMarginLeft = 2155;
         public const int SetMarginMaskN = 2244;
         public const int SetMarginSensitiveN = 2246;
@@ -231,6 +235,7 @@ namespace ArtCore.Notepad
         public const int VisibleFromDocLine = 2220;
         public const int WordEndPosition = 2267;
         public const int WordStartPosition = 2266;
+        public const int WrapCount = 2235;
         public const int ZoomIn = 2333;
         public const int ZoomOut = 2334;
     }
@@ -252,6 +257,7 @@ namespace ArtCore.Notepad
         public const int SCMOD_SHIFT = 1;
         public const int SCN_AUTOCCOMPLETED = 2030;
         public const int SCN_CHARADDED = 2001;
+        public const int SCN_DOUBLECLICK = 2006;
         public const int SCN_DWELLEND = 2017;
         public const int SCN_DWELLSTART = 2016;
         public const int SCN_FOCUSIN = 2028;
@@ -319,6 +325,7 @@ namespace ArtCore.Notepad
         public const int SC_MARKNUM_HISTORY_REVERTED_TO_MODIFIED = 24;
         public const int SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN = 21;
         public const int SC_MARKNUM_HISTORY_SAVED = 22;
+        public const int SC_MARK_ARROW = 2;
         public const int SC_MARK_BACKGROUND = 22;
         public const int SC_MARK_BOOKMARK = 31;
         public const int SC_MARK_BOXMINUS = 14;

@@ -90,14 +90,17 @@ namespace ArtCore.Notepad
                 _scratch = new SciWindow(Hwnd, false);
                 _scratch.Call(M.SetModEventMask, 0);
             };
-            int wait = 4;
+            int wait = 5;
             void ready() { if (--wait == 0) EditorsReady(); }
             _ed1.Ready += ready;
             _ed2.Ready += ready;
             _map.Ready += ready;
             _sticky.Ready += ready;
+            _peek.Ready += ready;
+            _changeTimer.Tick += (s, e) => { _changeTimer.Stop(); ShowChanges(); };
+            Deactivated += (s, e) => CloseCard();
             StateChanged += (s, e) => OnState();
-            Activated += (s, e) => { if (_ready) Dispatcher.BeginInvoke(new Action(() => { if (_editorFocus) _view.FocusEditor(); CheckDisk(); if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); } })); };
+            Activated += (s, e) => { if (_ready) Dispatcher.BeginInvoke(new Action(() => { if (_editorFocus) _view.FocusEditor(); CheckDisk(); if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); } else ChangesAgain(); })); };
             Closing += OnClosing;
             PreviewGotKeyboardFocus += (s, e) => { if (e.NewFocus is TextBox || e.NewFocus is ListBox || e.NewFocus is TreeView || e.NewFocus is TreeViewItem || e.NewFocus is ListBoxItem) _editorFocus = false; };
             PreviewDragOver += OnDragOver;
@@ -166,6 +169,8 @@ namespace ArtCore.Notepad
             _sticky.VerticalAlignment = VerticalAlignment.Top;
             _sticky.Height = 1;
             _editors.Children.Add(_sticky.At(0, 0));
+            _editors.Children.Add(_peek.At(0, 0));
+            _editors.SizeChanged += (s, e) => Dispatcher.BeginInvoke(new Action(PlacePeek), DispatcherPriority.Loaded);
             _editors.Children.Add(_pic.At(0, 0));
             foreach (var h in _pageHost) { h.Visibility = Visibility.Collapsed; _editors.Children.Add(h); }
             Grid.SetColumn(_pageHost[1], 2);
@@ -217,6 +222,11 @@ namespace ArtCore.Notepad
                     OnNotify(from == _ed1.Sci.Handle ? _ed1 : _ed2, ref n);
                     handled = true;
                 }
+                else if (_peekAt != null && from == _peek.Sci.Handle)
+                {
+                    if (Marshal.PtrToStructure<SCNotification>(l).code == C.SCN_DOUBLECLICK) Dispatcher.BeginInvoke(new Action(() => { if (_peekAt != null) PeekGo(); }));
+                    handled = true;
+                }
             }
             else if (msg == Native.WM_SETTINGCHANGE && S.Theme == "system" && l != IntPtr.Zero && Marshal.PtrToStringUni(l) == "ImmersiveColorSet")
                 Dispatcher.BeginInvoke(new Action(ApplyTheme), DispatcherPriority.Background);
@@ -235,6 +245,8 @@ namespace ArtCore.Notepad
                 int vk = (int)(long)m.wParam;
                 if (OnKey(vk, Mods(), ed)) { handled = true; return; }
             }
+            // the arrows and Ctrl+C in the window of a declaration
+            if (_peekAt != null && m.hwnd == _peek.Sci.Handle) { if (m.message == Native.WM_KEYDOWN || m.message == Native.WM_KEYUP) { Native.TranslateMessage(ref m); Native.DispatchMessage(ref m); } handled = true; return; }
             if (!ed) return;
             if (m.message == Native.WM_CHAR && ((long)m.wParam < 32 || (long)m.wParam == 127)) { handled = true; return; }      // Ctrl+letter is not a character
             if (m.message == Native.WM_KEYDOWN || m.message == Native.WM_KEYUP || m.message == Native.WM_CHAR ||
@@ -263,6 +275,8 @@ namespace ArtCore.Notepad
                 e.Menu = EditorMenu;
             }
             StickyReady();
+            EditorStyle.Init(_peek.Sci, false);
+            _peek.Sci.Call(M.SetModEventMask, 0);
             _sticky.Visibility = Visibility.Collapsed;
             _map.MiniDrag = MapDrag;
             _map.MiniWheel = w => Native.SendMessage(_view.Sci.Handle, Native.WM_MOUSEWHEEL, w, IntPtr.Zero);
@@ -277,7 +291,7 @@ namespace ArtCore.Notepad
             _view.FocusEditor();
             StartMs = (long)(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds;
             _started = true;
-            if (!App.SelfTestMode) Dispatcher.BeginInvoke(new Action(() => { LoadTree(); if (S.SideView == "git" && S.SidePanel) { var _ = LoadGit(); } AutoUpdate(); }), DispatcherPriority.ApplicationIdle);
+            if (!App.SelfTestMode) Dispatcher.BeginInvoke(new Action(() => { LoadTree(); AutoUpdate(); }), DispatcherPriority.ApplicationIdle);
         }
 
         public long StartMs;
@@ -325,6 +339,9 @@ namespace ArtCore.Notepad
             foreach (var e in new[] { _ed1, _ed2, _map })
                 EditorStyle.Apply(e.Sci, Ui.Theme, e.Doc?.Lang ?? Languages.Plain, S, e.Mini);
             ShowMap();
+            ClosePeek();
+            CloseCard();
+            ShowChanges();
             foreach (var t in _terms) t.Restyle();
             _stickyKey = "?";
             UpdateMap();

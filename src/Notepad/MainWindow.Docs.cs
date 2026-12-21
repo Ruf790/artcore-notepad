@@ -111,6 +111,8 @@ namespace ArtCore.Notepad
         void Show(Doc d, EditorView v)
         {
             if (v.Doc == d && d.Loaded) { SelectTab(d); return; }
+            CloseCard();
+            ClosePeek();
             if (v.Doc != null) { StorePlace(v); if (v == _view) ClearFound(); }
             Materialise(d);
             if (_scratchDoc == d) { _scratch.Call(M.SetDocPointer, 0, 0); _scratchDoc = null; }
@@ -119,6 +121,7 @@ namespace ArtCore.Notepad
             // the window has a switch of its own for the history of changes; the history itself is in the document and stays
             v.Sci.Call(M.SetChangeHistory, d.Huge ? 0 : C.SC_CHANGE_HISTORY_ENABLED | C.SC_CHANGE_HISTORY_MARKERS);
             EditorStyle.Apply(v.Sci, Ui.Theme, d.Lang, S, false);
+            EditorStyle.ChangeStrip(v.Sci, d.Base != null);
             v.Sci.Call(M.SetReadOnly, d.ReadOnly ? 1 : 0);
             // a window remembers how wide the widest line was: start again for the new text
             v.Sci.Call(M.SetScrollWidth, 100);
@@ -149,6 +152,7 @@ namespace ArtCore.Notepad
                 MarkBrackets(d);
                 ShowPicture(d);
                 ShowPages();
+                ShowChanges();
                 ShowConflicts(d);
                 CheckSpelling(d);
                 UpdateStatus();
@@ -184,6 +188,8 @@ namespace ArtCore.Notepad
         void UseView(EditorView v)
         {
             if (_view == v || v.Doc == null) return;
+            CloseCard();
+            ClosePeek();
             _view = v;
             _map.Doc = v.Doc;
             _map.Sci.Call(M.SetDocPointer, 0, v.Doc.Ptr.ToInt64());
@@ -562,6 +568,7 @@ namespace ArtCore.Notepad
             d.BackupVersion = -1;
             if (renamed)
             {
+                d.BaseAsked = false;
                 d.Remote = null;          // saved under another name: a file of its own now
                 d.ReadOnly = false;
                 if (!d.LangChosen) SetLanguage(d, Languages.Detect(path, text.Substring(0, Math.Min(200, text.Length))), false);

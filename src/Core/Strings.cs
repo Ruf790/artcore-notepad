@@ -351,7 +351,7 @@ namespace ArtCore.Notepad.Core
             Add("chk.running", "Проверка PHP: {0} из {1}", "Checking PHP: {0} of {1}");
             Add("chk.done", "Проверено файлов: {0}. Ошибок: {1}, предупреждений: {2}", "Files checked: {0}. Errors: {1}, warnings: {2}");
             Add("set.checkVars", "Отмечать переменные PHP, которым нигде не дали значения", "Mark PHP variables that never get a value");
-            Add("set.phpTips", "Показывать параметры функций PHP", "Show the parameters of PHP functions");
+            Add("set.phpTips", "Показывать параметры и описание функций PHP", "Show the parameters and the description of PHP functions");
             Add("set.colors", "Показывать цвет под его кодом (#d4453c)", "Show the colour under its code (#d4453c)");
             Add("prev.no", "Просмотр есть для Markdown и HTML", "Preview works for Markdown and HTML");
             Add("prev.save", "Сначала сохраните файл", "Save the file first");
@@ -1079,8 +1079,8 @@ namespace ArtCore.Notepad.Core
             Add("set.folderHas", "в этой папке действует своё значение", "this folder has a value of its own");
             Add("set.found", "найдено {0}", "found {0}");
             Add("set.noChanged", "Все настройки такие, какими были сначала.", "All the settings are as they came.");
-            Add("wel.news", "Что нового в 3.5", "What is new in 3.5");
-            Add("wel.newsText", "Окно стало удобнее: поиск в заголовке, панели там, где вам нужно, режим Zen, список проблем во всех открытых файлах и настройки во вкладке.", "A handier window: search in the title bar, panels where you want them, the Zen mode, a list of problems in all open files and settings in a tab.");
+            Add("wel.news", "Что нового в 3.6", "What is new in 3.6");
+            Add("wel.newsText", "Наведите указатель на функцию и увидите её описание. Alt+F12 показывает её код прямо под строкой, а полоска у номеров строк: что изменилось после последнего коммита.", "Point at a function to see its description. Alt+F12 shows its code right under the line, and the strip beside the line numbers shows what changed since the last commit.");
             Add("wel.newsOpen", "Посмотреть", "Have a look");
             Add("wel.try", "Попробовать", "Try it");
             Add("wel.back", "Назад", "Back");
@@ -1167,6 +1167,34 @@ namespace ArtCore.Notepad.Core
             Add("news.settingsText", "Поиск с подсветкой, только изменённые, сброс одной кнопкой и значения для одной папки.", "A search with highlighting, only the changed ones, a reset at one press and values for one folder.");
             Add("news.guides", "Страница приветствия", "Welcome page");
             Add("news.guidesText", "Недавние папки и файлы и пошаговые руководства, которые помнят, что уже сделано.", "Recent folders and files, and walkthroughs that remember what is done.");
+            // ---- 3.6: hover, peek, changes
+            Add("cmd.peek", "Показать объявление под строкой", "Peek at the declaration");
+            Add("cmd.hover", "Описание функции", "Description of the function");
+            Add("cmd.nextChange", "Следующее изменение", "Next change");
+            Add("cmd.prevChange", "Предыдущее изменение", "Previous change");
+            Add("cmd.gitMarks", "Полоски изменений относительно коммита", "Change strip against the last commit");
+            Add("set.gitMarksNote", "Зелёная: строки добавлены, оранжевая: изменены, красная стрелка: удалены. Щелчок показывает, что было. Без Git видно правки с открытия файла.", "Green: lines added, orange: changed, a red arrow: removed. A click shows what was there. Without Git it marks edits since the file was opened.");
+            Add("hover.deprecated", "Устарело", "Deprecated");
+            Add("hover.returns", "возвращает", "returns");
+            Add("hover.throws", "исключение", "throws");
+            Add("hover.peek", "код под строкой", "code under the line");
+            Add("hover.more", "и ещё объявлений: {0}", "and more declarations: {0}");
+            Add("peek.of", "{0} из {1}, {2}: следующее", "{0} of {1}, {2}: next");
+            Add("peek.keys", "{0}: перейти, Esc: закрыть", "{0}: go there, Esc: close");
+            Add("chg.none", "Изменений нет", "No changes");
+            Add("chg.added", "Добавлено", "Added");
+            Add("chg.removed", "Удалено", "Removed");
+            Add("chg.changed", "Изменено, раньше было", "Changed, it was");
+            Add("chg.of", "{0} из {1}", "{0} of {1}");
+            Add("chg.undo", "Вернуть как было", "Put it back");
+            Add("chg.copy", "Копировать прежнее", "Copy the old text");
+            Add("chg.wasNot", "Этих строк раньше не было.", "These lines were not there before.");
+            Add("news.hover", "Описание функции при наведении", "Description of a function on hover");
+            Add("news.hoverText", "Параметры, их типы и пояснения из PHPDoc, результат и исключения. С клавиатуры: Ctrl+K, затем Ctrl+I.", "Parameters, their types and notes from PHPDoc, the result and the exceptions. From the keyboard: Ctrl+K, then Ctrl+I.");
+            Add("news.peek", "Код функции под строкой", "The code of a function under the line");
+            Add("news.peekText", "Alt+F12 открывает объявление прямо в тексте, без перехода. F12 ведёт к нему, Esc закрывает.", "Alt+F12 opens the declaration right in the text, without leaving it. F12 goes there, Esc closes it.");
+            Add("news.changes", "Изменения после коммита", "Changes since the commit");
+            Add("news.changesText", "Зелёная полоска: добавлено, оранжевая: изменено, красная стрелка: удалено. Щелчок показывает прежний текст и кнопку «Вернуть как было». Alt+F5 ведёт к следующему изменению.", "A green strip: added, orange: changed, a red arrow: removed. A click shows the old text with the button Put it back. Alt+F5 goes to the next change.");
         }
     }
 }

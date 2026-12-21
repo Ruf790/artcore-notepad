@@ -131,6 +131,7 @@ namespace ArtCore.Notepad
             // a commit, a pull, another branch: the authors of the lines are asked for again
             _noRepo.Clear();
             foreach (var x in _docs) x.BlameVersion = -1;
+            ChangesAgain();
             if (a.Code != 0) { _gitNote.Text = a.Text; _gitNote.Visibility = Visibility.Visible; return; }
             _git = GitStatus.Parse(a.Out);
             _gitBranch.Text = _git.Branch + (_git.Ahead > 0 ? "  ↑" + _git.Ahead : "") + (_git.Behind > 0 ? "  ↓" + _git.Behind : "");

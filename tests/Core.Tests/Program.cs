@@ -1775,7 +1775,7 @@ namespace ArtCore.Notepad.Tests
             // names that are put together in the code
             foreach (var k in new[] { "problems", "output", "terminal", "results", "db", "log" }) A.True(Loc.Both("bot." + k).Length == 2, k);
             foreach (var k in new[] { "terminal", "results", "db", "log" }) A.True(Loc.Both("bot.none." + k).Length == 2, k);
-            foreach (var k in new[] { "search", "layout", "zen", "tabs", "editors", "panel", "status", "settings", "guides" }) A.True(Loc.Both("news." + k).Length == 2 && Loc.Both("news." + k + "Text").Length == 2, k);
+            foreach (var k in new[] { "hover", "peek", "changes", "search", "layout", "zen", "tabs", "editors", "panel", "status", "settings", "guides" }) A.True(Loc.Both("news." + k).Length == 2 && Loc.Both("news." + k + "Text").Length == 2, k);
             foreach (var k in new[] { "welcome", "settings" }) A.True(Loc.Both("page." + k).Length == 2, k);
             var first = Guide.All[0];
             first.Mark(s, first.Steps[1], true);
@@ -1784,6 +1784,51 @@ namespace ArtCore.Notepad.Tests
             A.Eq((1, true, false), (first.Count(back), first.Done(back, first.Steps[1]), first.Done(back, first.Steps[0])), "kept");
             first.Mark(back, first.Steps[1], false);
             A.Eq(0, first.Count(back));
+        }
+
+        // ------------------------------------------------------------------ 3.6
+
+        [Test] static void CommentOverAFunction()
+        {
+            var text = "<?php\n/**\n * Список раздач категории.\n *\n * Берёт только видимые:\n * - новые\n * - старые\n *\n * @param mysqli $db соединение\n * @param array<int, string> $names имена,\n *        через запятую\n * @param int ...$ids\n * @param $any {@see Foo} всё\n * @return array{id: int, name: string}|null строки или null\n * @throws RuntimeException когда базы нет\n * @deprecated вместо неё get_all()\n */\n#[Pure]\nfunction get(mysqli $db) {}\n\n// первая\n// вторая\nfunction b() {}\n\n$x = 1; /* не сюда */\nfunction c() {}\n/** Только строка */\nfunction d() {}\n\n/** Файл */\n\nfunction e() {}";
+            int line(string f) => text.Substring(0, text.IndexOf("function " + f, StringComparison.Ordinal)).Count(c => c == '\n') + 1;
+            var d = PhpDoc.Parse(PhpDoc.Above(text, line("get")));
+            A.Eq("Список раздач категории.\n\nБерёт только видимые:\n- новые\n- старые", d.Summary);
+            A.Eq("mysqli $db соединение|array<int, string> $names имена, через запятую|int $ids | $any Foo всё", string.Join("|", d.Params.Select(p => p.type + " " + p.name + " " + p.text)));
+            A.Eq(("array{id: int, name: string}|null", "строки или null"), (d.Return, d.ReturnText));
+            A.Eq((true, "вместо неё get_all()", "RuntimeException когда базы нет"), (d.IsDeprecated, d.Deprecated, string.Join("|", d.Throws)));
+            A.Eq("первая вторая", PhpDoc.Parse(PhpDoc.Above(text, line("b"))).Summary);
+            A.Eq("", PhpDoc.Above(text, line("c")), "a comment behind code");
+            A.Eq("Только строка", PhpDoc.Parse(PhpDoc.Above(text, line("d"))).Summary);
+            A.Eq("", PhpDoc.Above(text, line("e")), "an empty line between");
+            foreach (var n in new[] { 0, 1, 2, 500 }) PhpDoc.Above(text, n);
+            A.True(PhpDoc.Parse("").Empty && PhpDoc.Parse("/** */").Empty && PhpDoc.Parse("// ------------\n// ============").Empty);
+            var one = PhpDoc.Parse("/** Адрес. @deprecated вместо него url() */");
+            A.Eq(("Адрес.", true, "вместо него url()"), (one.Summary, one.IsDeprecated, one.Deprecated));
+            A.Eq("id пользователя", PhpDoc.Parse("/** @var int $id id пользователя */").Summary);
+        }
+
+        [Test] static void ChangesSinceTheCommit()
+        {
+            string show(string a, string b) => string.Join(" ", LineChange.Between(LineChange.Cut(a), LineChange.Cut(b)).Select(c => "" + c.Kind + c.Line + "," + c.Count + "<" + string.Join("/", c.Old) + ">"));
+            A.Eq("", show("a\r\nb\r\n", "a\nb\n"), "the ends of lines are not a change");
+            A.Eq("~1,1<b>", show("a\nb\nc", "a\nB\nc"));
+            A.Eq("+1,2<>", show("a\nc", "a\nx\ny\nc"));
+            A.Eq("-0,0<b>", show("a\nb\nc", "a\nc"));
+            A.Eq("--1,0<a>", show("a\nb", "b"), "the first line is gone: the gap is before everything");
+            A.Eq("+0,3<> ", show("", "a\nb\nc\n") + " ");
+            A.True(new LineChange { Kind = '-', Line = -1 }.Has(0) && !new LineChange { Kind = '~', Line = 3, Count = 2 }.Has(5));
+            // every change taken back, in any order, gives the old text
+            var rnd = new Random(36);
+            for (int turn = 0; turn < 400; turn++)
+            {
+                var old = Enumerable.Range(0, rnd.Next(1, 14)).Select(_ => "l" + rnd.Next(6)).ToArray();
+                var now = old.ToList();
+                for (int k = rnd.Next(5); k >= 0; k--) { int at = rnd.Next(now.Count + 1); if (rnd.Next(2) == 0) now.Insert(at, "n" + rnd.Next(4)); else if (at < now.Count && now.Count > 1) now.RemoveAt(at); }
+                var t = now.ToArray();
+                for (int guard = 0; guard < 40; guard++) { var c = LineChange.Between(old, t); if (c.Count == 0) break; t = c[rnd.Next(c.Count)].Undo(t); }
+                A.Eq(string.Join("|", old), string.Join("|", t));
+            }
         }
 
         [Test] static void SameVersionEverywhere()

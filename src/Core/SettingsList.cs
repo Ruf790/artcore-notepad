@@ -74,6 +74,7 @@ namespace ArtCore.Notepad.Core
             check("cmd.sticky", "Sticky");
             check("cmd.bracketColors", "BracketColors");
             check("cmd.blame", "Blame", true);
+            check("cmd.gitMarks", "GitMarks", true, "set.gitMarksNote");
 
             head("set.typing");
             check("set.complete", "AutoComplete", true);

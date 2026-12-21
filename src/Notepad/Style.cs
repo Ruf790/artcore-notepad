@@ -8,7 +8,7 @@ namespace ArtCore.Notepad
     /// <summary>Colours, margins and behaviour of a Scintilla window: everything that belongs to the window, and what belongs to the document.</summary>
     static class EditorStyle
     {
-        public const int MarkBookmark = 1, MarkView = 2, MarkError = 3, MarkWarning = 4, MarkBreak = 5, MarkStop = 6, MarkStopBack = 7, MarkOurs = 8, MarkTheirs = 9;
+        public const int MarkBookmark = 1, MarkView = 2, MarkError = 3, MarkWarning = 4, MarkBreak = 5, MarkStop = 6, MarkStopBack = 7, MarkOurs = 8, MarkTheirs = 9, MarkAdded = 10, MarkChanged = 11, MarkGone = 12;
         public const int IndWord = 8, IndFind = 9, IndError = 10, IndWarning = 11, IndColor = 12, IndBracket = 13 /* and 14, 15 */, IndSpell = 16, IndFound = 17;
         /// <summary>The grey text after a line; no lexer uses this number.</summary>
         public const int StyleNote = 240;
@@ -50,7 +50,7 @@ namespace ArtCore.Notepad
                 s.Call(M.SetMarginLeft, 0, 4);
                 s.Call(M.MarkerDefine, MarkView, C.SC_MARK_BACKGROUND);
                 s.Call(M.MarkerDefine, MarkError, C.SC_MARK_EMPTY);
-                foreach (var m in new[] { MarkWarning, MarkBreak, MarkStop, MarkStopBack, MarkOurs, MarkTheirs }) s.Call(M.MarkerDefine, m, C.SC_MARK_EMPTY);
+                foreach (var m in new[] { MarkWarning, MarkBreak, MarkStop, MarkStopBack, MarkOurs, MarkTheirs, MarkAdded, MarkChanged, MarkGone }) s.Call(M.MarkerDefine, m, C.SC_MARK_EMPTY);
                 for (int i = 0; i < 4; i++) s.Call(M.IndicSetStyle, IndBracket + i, C.INDIC_HIDDEN);
                 s.Call(M.IndicSetStyle, IndError, C.INDIC_FULLBOX);
                 s.Call(M.IndicSetStyle, IndWarning, C.INDIC_HIDDEN);
@@ -93,8 +93,9 @@ namespace ArtCore.Notepad
             s.Call(M.IndicSetOutlineAlpha, IndColor, 255);
             s.Call(M.SetMouseDwellTime, 350);
             s.Call(M.CallTipUseStyle, 0);
-            foreach (var m in new[] { C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN, C.SC_MARKNUM_HISTORY_SAVED, C.SC_MARKNUM_HISTORY_MODIFIED, C.SC_MARKNUM_HISTORY_REVERTED_TO_MODIFIED })
-                s.Call(M.MarkerDefine, m, C.SC_MARK_FULLRECT);
+            s.Call(M.SetMarginSensitiveN, MarginChanges, 1);
+            s.Call(M.SetMarginCursorN, MarginChanges, C.SC_CURSORARROW);
+            ChangeStrip(s, false);
             s.Call(M.MarkerDefine, C.SC_MARKNUM_FOLDEROPEN, C.SC_MARK_BOXMINUS);
             s.Call(M.MarkerDefine, C.SC_MARKNUM_FOLDER, C.SC_MARK_BOXPLUS);
             s.Call(M.MarkerDefine, C.SC_MARKNUM_FOLDERSUB, C.SC_MARK_VLINE);
@@ -111,6 +112,26 @@ namespace ArtCore.Notepad
             s.Call(M.AutoCSetOrder, C.SC_ORDER_PERFORMSORT);
             s.Call(M.AutoCSetMaxHeight, 10);
             s.Call(M.AutoCSetDropRestOfWord, 0);
+        }
+
+        static readonly int[] HistoryMarks = { C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN, C.SC_MARKNUM_HISTORY_SAVED, C.SC_MARKNUM_HISTORY_MODIFIED, C.SC_MARKNUM_HISTORY_REVERTED_TO_MODIFIED };
+
+        /// <summary>The narrow strip shows either the changes since the last commit or the ones since the file was opened. A mark without a margin would colour the whole line, so the others are made empty.</summary>
+        public static void ChangeStrip(SciWindow s, bool git)
+        {
+            foreach (var m in HistoryMarks) s.Call(M.MarkerDefine, m, git ? C.SC_MARK_EMPTY : C.SC_MARK_FULLRECT);
+            foreach (var m in new[] { MarkAdded, MarkChanged }) s.Call(M.MarkerDefine, m, git ? C.SC_MARK_FULLRECT : C.SC_MARK_EMPTY);
+            s.Call(M.MarkerDefine, MarkGone, git ? C.SC_MARK_ARROW : C.SC_MARK_EMPTY);
+            s.Call(M.SetMarginMaskN, MarginChanges, git ? 1 << MarkAdded | 1 << MarkChanged | 1 << MarkGone : 0xF << C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN);
+        }
+
+        /// <summary>The marks of the changed lines, in the document.</summary>
+        public static void Changes(SciWindow s, List<LineChange> l)
+        {
+            foreach (var m in new[] { MarkAdded, MarkChanged, MarkGone }) s.Call(M.MarkerDeleteAll, m);
+            foreach (var c in l)
+                if (c.Kind == '-') s.Call(M.MarkerAdd, Math.Max(0, c.Line), MarkGone);
+                else for (int i = 0; i < c.Count; i++) s.Call(M.MarkerAdd, c.Line + i, c.Kind == '+' ? MarkAdded : MarkChanged);
         }
 
         /// <summary>The styles of the PHP part of the lexer "hypertext": &lt;?php ?&gt;, the code, its strings, words, comments, variables.</summary>
@@ -215,6 +236,9 @@ namespace ArtCore.Notepad
             hist(C.SC_MARKNUM_HISTORY_SAVED, "saved");
             hist(C.SC_MARKNUM_HISTORY_REVERTED_TO_MODIFIED, "changed");
             hist(C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN, "border");
+            hist(MarkAdded, "saved");
+            hist(MarkChanged, "changed");
+            hist(MarkGone, "error");
             s.Call(M.IndicSetFore, IndWord, c("wordMatch"));
             s.Call(M.IndicSetAlpha, IndWord, 60);
             s.Call(M.IndicSetOutlineAlpha, IndWord, 130);
@@ -236,7 +260,7 @@ namespace ArtCore.Notepad
             // in PHP a click on the number sets a breakpoint, elsewhere it selects the line
             s.Call(M.SetMarginSensitiveN, MarginLines, lang.Id == "php" ? 1 : 0);
             s.Call(M.SetMarginWidthN, MarginMarks, 16);
-            s.Call(M.SetMarginWidthN, MarginChanges, 4);
+            s.Call(M.SetMarginWidthN, MarginChanges, 6);
             s.Call(M.SetMarginWidthN, MarginFold, lang.Lexer.Length > 0 ? 13 : 0);
             s.Call(M.SetMarginLeft, 0, 6);
             s.Call(M.SetZoom, o.Zoom);
