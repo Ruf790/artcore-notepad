@@ -1079,8 +1079,8 @@ namespace ArtCore.Notepad.Core
             Add("set.folderHas", "в этой папке действует своё значение", "this folder has a value of its own");
             Add("set.found", "найдено {0}", "found {0}");
             Add("set.noChanged", "Все настройки такие, какими были сначала.", "All the settings are as they came.");
-            Add("wel.news", "Что нового в 3.6", "What is new in 3.6");
-            Add("wel.newsText", "Наведите указатель на функцию и увидите её описание. Alt+F12 показывает её код прямо под строкой, а полоска у номеров строк: что изменилось после последнего коммита.", "Point at a function to see its description. Alt+F12 shows its code right under the line, and the strip beside the line numbers shows what changed since the last commit.");
+            Add("wel.news", "Что нового в 3.7", "What is new in 3.7");
+            Add("wel.newsText", "Курсоры сразу на всех совпадениях, коммит одного изменённого места и свои команды: программа получает выделенный текст и возвращает готовый.", "Cursors at all matches at once, a commit of a single changed place, and commands of your own: a program gets the selected text and gives back the result.");
             Add("wel.newsOpen", "Посмотреть", "Have a look");
             Add("wel.try", "Попробовать", "Try it");
             Add("wel.back", "Назад", "Back");
@@ -1195,6 +1195,43 @@ namespace ArtCore.Notepad.Core
             Add("news.peekText", "Alt+F12 открывает объявление прямо в тексте, без перехода. F12 ведёт к нему, Esc закрывает.", "Alt+F12 opens the declaration right in the text, without leaving it. F12 goes there, Esc closes it.");
             Add("news.changes", "Изменения после коммита", "Changes since the commit");
             Add("news.changesText", "Зелёная полоска: добавлено, оранжевая: изменено, красная стрелка: удалено. Щелчок показывает прежний текст и кнопку «Вернуть как было». Alt+F5 ведёт к следующему изменению.", "A green strip: added, orange: changed, a red arrow: removed. A click shows the old text with the button Put it back. Alt+F5 goes to the next change.");
+            // ---- 3.7: cursors, a commit of one place, own commands
+            Add("cmd.addAll", "Курсоры на всех совпадениях", "Cursors at all matches");
+            Add("cmd.cursorUp", "Курсор строкой выше", "Cursor in the line above");
+            Add("cmd.cursorDown", "Курсор строкой ниже", "Cursor in the line below");
+            Add("cmd.cursorEnds", "Курсоры в концах выделенных строк", "Cursors at the ends of selected lines");
+            Add("cmd.ownCommands", "Править свои команды…", "Edit your own commands…");
+            Add("menu.cursors", "Курсоры", "Cursors");
+            Add("menu.own", "Свои команды", "Your commands");
+            Add("cur.max", "Поставлено курсоров: {0}, больше нельзя", "{0} cursors, no more are possible");
+            Add("chg.commit", "Закоммитить это место…", "Commit this place…");
+            Add("chg.merging", "Идёт слияние или перенос коммита. Сначала закончите его.", "A merge or a cherry-pick is under way. Finish it first.");
+            Add("chg.whole", "Одно место отдельно закоммитить не получится: файл в Git записан в другой кодировке. Закоммитьте файл целиком.", "A single place cannot be committed: the file in Git has another encoding. Commit the whole file.");
+            Add("chg.moved", "Это место уже изменилось", "This place has changed meanwhile");
+            Add("own.ex1", "Строки в массив PHP", "Lines to a PHP array");
+            Add("own.ex2", "Хеши и размер текста", "Hashes and size of the text");
+            Add("own.ex3", "Последние коммиты файла", "Last commits of the file");
+            Add("own.needName", "Команда {0}: нужны \"name\" и \"run\"", "Command {0}: \"name\" and \"run\" are needed");
+            Add("own.twice", "Две команды с именем «{0}»", "Two commands with the name \"{0}\"");
+            Add("own.nothing", "с \"input\": \"none\" заменять нечего", "there is nothing to replace with \"input\": \"none\"");
+            Add("own.broken", "Свои команды не прочитаны: {0}", "Your commands were not read: {0}");
+            Add("own.noPlace", "Команде нужен {0}, а здесь его нет", "The command needs {0}, which is missing here");
+            Add("own.noExe", "Программа «{0}» не найдена", "The program \"{0}\" was not found");
+            Add("own.batch", "Файлу .bat нельзя передать такие знаки: {0}", "These characters cannot be passed to a .bat file: {0}");
+            Add("own.running", "Выполняется: {0}", "Running: {0}");
+            Add("own.keys", "Клавиши команды «{0}» не подходят или заняты: {1}", "The shortcut of \"{0}\" is not possible or is taken: {1}");
+            Add("own.failed", "«{0}» завершилась с ошибкой {1}", "\"{0}\" ended with error {1}");
+            Add("own.long", "«{0}» работала больше минуты и остановлена", "\"{0}\" ran for more than a minute and was stopped");
+            Add("own.changed", "Пока команда работала, текст изменился. Ответ в панели «Вывод».", "The text changed while the command was running. The answer is in the Output panel.");
+            Add("own.empty", "Программа ничего не вернула", "The program gave nothing back");
+            Add("own.done", "Готово: {0}", "Done: {0}");
+            Add("own.again", "Свои команды обновлены: {0}", "Your commands are updated: {0}");
+            Add("news.cursors", "Курсоры на всех совпадениях", "Cursors at all matches");
+            Add("news.cursorsText", "Ctrl+Alt+Shift+D ставит курсор на каждое такое слово, Ctrl+Alt+стрелки: строкой выше или ниже, Alt+Shift+I: в концы выделенных строк.", "Ctrl+Alt+Shift+D puts a cursor at every such word, Ctrl+Alt+arrows: in the line above or below, Alt+Shift+I: at the ends of selected lines.");
+            Add("news.piece", "Коммит одного места", "A commit of one place");
+            Add("news.pieceText", "Щёлкните полоску изменения и нажмите «Закоммитить это место». Остальные правки файла останутся незакоммиченными.", "Click the strip of a change and press Commit this place. The other edits of the file stay uncommitted.");
+            Add("news.own", "Свои команды", "Your own commands");
+            Add("news.ownText", "Программа получает выделенное и возвращает результат: в текст, в новую вкладку или вниз. Команды лежат в commands.json, примеры внутри. Можно дать им клавиши.", "A program gets the selection and gives back the result: into the text, a new tab or the panel. The commands are in commands.json with examples inside. They can have shortcuts.");
         }
     }
 }

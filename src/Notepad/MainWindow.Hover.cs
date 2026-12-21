@@ -439,6 +439,7 @@ namespace ArtCore.Notepad
             void button(string key, Action a, bool main = false) { var b = Ui.TextButton(Loc.T(key), () => { CloseCard(); a(); }, main); b.Height = 27; b.Focusable = false; row.Children.Add(b); }
             if (!d.ReadOnly) button("chg.undo", () => UndoChange(c, d.Version), true);
             if (c.Old.Count > 0) button("chg.copy", () => { Copy(string.Join("\r\n", c.Old)); Say(Loc.T("tool.copied")); });
+            if (d.Base != null && !d.ReadOnly) button("chg.commit", () => { var m = InputWindow.Ask(this, Loc.T("chg.commit"), ""); if (m != null && Cur == d) { var _ = CommitChange(c, m); } });
             var was = d.Base;
             button("cmp.compare", () => Compare(new CompareSide(Loc.T(was != null ? "cmp.commit" : "cmp.saved", d.Name), was != null ? string.Join("\r\n", was) : TextFrom_Disk(d), d.Lang), SideOf(d)));
             p.Children.Add(row.DockTo(Dock.Bottom));

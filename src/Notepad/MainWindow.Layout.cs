@@ -428,7 +428,7 @@ namespace ArtCore.Notepad
                 var menu = new Menu { Background = Brushes.Transparent, Margin = inTitle ? new Thickness(0) : new Thickness(6, 4, 6, 0) };
                 var more = new List<object>();
                 // in the title bar the menu is short: what is used less goes under "More"
-                foreach (var m in MainMenu()) if (inTitle && "menu.encoding menu.language menu.ai menu.macro".Split(' ').Contains(m.Tag)) more.Add(m); else { m.Icon = null; menu.Items.Add(m); }
+                foreach (var m in MainMenu()) if (inTitle && "menu.encoding menu.language menu.ai menu.own menu.macro".Split(' ').Contains(m.Tag)) more.Add(m); else { m.Icon = null; menu.Items.Add(m); }
                 if (more.Count > 0) more.Add(new Separator());
                 var titles = more;
                 menu.Items.Add(Sub("menu.more", "", () => { foreach (var m in titles.OfType<MenuItem>()) (m.Parent as ItemsControl)?.Items.Remove(m); return titles.Select(m => m is Separator ? new Separator() : m).Concat(List("welcome settings keys update about")); }));

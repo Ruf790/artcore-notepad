@@ -97,6 +97,10 @@ namespace ArtCore.Notepad
             ed("blockComment", "", "Ctrl+Shift+Q", () => { if (Editable()) BlockComment(); });
             ed("complete", "", "Ctrl+Space", () => Complete(true));
             ed("addNext", "", "Ctrl+Alt+D", AddNext);
+            ed("addAll", "", "Ctrl+Alt+Shift+D", AddAll);
+            ed("cursorUp", "", "Ctrl+Alt+Up", () => AddCursor(-1));
+            ed("cursorDown", "", "Ctrl+Alt+Down", () => AddCursor(1));
+            ed("cursorEnds", "", "Alt+Shift+I", CursorsAtEnds);
             ed("date", Fa.Calendar, "", () => { if (Editable()) Sci.Str(M.ReplaceSel, 0, DateTime.Now.ToString("g", Loc.Culture)); });
 
             Add("find", Fa.MagnifyingGlass, "Ctrl+F", () => { if (S.FindWindow) ShowFindWindow("find"); else ShowFind(false); });
@@ -205,6 +209,7 @@ namespace ArtCore.Notepad
             Add("back", Fa.ArrowLeft, "Alt+Left", GoBack);
             Add("manual", Fa.Book, "Ctrl+F1", Manual);
             Add("checkFolder", Fa.ListCheck, "", () => { var _ = CheckFolder(); });
+            Add("ownCommands", Fa.PuzzlePiece, "", EditOwn);
             Add("snippets", Fa.Pen, "", EditSnippets);
             ed("color", Fa.Palette, "", PickColor);
             Add("macroRecord", Fa.Circle, "Ctrl+Shift+R", RecordMacro, check: () => _recording != null);
@@ -216,6 +221,7 @@ namespace ArtCore.Notepad
             Add("theme", Fa.Palette, "", NextTheme);
             Add("update", Fa.Download, "", () => { var _ = CheckUpdate(false); });
             Add("about", Fa.CircleInfo, "", () => new AboutWindow(this).ShowDialog());
+            AddOwn();
         }
 
         string PhpPath_() { if (!_tools.TryGetValue("php", out var p)) _tools["php"] = p = Checks.Find("php", S.PhpPath); return p; }
@@ -355,7 +361,8 @@ namespace ArtCore.Notepad
             {
                 Sub("menu.lines", Fa.ArrowDownAZ, () => List("sortAsc sortDesc sortNum reverse - unique removeEmpty trimEnd trimBoth - tabsToSpaces spacesToTabs")),
                 Sub("menu.case", Fa.Font, () => List("upper lower title invert")),
-            }).Concat(List("comment blockComment - complete addNext date color")).Concat(new object[] { Sub("menu.snippets", Fa.PuzzlePiece, SnippetItems) }).Concat(List("- rename format")));
+                Sub("menu.cursors", Fa.Pen, () => List("addNext addAll cursorUp cursorDown cursorEnds")),
+            }).Concat(List("comment blockComment - complete date color")).Concat(new object[] { Sub("menu.snippets", Fa.PuzzlePiece, SnippetItems) }).Concat(List("- rename format")));
             yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("quickOpen palette quickFunction quickText - find findNext findPrev replace findFiles markText - definition peek hover usages back - goto brace braceSelect - nextError prevError - nextChange prevChange - mark markNext markPrev markClear"));
             yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap phpTint sticky bracketColors blame gitMarks spell - side panel problems output terminal split preview").Concat(new object[] { new Separator(), Sub("lay.title", Fa.TableColumns, LayoutItems) }).Concat(List("classic full zen - zoomIn zoomOut zoom0 - foldAll unfoldAll - welcome")).Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
@@ -364,6 +371,7 @@ namespace ArtCore.Notepad
             yield return Sub("menu.server", Fa.Server, () => List("deploy ssh logPick http - sqlRun sqlAll sqlExplain - dbBackup dbLoad"));
             yield return Sub("menu.ai", Fa.WandMagicSparkles, () => List("aiComplete aiAsk aiAuto"));
             yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems) }.Concat(List("checkFolder secCheck langCheck regex http manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
+            yield return Sub("menu.own", Fa.PuzzlePiece, OwnItems);
             yield return Sub("menu.macro", Fa.Play, MacroItems);
         }
 

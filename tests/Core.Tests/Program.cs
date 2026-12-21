@@ -1775,7 +1775,7 @@ namespace ArtCore.Notepad.Tests
             // names that are put together in the code
             foreach (var k in new[] { "problems", "output", "terminal", "results", "db", "log" }) A.True(Loc.Both("bot." + k).Length == 2, k);
             foreach (var k in new[] { "terminal", "results", "db", "log" }) A.True(Loc.Both("bot.none." + k).Length == 2, k);
-            foreach (var k in new[] { "hover", "peek", "changes", "search", "layout", "zen", "tabs", "editors", "panel", "status", "settings", "guides" }) A.True(Loc.Both("news." + k).Length == 2 && Loc.Both("news." + k + "Text").Length == 2, k);
+            foreach (var k in new[] { "cursors", "piece", "own", "hover", "peek", "changes", "search", "layout", "zen", "tabs", "editors", "panel", "status", "settings", "guides" }) A.True(Loc.Both("news." + k).Length == 2 && Loc.Both("news." + k + "Text").Length == 2, k);
             foreach (var k in new[] { "welcome", "settings" }) A.True(Loc.Both("page." + k).Length == 2, k);
             var first = Guide.All[0];
             first.Mark(s, first.Steps[1], true);
@@ -1829,6 +1829,56 @@ namespace ArtCore.Notepad.Tests
                 for (int guard = 0; guard < 40; guard++) { var c = LineChange.Between(old, t); if (c.Count == 0) break; t = c[rnd.Next(c.Count)].Undo(t); }
                 A.Eq(string.Join("|", old), string.Join("|", t));
             }
+        }
+
+        // ------------------------------------------------------------------ 3.7
+
+        [Test] static void OnePlaceOfAFile()
+        {
+            // each change put into the old text alone: the others stay, all one after another give the new text
+            var rnd = new Random(37);
+            foreach (var eol in new[] { "\n", "\r\n" })
+                for (int turn = 0; turn < 400; turn++)
+                {
+                    var old = string.Join(eol, Enumerable.Range(0, rnd.Next(1, 12)).Select(_ => "l" + rnd.Next(6))) + (rnd.Next(2) == 0 ? eol : "");
+                    var l = LineChange.Cut(old).ToList();
+                    for (int k = rnd.Next(5); k >= 0; k--) { int at = rnd.Next(l.Count + 1); if (rnd.Next(2) == 0) l.Insert(at, "n" + rnd.Next(4)); else if (at < l.Count && l.Count > 1) l.RemoveAt(at); }
+                    var now = l.ToArray();
+                    int was = LineChange.Between(LineChange.Cut(old), now).Count;
+                    for (int guard = 0; guard < 40 && was > 0; guard++)
+                    {
+                        var all = LineChange.Between(LineChange.Cut(old), now);
+                        if (all.Count == 0) break;
+                        var c = all[rnd.Next(all.Count)];
+                        old = c.Apply(old, now.Skip(c.Kind == '-' ? 0 : c.Line).Take(c.Count).ToList(), eol);
+                    }
+                    A.Eq(string.Join("|", now), string.Join("|", LineChange.Cut(old)));
+                    if (eol == "\r\n") A.True(!Regex.IsMatch(old, "(?<!\r)\n|\r(?!\n)"), "the ends of lines stay whole");
+                }
+            // ends of lines that are mixed in the file are not touched
+            var two = "a\r\nb\nc\r\nd\n";
+            var x = LineChange.Between(LineChange.Cut(two), LineChange.Cut("a\nB\nc\nD\n"));
+            A.Eq("a\r\nB\r\nc\r\nd\n", x[0].Apply(two, new[] { "B" }, "\n"));
+        }
+
+        [Test] static void CommandsOfTheUser()
+        {
+            var l = OwnCommand.Parse(OwnCommand.Default);
+            A.Eq(3, l.Count);
+            A.Eq(("php", "selection", "replace", 2), (l[0].Run, l[0].Input, l[0].Output, l[0].Args.Count));
+            A.Eq(0, OwnCommand.Parse("{}").Count);
+            string bad(string json) => A.Throws<FormatException>(() => OwnCommand.Parse("{\"commands\":[" + json + "]}")).Message;
+            bad("{\"name\":\"x\"}");
+            A.True(bad("{\"name\":\"x\",\"run\":\"a\",\"input\":\"all\"}").Contains("all"));
+            A.True(bad("{\"name\":\"x\",\"run\":\"a\",\"output\":\"mail\"}").Contains("mail"));
+            bad("{\"name\":\"x\",\"run\":\"a\",\"input\":\"none\",\"output\":\"replace\"}");
+            bad("{\"name\":\"x\",\"run\":\"a\"},{\"name\":\"x\",\"run\":\"b\"}");
+            var c = new OwnCommand { Args = new List<string> { "-l", "{file}:{line}", "{unknown}", "{word}{word}" } };
+            var places = new Dictionary<string, string> { ["file"] = @"D:\my {line} site\a.php", ["line"] = "12", ["word"] = "$x" };
+            A.Eq(@"-l|D:\my {line} site\a.php:12|{unknown}|$x$x", string.Join("|", c.Fill(places, out var no)!), "what was put in is not looked at again");
+            places["file"] = "";
+            A.True(c.Fill(places, out no) == null && no == "{file}");
+            A.True(OwnCommand.SafeForBatch(@"D:\site\a b.php") && !OwnCommand.SafeForBatch("a & calc") && !OwnCommand.SafeForBatch("%PATH%"));
         }
 
         [Test] static void SameVersionEverywhere()

@@ -114,6 +114,21 @@ namespace ArtCore.Notepad.Core
             Kind = h.CountA == 0 ? '+' : h.CountB == 0 ? '-' : '~', Line = h.CountB == 0 ? h.B - 1 : h.B, Count = h.CountB, Old = old.Skip(h.A).Take(h.CountA).ToList(), OldLine = h.A,
         }).ToList();
 
+        /// <summary>The old text with only this change made in it; every other letter stays, the ends of lines too.</summary>
+        public string Apply(string oldText, IList<string> now, string eolOfFile)
+        {
+            var starts = new List<int> { 0 };
+            for (int i = 0; i < oldText.Length; i++) if (oldText[i] == '\n' || oldText[i] == '\r' && (i + 1 >= oldText.Length || oldText[i + 1] != '\n')) starts.Add(i + 1);
+            int nl = oldText.IndexOfAny(new[] { '\r', '\n' });
+            var eol = nl < 0 ? eolOfFile : oldText[nl] == '\n' ? "\n" : nl + 1 < oldText.Length && oldText[nl + 1] == '\n' ? "\r\n" : "\r";
+            int at = OldLine, end = at + Old.Count;
+            int a = at < starts.Count ? starts[at] : oldText.Length, b = end < starts.Count ? starts[end] : oldText.Length;
+            var text = string.Join(eol, now);
+            if (now.Count > 0) { if (end < starts.Count) text += eol; else if (at >= starts.Count) text = eol + text; }
+            else if (end >= starts.Count && at > 0) { a--; if (a > 0 && oldText[a] == '\n' && oldText[a - 1] == '\r') a--; }
+            return oldText.Substring(0, a) + text + oldText.Substring(b);
+        }
+
         /// <summary>The text with this place as it was. "lines" is the text now, cut into lines.</summary>
         public string[] Undo(string[] lines)
         {
