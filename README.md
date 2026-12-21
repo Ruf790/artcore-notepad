@@ -6,6 +6,8 @@
 
 ![Тёмная тема](docs/dark.png)
 
+![Раскладка окна](docs/layout.png)
+
 ![Ошибка в PHP](docs/errors.png)
 
 ![База данных](docs/database.png)
@@ -26,6 +28,13 @@
 
 ## Возможности
 
+- **Поиск в заголовке окна** `Ctrl+P`: файлы проекта и недавние, `>` команды, `:` строка, `@` функции и классы, `#` текст во всех файлах, `?` подсказка.
+- **Свободная раскладка**: боковая панель слева или справа, нижняя снизу, справа или скрыта, меню в одной строке с заголовком, вкладки в несколько рядов. Всё это в меню «Раскладка» справа в заголовке.
+- **Режим Zen** (`Ctrl+K`, затем `Z`): на экране только текст, `Esc Esc` возвращает окно.
+- **Вкладка-просмотр**: щелчок в дереве открывает файл во временной вкладке, двойной щелчок или правка оставляют её. **Закреплённые вкладки** всегда слева, **открытые редакторы** списком над папкой.
+- **Одна нижняя панель**: проблемы всех открытых файлов, вывод, терминал, результаты поиска, SQL и журнал ошибок.
+- **Строка состояния** отвечает на щелчок: ветка Git, ошибки, база, отступы, кодировка (сохранить в… или открыть заново как…), концы строк, язык, масштаб.
+- **Страница приветствия** с недавними папками и пошаговыми руководствами. **Настройки во вкладке** с поиском, списком изменённого и значениями для одной папки.
 - **Вкладки, которые ничего не теряют**: несохранённые тексты сами возвращаются после перезапуска.
 - **Подсветка и сворачивание** больше чем для 30 языков: PHP с HTML, CSS и JS внутри, SQL, Python, C#, C++, JSON, XML, INI, BAT, PowerShell и другие.
 - **Поиск и замена** с регулярными выражениями: в тексте, в выделенном, во всех вкладках, в папке.
@@ -82,6 +91,7 @@
 | F12, Alt+← | к объявлению функции, назад | Ctrl+Alt+C | сравнить |
 | Ctrl+Shift+R, P | записать, повторить макрос | Ctrl+F1 | справка PHP |
 | Ctrl+P, F1 | открыть файл, все команды | Ctrl+` | терминал |
+| Ctrl+K Z | режим Zen | Ctrl+E | боковая панель |
 | Ctrl+F5 | сайт в браузере | Shift+F6 | переименовать везде |
 | F5, F9 | отладка, точка останова | Shift+Alt+F | привести в порядок |
 | F10, F11 | следующая строка, войти в функцию | Alt+\\, Ctrl+Alt+A | предложение модели, вопрос о коде |
@@ -96,6 +106,6 @@
 
 ## English
 
-Tabs that keep unsaved texts between starts, highlighting and folding for 30+ languages, find and replace with regular expressions (text, tabs, folder), encodings with detection (UTF-8, UTF-16, Windows-1251, KOI8, OEM 866 …), multiple cursors and column selection, line tools, word completion, error checking (PHP through your `php.exe`, JavaScript through Node.js, JSON, XML, CSS, HTML), bookmarks, files on servers over SFTP, FTP + TLS and FTP, side-by-side comparing, Git (changes, commit, push, pull), file history, PHP help (parameters, go to declaration, check of a whole folder, unset variables), MySQL and MariaDB (tables, editing, queries with Ctrl+Enter, through SSH), names of tables and columns while a query is typed (also in PHP strings, MyBB TABLE_PREFIX), a .torrent viewer that edits trackers and comment without changing the info hash, unread variables and calls with a wrong number of arguments, backup and restore of databases, slow queries explained in plain words with the missing index, a security check of PHP (what visitors send followed to SQL, the page, files and commands), requests to a site with tracker answers decoded, search on a server over SSH, your own shortcuts, members of PHP classes while typing, sending a folder to a server, an SSH terminal, a live error log, projects, Git conflicts, language file comparison, TODO list, regular expression tester, spelling (Russian, English), pictures in a tab, a PHP debugger (Xdebug), the site on PHP's own server with one key, a terminal, a command palette and quick open, renaming across the project, formatting, Emmet, coloured brackets, sticky headers, Git blame, code suggestions from a model on your own computer, snippets, macros, CSS colours, Markdown preview, printing, folder tree, list of functions, document map, split window, 10 themes plus your own in JSON, Russian and English, installer and portable version. Windows 10 / 11 x64.
+Search in the title bar (files, commands, lines, functions, text in all files), a free layout (side panel left or right, lower panel at the bottom, on the right or hidden, the menu in the title bar, tabs in several rows), a Zen mode, preview and pinned tabs, a list of open editors, one panel for problems of all open files, output, terminal, search results, SQL and the error log, a status bar that answers clicks, a welcome page with walkthroughs, settings in a tab with a search and values for one folder. Tabs that keep unsaved texts between starts, highlighting and folding for 30+ languages, find and replace with regular expressions (text, tabs, folder), encodings with detection (UTF-8, UTF-16, Windows-1251, KOI8, OEM 866 …), multiple cursors and column selection, line tools, word completion, error checking (PHP through your `php.exe`, JavaScript through Node.js, JSON, XML, CSS, HTML), bookmarks, files on servers over SFTP, FTP + TLS and FTP, side-by-side comparing, Git (changes, commit, push, pull), file history, PHP help (parameters, go to declaration, check of a whole folder, unset variables), MySQL and MariaDB (tables, editing, queries with Ctrl+Enter, through SSH), names of tables and columns while a query is typed (also in PHP strings, MyBB TABLE_PREFIX), a .torrent viewer that edits trackers and comment without changing the info hash, unread variables and calls with a wrong number of arguments, backup and restore of databases, slow queries explained in plain words with the missing index, a security check of PHP (what visitors send followed to SQL, the page, files and commands), requests to a site with tracker answers decoded, search on a server over SSH, your own shortcuts, members of PHP classes while typing, sending a folder to a server, an SSH terminal, a live error log, projects, Git conflicts, language file comparison, TODO list, regular expression tester, spelling (Russian, English), pictures in a tab, a PHP debugger (Xdebug), the site on PHP's own server with one key, a terminal, a command palette and quick open, renaming across the project, formatting, Emmet, coloured brackets, sticky headers, Git blame, code suggestions from a model on your own computer, snippets, macros, CSS colours, Markdown preview, printing, folder tree, list of functions, document map, split window, 10 themes plus your own in JSON, Russian and English, installer and portable version. Windows 10 / 11 x64.
 
 Licence: GNU GPL v3. Third-party parts: [THIRD-PARTY.md](THIRD-PARTY.md).

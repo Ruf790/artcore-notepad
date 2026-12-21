@@ -240,6 +240,6 @@ namespace ArtCore.Notepad
         protected override bool TabIntoCore(System.Windows.Input.TraversalRequest request) { if (!Mini) Native.SetFocus(Sci.Handle); return !Mini; }
 
         public bool Focused => Sci != null && Native.GetFocus() == Sci.Handle;
-        public void FocusEditor() { if (Sci != null) Native.SetFocus(Sci.Handle); }
+        public void FocusEditor() { if (Sci != null && !(Doc?.Page.Length > 0)) Native.SetFocus(Sci.Handle); }
     }
 }

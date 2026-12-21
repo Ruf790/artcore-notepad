@@ -33,6 +33,9 @@ namespace ArtCore.Notepad.Core
             return string.Format(Culture, f[Math.Min(i, f.Length - 1)], n.ToString("N0", Culture));
         }
 
+        /// <summary>The text in both languages, for a search.</summary>
+        public static string[] Both(string key) => S.TryGetValue(key, out var v) ? v : new[] { key };
+
         public static IEnumerable<KeyValuePair<string, string[]>> All() => S;
 
         static readonly Dictionary<string, string[]> S = new Dictionary<string, string[]>(StringComparer.Ordinal);

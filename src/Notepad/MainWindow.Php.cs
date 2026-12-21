@@ -337,7 +337,7 @@ namespace ArtCore.Notepad
             if (_ffStop != null) { _ffStop.Cancel(); return; }
             if (!Directory.Exists(S.Folder)) { PickFolder(); if (!Directory.Exists(S.Folder)) return; }
             if (!_tools.TryGetValue("php", out var php)) _tools["php"] = php = await Task.Run(() => Checks.Find("php", S.PhpPath));
-            if (php.Length == 0) { Info(Loc.T("check.noPhp"), (Loc.T("cmd.settings"), () => new SettingsWindow(this).ShowDialog())); return; }
+            if (php.Length == 0) { Info(Loc.T("check.noPhp"), (Loc.T("cmd.settings"), () => ShowSettings("PhpPath"))); return; }
             var stop = _ffStop = new CancellationTokenSource();
             bool vars = S.CheckVars, unused = S.CheckUnused, args = S.CheckArgs;
             var functions = Php;

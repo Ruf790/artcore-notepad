@@ -36,6 +36,8 @@ namespace ArtCore.Notepad
             // a scroll bar's thumb: the secondary colour, half transparent
             var m = Rgb(t["muted"]);
             r["c.thumb"] = new SolidColorBrush(Color.FromArgb(110, m.R, m.G, m.B));
+            var a = Rgb(t["accentText"]);
+            r["c.statusHover"] = new SolidColorBrush(Color.FromArgb(56, a.R, a.G, a.B));
             r["c.thumbHover"] = new SolidColorBrush(Color.FromArgb(190, m.R, m.G, m.B));
         }
 
@@ -87,6 +89,41 @@ namespace ArtCore.Notepad
             var b = new ToggleButton { Content = content, ToolTip = tip, IsChecked = on, Width = w, Height = h, Focusable = false, Style = Find("Toggle") };
             b.Click += (s, e) => change(b.IsChecked == true);
             return b;
+        }
+
+        /// <summary>A small heading in capitals: "OPEN EDITORS".</summary>
+        public static TextBlock Head(string text)
+        {
+            var t = Label(text.ToUpper(), "muted", 11);
+            t.FontWeight = FontWeights.SemiBold;
+            return t;
+        }
+
+        /// <summary>A shortcut on a key of its own ground.</summary>
+        public static Border KeyCap(string keys) =>
+            new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 1, 6, 2), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = keys, FontFamily = new FontFamily("Consolas"), FontSize = 11 }.Fg("muted") }.Bg("hover");
+
+        /// <summary>A few choices side by side, one is on.</summary>
+        public static Border Segments(params (string title, bool on, Action act)[] parts)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var p in parts)
+            {
+                var b = new Button { Content = Label(p.title, p.on ? "accentText" : "text", 12), Style = Find("Flat"), Height = 24, Padding = new Thickness(9, 0, 9, 0), Focusable = false };
+                if (p.on) b.Bg("accent");
+                b.Click += (s, e) => p.act();
+                row.Children.Add(b);
+            }
+            return new Border { Child = row, CornerRadius = new CornerRadius(6), Padding = new Thickness(1) }.Line(new Thickness(1));
+        }
+
+        /// <summary>The little drawings of the window on the layout buttons.</summary>
+        public static FrameworkElement Shape(string kind)
+        {
+            const string box = "M2.5,2.5 H13.5 A1.5,1.5 0 0 1 15,4 V12 A1.5,1.5 0 0 1 13.5,13.5 H2.5 A1.5,1.5 0 0 1 1,12 V4 A1.5,1.5 0 0 1 2.5,2.5 Z ";
+            var p = new System.Windows.Shapes.Path { Width = 16, Height = 16, StrokeThickness = 1.2, SnapsToDevicePixels = false, Data = Geometry.Parse(box + (kind == "side" ? "M5.5,2.5 V13.5" : kind == "panel" ? "M1,9.5 H15" : kind == "panelRight" ? "M10,2.5 V13.5" : "M10,2.5 V13.5 M1,8 H10")) };
+            p.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "c.text");
+            return p;
         }
 
         public static Style Find(string key) => (Style)Application.Current.FindResource(key);
@@ -145,6 +182,24 @@ namespace ArtCore.Notepad
         <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource c.hover}'/></Trigger>
         <Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.4'/></Trigger>
       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key='Status' TargetType='Button' BasedOn='{StaticResource Flat}'>
+    <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Button'>
+      <Border x:Name='b' Background='Transparent'><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center' Margin='{TemplateBinding Padding}'/></Border>
+      <ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource c.statusHover}'/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key='Card' TargetType='Button' BasedOn='{StaticResource Flat}'>
+    <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Button'>
+      <Border x:Name='b' Background='{DynamicResource c.panel}' BorderBrush='{DynamicResource c.border}' BorderThickness='1' CornerRadius='10' Padding='14,12'><ContentPresenter/></Border>
+      <ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource c.accent}'/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key='Search' TargetType='Button' BasedOn='{StaticResource Flat}'>
+    <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Button'>
+      <Border x:Name='b' Background='{DynamicResource c.field}' BorderBrush='{DynamicResource c.border}' BorderThickness='1' CornerRadius='7'><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Border>
+      <ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource c.muted}'/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key='Caption' TargetType='Button' BasedOn='{StaticResource Flat}'>
     <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Button'>

@@ -55,7 +55,7 @@ namespace ArtCore.Notepad
             {
                 text = d.Backup.Length > 0 ? SessionData.ReadBackup(d.Backup) : null;
                 if (text != null) forced = true;
-                else if (d.Picture.Length > 0) text = "";
+                else if (d.Picture.Length > 0 || d.Page.Length > 0) text = "";
                 else if (d.Path.Length > 0)
                 {
                     try { text = ReadFile(d, d.Encoding); }
@@ -148,6 +148,7 @@ namespace ArtCore.Notepad
                 MarkColors(d);
                 MarkBrackets(d);
                 ShowPicture(d);
+                ShowPages();
                 ShowConflicts(d);
                 CheckSpelling(d);
                 UpdateStatus();
@@ -156,6 +157,7 @@ namespace ArtCore.Notepad
                 _wordTimer.Start();
                 _backupTimer.Start();
             }
+            else ShowPages();
         }
 
         void StorePlace(EditorView v)
@@ -191,6 +193,7 @@ namespace ArtCore.Notepad
             ShowOutline();
             UpdateStatus();
             UpdateMap();
+            ShowPages();
         }
 
         void Split()
@@ -217,6 +220,7 @@ namespace ArtCore.Notepad
                 _ed2.Doc = null;
                 _ed2.Sci.Call(M.SetDocPointer, 0, 0);
             }
+            ShowPages();
             BuildBars();
             _view.FocusEditor();
         }
@@ -235,11 +239,16 @@ namespace ArtCore.Notepad
             var end = new Grid { Width = 18, Height = 18, Background = System.Windows.Media.Brushes.Transparent };
             end.Children.Add(d.TabClose);
             end.Children.Add(d.TabDot);
-            var row = new DockPanel { Margin = new Thickness(10, 0, 8, 0) };
+            d.TabPin = Ui.Icon(Fa.Thumbtack, "accent", 11);
+            d.TabPin.ToolTip = Loc.T("tab.unpin");
+            end.Children.Add(d.TabPin);
+            d.TabNote = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(5, 0, 5, 1), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Child = Ui.Label(Loc.T("tab.preview"), "muted", 10.5) }.Line(new Thickness(1));
+            var row = new DockPanel { Margin = new Thickness(10, 0, 8, 2) };
             row.Children.Add(d.TabIcon.DockTo(Dock.Left));
             row.Children.Add(end.DockTo(Dock.Right));
+            row.Children.Add(d.TabNote.DockTo(Dock.Right));
             row.Children.Add(d.TabTitle);
-            var tab = new Border { Height = 36, MinWidth = 104, CornerRadius = new CornerRadius(8, 8, 0, 0), Child = row, Tag = d, Background = System.Windows.Media.Brushes.Transparent }.InChrome();
+            var tab = new Border { Height = TabHeight, MinWidth = 90, Child = row, Tag = d, Background = System.Windows.Media.Brushes.Transparent };
             d.Tab = tab;
             Point start = default;
             bool down = false;
@@ -249,6 +258,7 @@ namespace ArtCore.Notepad
             {
                 if (end.IsMouseOver) { e.Handled = true; return; }
                 Show(d);
+                if (e.ClickCount == 2) Keep(d);
                 start = e.GetPosition(_tabs);
                 down = true;
                 tab.CaptureMouse();
@@ -257,14 +267,14 @@ namespace ArtCore.Notepad
             tab.MouseMove += (s, e) =>
             {
                 if (!down || e.LeftButton != MouseButtonState.Pressed) return;
-                var x = e.GetPosition(_tabs).X;
-                if (Math.Abs(x - start.X) < 8) return;
-                MoveTab(d, x);
+                var p = e.GetPosition(_tabs);
+                if (Math.Abs(p.X - start.X) < 8 && Math.Abs(p.Y - start.Y) < TabHeight) return;
+                MoveTab(d, p);
             };
             tab.MouseLeftButtonUp += (s, e) =>
             {
                 tab.ReleaseMouseCapture();
-                if (!down && end.IsMouseOver) CloseDoc(d);
+                if (!down && end.IsMouseOver) { if (d.Pinned) Pin(d); else CloseDoc(d); }
                 down = false;
                 e.Handled = true;
                 _view.FocusEditor();
@@ -277,15 +287,16 @@ namespace ArtCore.Notepad
             UpdateTab(d);
         }
 
-        void MoveTab(Doc d, double x)
+        void MoveTab(Doc d, Point at)
         {
             int from = _docs.IndexOf(d), to = from;
-            double left = 0;
             for (int i = 0; i < _docs.Count; i++)
             {
-                double w = _docs[i].Tab!.ActualWidth;
+                // with several rows of tabs the row counts too
+                var p = _docs[i].Tab!.TranslatePoint(new Point(0, 0), _tabs);
+                double w = _docs[i].Tab!.ActualWidth, x = at.X, left = p.X;
+                if (at.Y >= 0 && at.Y < _tabs.ActualHeight && (at.Y < p.Y || at.Y >= p.Y + TabHeight)) continue;
                 if (x >= left && x < left + w) { to = i; if (to > from && x < left + w / 2 || to < from && x > left + w / 2) to = from; break; }
-                left += w;
             }
             if (to == from || _docs[to].Pinned != d.Pinned) return;
             _docs.RemoveAt(from);
@@ -296,6 +307,7 @@ namespace ArtCore.Notepad
             while (n < to) { var o = _tabs.Children[n + 1]; _tabs.Children.RemoveAt(n + 1); _tabs.Children.Insert(n, o); n++; }
             while (n > to) { var o = _tabs.Children[n - 1]; _tabs.Children.RemoveAt(n - 1); _tabs.Children.Insert(n, o); n--; }
             _backupTimer.Start();
+            ShowOpenEditors();
         }
 
         void UpdateTab(Doc d)
@@ -306,13 +318,19 @@ namespace ArtCore.Notepad
             d.TabTitle.Fg(on ? "text" : "muted");
             Ui.SetFileIcon(d.TabIcon!, d.Lang.IconKey);
             if (d.Remote != null) { d.TabIcon!.Text = Fa.Server; d.TabIcon.FontFamily = Ui.Icons; }
-            if (d.Pinned) { d.TabIcon!.Text = Fa.Thumbtack; d.TabIcon.FontFamily = Ui.Icons; }
+            if (d.Page.Length > 0) { d.TabIcon!.Text = d.Page == "settings" ? Fa.Gear : Fa.PenNib; d.TabIcon.FontFamily = Ui.Icons; d.TabIcon.Fg("accent"); }
+            d.TabTitle.FontStyle = d.Preview ? FontStyles.Italic : FontStyles.Normal;
+            d.TabNote!.Visibility = d.Preview ? Visibility.Visible : Visibility.Collapsed;
+            d.Tab.BorderThickness = new Thickness(0, 2, 1, 0);
+            d.Tab.SetResourceReference(Border.BorderBrushProperty, "c." + (on ? "accent" : "border"));
             if (on) d.Tab.Bg("editor");
             else if (over) d.Tab.Bg("hover");
             else d.Tab.Background = System.Windows.Media.Brushes.Transparent;
             d.TabDot!.Visibility = d.IsDirty && !over ? Visibility.Visible : Visibility.Collapsed;
-            d.TabClose!.Visibility = d.IsDirty && !over ? Visibility.Collapsed : Visibility.Visible;
-            d.Tab.ToolTip = (d.Remote != null ? d.Remote.Path + (d.Remote.Waiting ? "\n" + Loc.T("server.waiting") : "") : d.Path.Length > 0 ? d.Path : d.Title) + (d.ReadOnly ? "\n" + Loc.T("tab.readonly") : "");
+            d.TabPin!.Visibility = d.Pinned && (!d.IsDirty || over) ? Visibility.Visible : Visibility.Collapsed;
+            d.TabClose!.Visibility = d.Pinned || d.IsDirty && !over ? Visibility.Collapsed : Visibility.Visible;
+            d.Tab.ToolTip = (d.Remote != null ? d.Remote.Path + (d.Remote.Waiting ? "\n" + Loc.T("server.waiting") : "") : d.Path.Length > 0 ? d.Path : d.Title) + (d.ReadOnly && d.Page.Length == 0 ? "\n" + Loc.T("tab.readonly") : "");
+            ShowOpenEditors();
         }
 
         void SelectTab(Doc d)
@@ -329,11 +347,13 @@ namespace ArtCore.Notepad
         {
             var m = new ContextMenu();
             void add(string key, string icon, Action a, bool on = true) => m.Items.Add(Item(Loc.T(key), icon, a, null, on));
+            if (d.Preview) { add("tab.keep", Fa.Check, () => Keep(d)); m.Items.Add(new Separator()); }
             add("tab.close", Fa.Xmark, () => CloseDoc(d));
             add("tab.closeOthers", "", () => CloseMany(_docs.Where(x => x != d && !x.Pinned)), _docs.Count > 1);
-            add("tab.closeRight", "", () => CloseMany(_docs.Skip(_docs.IndexOf(d) + 1)), _docs.IndexOf(d) < _docs.Count - 1);
-            add("tab.closeSaved", "", () => CloseMany(_docs.Where(x => !x.IsDirty)));
+            add("tab.closeRight", "", () => CloseMany(_docs.Skip(_docs.IndexOf(d) + 1).Where(x => !x.Pinned)), _docs.IndexOf(d) < _docs.Count - 1);
+            add("tab.closeSaved", "", () => CloseMany(_docs.Where(x => !x.IsDirty && !x.Pinned)));
             m.Items.Add(new Separator());
+            if (d.Page.Length > 0) { add(d.Pinned ? "tab.unpin" : "tab.pin", Fa.Thumbtack, () => Pin(d)); return m; }
             add("cmd.save", Fa.FloppyDisk, () => Save(d));
             add("cmd.saveAs", "", () => SaveAs(d));
             add("tab.rename", Fa.Pen, () => RenameFile(d), d.Path.Length > 0 && d.Remote == null);
@@ -351,6 +371,7 @@ namespace ArtCore.Notepad
         void Pin(Doc d)
         {
             d.Pinned = !d.Pinned;
+            d.Preview = false;
             int i = _docs.IndexOf(d);
             _docs.RemoveAt(i);
             _tabs.Children.RemoveAt(i);
@@ -398,7 +419,7 @@ namespace ArtCore.Notepad
         static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Opens a file or shows its tab. Null when it could not be read.</summary>
-        public Doc? Open(string path, TextEnc? enc = null)
+        public Doc? Open(string path, TextEnc? enc = null, bool preview = false)
         {
             try { path = System.IO.Path.GetFullPath(path); }
             catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException) { Info(Loc.T("open.failed", path, ex.Message)); return null; }
@@ -423,16 +444,28 @@ namespace ArtCore.Notepad
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is OutOfMemoryException) { Info(Loc.T("open.failed", path, ex.Message)); return null; }
             d.Lang = Languages.Detect(path, text.Substring(0, Math.Min(200, text.Length)));
             GuessIndent(d, text);
-            // an untouched empty page gives its place to the first opened file
-            var empty = _docs.Count == 1 && _docs[0].Path.Length == 0 && !_docs[0].IsDirty && _started ? _docs[0] : null;
-            AddTab(d, Cur != null && _started ? _docs.IndexOf(Cur) + 1 : _docs.Count);
+            // an untouched empty page gives its place to the first opened file, a tab for a look to the next one
+            var empty = _docs.Count == 1 && _docs[0].Path.Length == 0 && !_docs[0].IsDirty && _docs[0].Page != "settings" && _started ? _docs[0] : null;
+            var last = preview ? _docs.FirstOrDefault(x => x.Preview && !x.IsDirty) : null;
+            d.Preview = preview;
+            AddTab(d, last != null ? _docs.IndexOf(last) : Cur != null && _started ? _docs.IndexOf(Cur) + 1 : _docs.Count);
             if (_docs.Count > 1 && d != _docs[_docs.Count - 1] && _docs.Skip(_docs.IndexOf(d) + 1).Any(x => x.Pinned)) MoveAfterPinned(d);
             Materialise(d, text);
             Show(d);
             if (empty != null) Remove(empty, false);
+            if (last != null && last != empty) Remove(last, true);
             S.AddRecent(path);
             _view.FocusEditor();
             return d;
+        }
+
+        /// <summary>The tab for a look becomes an ordinary one.</summary>
+        void Keep(Doc d)
+        {
+            if (!d.Preview) return;
+            d.Preview = false;
+            UpdateTab(d);
+            _backupTimer.Start();
         }
 
         void MoveAfterPinned(Doc d)
@@ -483,6 +516,7 @@ namespace ArtCore.Notepad
 
         bool SaveAs(Doc d)
         {
+            if (d.Page.Length > 0) return true;
             var dlg = new SaveFileDialog { Filter = Loc.T("files.all") + "|*.*|" + Languages.Filter(), FileName = d.Path.Length > 0 ? d.Name : Clean(d.Title) + (d.Lang.Ext.Length > 0 ? "." + d.Lang.Ext[0] : ".txt"), AddExtension = true, OverwritePrompt = true };
             var dir = d.Path.Length > 0 ? System.IO.Path.GetDirectoryName(d.Path) : S.Folder;
             if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) dlg.InitialDirectory = dir;
@@ -515,6 +549,7 @@ namespace ArtCore.Notepad
             try { TextFile.Save(path, text, enc); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException) { Info(Loc.T("save.failed", path, ex.Message), (Loc.T("cmd.saveAs"), () => SaveAs(d))); return false; }
             bool renamed = !Same(path, d.Path);
+            d.Preview = false;
             d.Path = path;
             d.Encoding = enc;
             d.Stamp = Doc.StampOf(path);
@@ -602,6 +637,8 @@ namespace ArtCore.Notepad
             if (d.Loaded) { _scratch.Call(M.ReleaseDocument, 0, d.Ptr.ToInt64()); d.Ptr = IntPtr.Zero; }
             SessionData.DeleteBackup(d.Backup);
             _backupTimer.Start();
+            ShowOpenEditors();
+            ShowProblems();
         }
 
         void ReleaseViews(Doc d)
@@ -644,6 +681,7 @@ namespace ArtCore.Notepad
             CloseDbs();
             _dbg?.Dispose();
             _dbg = null;
+            if (_zen) Zen();
             S.Maximized = WindowState == WindowState.Maximized && !_full;
             var r = RestoreBounds;
             if (!r.IsEmpty && !_full) { S.X = (int)r.X; S.Y = (int)r.Y; S.W = (int)r.Width; S.H = (int)r.Height; }
@@ -660,7 +698,7 @@ namespace ArtCore.Notepad
         SessionTab ToSession(Doc d) => new SessionTab
         {
             Path = d.Path, Remote = d.Remote?.ToString() ?? "", Title = d.Title, Language = d.LangChosen || d.Path.Length == 0 ? d.Lang.Id : "", Encoding = d.Encoding.Id, Eol = d.Eol.ToString(), Backup = d.Backup,
-            Caret = d.Caret, Anchor = d.Anchor, FirstLine = d.FirstLine, Pinned = d.Pinned, Stamp = d.Stamp, Folds = d.Folds.ToList(), Marks = d.Marks.ToList(), Breaks = d.Breaks.ToList(),
+            Caret = d.Caret, Anchor = d.Anchor, FirstLine = d.FirstLine, Pinned = d.Pinned, Preview = d.Preview, Stamp = d.Stamp, Folds = d.Folds.ToList(), Marks = d.Marks.ToList(), Breaks = d.Breaks.ToList(),
         };
 
         /// <summary>Writes the texts that are not on the disk yet and the list of tabs. Throws when the disk refuses (only when closing).</summary>
@@ -711,7 +749,7 @@ namespace ArtCore.Notepad
                 var d = new Doc
                 {
                     Path = t.Path, Remote = t.Remote.Length > 0 ? RemoteFile.Parse(t.Remote) : null, Title = t.Title, Encoding = TextEnc.Get(t.Encoding), Eol = Enum.TryParse<Eol>(t.Eol, out var e) ? e : Eol.CrLf, Backup = backup ? t.Backup : "",
-                    Caret = t.Caret, Anchor = t.Anchor, FirstLine = t.FirstLine, Folds = t.Folds, Picture = !backup && Ui.IsPicture(t.Path) ? t.Path : "", ReadOnly = !backup && Ui.IsPicture(t.Path), Marks = t.Marks, Breaks = t.Breaks, Pinned = t.Pinned, Stamp = t.Stamp, ForcedDirty = backup,
+                    Caret = t.Caret, Anchor = t.Anchor, FirstLine = t.FirstLine, Folds = t.Folds, Picture = !backup && Ui.IsPicture(t.Path) ? t.Path : "", ReadOnly = !backup && Ui.IsPicture(t.Path), Marks = t.Marks, Breaks = t.Breaks, Pinned = t.Pinned, Preview = t.Preview, Stamp = t.Stamp, ForcedDirty = backup,
                     TabSize = S.TabSize, UseTabs = S.UseTabs, LangChosen = t.Language.Length > 0 && t.Path.Length > 0,
                 };
                 d.Lang = t.Language.Length > 0 ? Languages.Get(t.Language) : Languages.Detect(t.Path);

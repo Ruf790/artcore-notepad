@@ -289,6 +289,7 @@ namespace ArtCore.Notepad
             _db = l;
             NamesFrom(l, database);
             if (l.Database != database) { await l.Query("USE " + SqlText.Name(database), 0); l.Database = database; }
+            DbStatusText();
         }
 
         ContextMenu DbMenu(TreeViewItem i, DbNode n)
@@ -319,6 +320,7 @@ namespace ArtCore.Notepad
                     if (_db == n.Link) _db = null;
                     DbSites.Remove(n.Link.Site);
                     SaveDbs();
+                    DbStatusText();
                     _dbTree.Items.Clear();
                     ShowDbs();
                 }));
@@ -333,6 +335,7 @@ namespace ArtCore.Notepad
             w.ShowDialog();
             if (w.Result == null) return;
             if (s == null) DbSites.Add(w.Result);
+            Dispatcher.BeginInvoke(new Action(() => { DbStatusText(); RefreshPages(); }));
             if (_dbs.TryGetValue(w.Result.Id, out var l)) { l.Dispose(); _dbs.Remove(w.Result.Id); if (_db == l) _db = null; }
             SaveDbs();
             _dbTree.Items.Clear();

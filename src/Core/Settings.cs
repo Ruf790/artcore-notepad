@@ -17,6 +17,17 @@ namespace ArtCore.Notepad.Core
         public string SideView = "folder";
         public int SideWidth = 240;
         public int ResultsHeight = 180;
+        /// <summary>Where the panels are: the side panel "left" or "right", the panel with the terminal "bottom" or "right".</summary>
+        public string SidePlace = "left", PanelPlace = "bottom";
+        public int PanelWidth = 420;
+        public bool ShowRail = true, ShowPath = true, MenuInTitle, TabRows;
+        /// <summary>A click in the tree opens a file in a tab that the next one takes.</summary>
+        public bool PreviewTabs = true;
+        public bool OpenEditors = true;
+        /// <summary>The welcome page at the start when no file is open.</summary>
+        public bool Welcome = true;
+        /// <summary>Finished steps of the walkthroughs, "guide:step".</summary>
+        public List<string> GuideSteps = new List<string>();
         public string Folder = "";
 
         public string Font = "Consolas";
@@ -63,6 +74,7 @@ namespace ArtCore.Notepad.Core
         /// <summary>The log that is watched: a path here, or "server|path".</summary>
         public string LogPath = "";
         public List<string> Projects = new List<string>();
+        public List<string> RecentFolders = new List<string>();
         /// <summary>Shortcuts that the user changed: "command=Ctrl+K", "command=" for none.</summary>
         public List<string> Keys = new List<string>();
         public bool Spell = true;
@@ -117,6 +129,9 @@ namespace ArtCore.Notepad.Core
             s.TabSize = Math.Min(16, Math.Max(1, s.TabSize));
             s.SideWidth = Math.Min(800, Math.Max(150, s.SideWidth));
             s.ResultsHeight = Math.Min(800, Math.Max(80, s.ResultsHeight));
+            s.PanelWidth = Math.Min(1600, Math.Max(200, s.PanelWidth));
+            if (s.SidePlace != "right") s.SidePlace = "left";
+            if (s.PanelPlace != "right") s.PanelPlace = "bottom";
             s.Zoom = Math.Min(40, Math.Max(-8, s.Zoom));
             return s;
         }
@@ -124,8 +139,66 @@ namespace ArtCore.Notepad.Core
         public string ToJson()
         {
             var o = new JObj();
-            foreach (var f in Fields) o[f.Name] = f.GetValue(this);
+            foreach (var f in Fields) o[f.Name] = User(f.Name);
             return Json.Write(o);
+        }
+
+        // ------------------------------------------------------------------ values of a folder over the user's
+
+        /// <summary>The user's own values of the settings that the open folder has changed.</summary>
+        readonly Dictionary<string, object?> _user = new Dictionary<string, object?>();
+        public string OverFolder { get; private set; } = "";
+
+        static FieldInfo Field(string id) => Fields.First(f => f.Name == id);
+
+        public object? Value(string id) => Field(id).GetValue(this);
+        /// <summary>What the user chose for all folders.</summary>
+        public object? User(string id) => _user.TryGetValue(id, out var v) ? v : Value(id);
+        public bool IsForFolder(string id) => _user.ContainsKey(id);
+
+        static object? Convert(FieldInfo f, object? v) =>
+            f.FieldType == typeof(bool) && v is bool || f.FieldType == typeof(string) && v is string || f.FieldType == typeof(int) && v is int ? v : f.FieldType == typeof(int) && v is double d && d > 0 && d < 1000 ? (int)d : null;
+
+        /// <summary>Another folder is open: its values take the place of the last one's. True = something changed.</summary>
+        public bool EnterFolder(string folder)
+        {
+            if (string.Equals(folder, OverFolder, StringComparison.OrdinalIgnoreCase)) return false;
+            bool was = _user.Count > 0;
+            foreach (var x in _user) Field(x.Key).SetValue(this, x.Value);
+            _user.Clear();
+            OverFolder = folder;
+            foreach (var x in FolderSettings.Of(folder))
+            {
+                var d = SettingsList.All.FirstOrDefault(s => s.Id == x.Key && s.ForFolder);
+                if (d == null) continue;
+                var v = Convert(Field(d.Id), x.Value);
+                if (v == null) continue;
+                _user[d.Id] = Value(d.Id);
+                Field(d.Id).SetValue(this, v);
+            }
+            return was || _user.Count > 0;
+        }
+
+        /// <summary>The value for all folders; a folder with its own one keeps it.</summary>
+        public void SetUser(string id, object? value)
+        {
+            if (_user.ContainsKey(id)) _user[id] = value; else Field(id).SetValue(this, value);
+        }
+
+        public void SetForFolder(string id, object value)
+        {
+            if (OverFolder.Length == 0) return;
+            FolderSettings.Set(OverFolder, id, value);
+            if (!_user.ContainsKey(id)) _user[id] = Value(id);
+            Field(id).SetValue(this, value);
+        }
+
+        public void ClearForFolder(string id)
+        {
+            if (!_user.TryGetValue(id, out var v)) return;
+            FolderSettings.Set(OverFolder, id, null);
+            Field(id).SetValue(this, v);
+            _user.Remove(id);
         }
 
         public void Save() => AppPaths.WriteAtomic(FilePath, new UTF8Encoding(false).GetBytes(ToJson()));
@@ -158,7 +231,7 @@ namespace ArtCore.Notepad.Core
         /// <summary>The file in the backup folder with the text that is not saved yet; "" = the disk has everything.</summary>
         public string Backup = "";
         public int Caret, Anchor, FirstLine;
-        public bool Pinned;
+        public bool Pinned, Preview;
         public List<int> Folds = new List<int>(), Marks = new List<int>(), Breaks = new List<int>();
         /// <summary>When the text was taken from the disk (ticks): the file may have changed since.</summary>
         public long Stamp;
@@ -178,7 +251,7 @@ namespace ArtCore.Notepad.Core
                 tabs.Add(new JObj
                 {
                     ["path"] = t.Path, ["remote"] = t.Remote, ["title"] = t.Title, ["language"] = t.Language, ["encoding"] = t.Encoding, ["eol"] = t.Eol, ["backup"] = t.Backup,
-                    ["caret"] = t.Caret, ["anchor"] = t.Anchor, ["firstLine"] = t.FirstLine, ["pinned"] = t.Pinned, ["stamp"] = t.Stamp.ToString(),
+                    ["caret"] = t.Caret, ["anchor"] = t.Anchor, ["firstLine"] = t.FirstLine, ["pinned"] = t.Pinned, ["preview"] = t.Preview, ["stamp"] = t.Stamp.ToString(),
                     ["folds"] = t.Folds, ["marks"] = t.Marks, ["breaks"] = t.Breaks,
                 });
             return Json.Write(new JObj { ["active"] = Active, ["tabs"] = tabs });
@@ -195,7 +268,7 @@ namespace ArtCore.Notepad.Core
                 s.Tabs.Add(new SessionTab
                 {
                     Path = t.Str("path"), Remote = t.Str("remote"), Title = t.Str("title"), Language = t.Str("language"), Encoding = t.Str("encoding", "utf-8"), Eol = t.Str("eol", "CrLf"),
-                    Backup = t.Str("backup"), Caret = t.Int("caret"), Anchor = t.Int("anchor"), FirstLine = t.Int("firstLine"), Pinned = t.Bool("pinned"), Stamp = stamp,
+                    Backup = t.Str("backup"), Caret = t.Int("caret"), Anchor = t.Int("anchor"), FirstLine = t.Int("firstLine"), Pinned = t.Bool("pinned"), Preview = t.Bool("preview"), Stamp = stamp,
                     Folds = t.Arr("folds").OfType<double>().Select(d => (int)d).ToList(), Marks = t.Arr("marks").OfType<double>().Select(d => (int)d).ToList(), Breaks = t.Arr("breaks").OfType<double>().Select(d => (int)d).ToList(),
                 });
             }

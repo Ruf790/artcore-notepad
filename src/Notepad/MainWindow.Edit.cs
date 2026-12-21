@@ -19,7 +19,7 @@ namespace ArtCore.Notepad
             switch (n.code)
             {
                 case C.SCN_SAVEPOINTREACHED: d.Dirty = false; UpdateTab(d); break;
-                case C.SCN_SAVEPOINTLEFT: d.Dirty = true; UpdateTab(d); break;
+                case C.SCN_SAVEPOINTLEFT: d.Dirty = true; d.Preview = false; UpdateTab(d); break;
                 case C.SCN_FOCUSIN: _editorFocus = true; if (v != _view) UseView(v); break;
                 case C.SCN_MACRORECORD: OnMacro(ref n); break;
                 case C.SCN_MODIFIED:
@@ -473,6 +473,7 @@ namespace ArtCore.Notepad
             }
             _stPos.Text = t;
             _stLines.Text = Loc.Plural("st.lineCount", s.LineCount);
+            if (_zen) _zenPos.Text = Loc.T("zen.pos", line + 1, Cur.Lang.Title) + (_errButton.Visibility == Visibility.Visible ? "  ·  " + ErrorText(Cur) : "");
             UpdateCrumbs();
         }
 
@@ -483,12 +484,16 @@ namespace ArtCore.Notepad
             // the toolbar has a button that is only for some languages
             bool see = d.Lang.Id == "markdown" || d.Lang.Id == "html";
             if (see != _barPreview) { _barPreview = see; BuildBars(); }
+            foreach (var b in _docButtons) b.Visibility = d.Page.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+            _pathRow.Visibility = S.ShowPath && !_zen && d.Page.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            ShowMap();
             _stLang.Text = d.Lang.Title + (d.ReadOnly ? "  ·  " + Loc.T("tab.readonly") : "") + (d.Huge ? "  ·  " + Loc.T("st.huge") : "");
             _stTab.Text = Loc.T(d.UseTabs ? "st.tabs" : "st.spaces", d.TabSize);
             _stEol.Text = TextFile.EolTitle(d.Eol);
             _stEnc.Text = d.Encoding.Title;
             _stZoom.Text = Math.Round(100.0 * (S.FontSize + S.Zoom) / S.FontSize) + "%";
             UpdatePosition();
+            DbStatusText();
             ShowProblems();
         }
 

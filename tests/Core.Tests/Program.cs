@@ -1685,6 +1685,107 @@ namespace ArtCore.Notepad.Tests
                 }
         }
 
+        // ------------------------------------------------------------------ 3.5
+
+        static void InData(Action a)
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "acn_35_" + Guid.NewGuid().ToString("N"));
+            AppPaths.Override(dir);
+            try { a(); } finally { AppPaths.Override(null); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        }
+
+        [Test] static void KeysOneAfterAnother()
+        {
+            A.Eq((((int)'K', Hotkey.Ctrl), ((int)'Z', 0)), Hotkey.Chord("Ctrl+K Z"));
+            A.Eq((((int)'K', Hotkey.Ctrl), ((int)'O', Hotkey.Ctrl)), Hotkey.Chord("Ctrl+K Ctrl+O"));
+            foreach (var k in new[] { "", "Ctrl+K", "Ctrl+Num +", "Ctrl+K nothing", "a b c" }) A.Eq(default, Hotkey.Chord(k), k);
+            A.Eq((0, 0), Hotkey.Parse("Ctrl+K Z"), "never taken for one key");
+        }
+
+        [Test] static void ListOfSettings()
+        {
+            var fields = typeof(Settings).GetFields().Select(f => f.Name).ToList();
+            foreach (var d in SettingsList.All)
+            {
+                A.True(d.Kind == SettingKind.Special || fields.Contains(d.Id), "a field: " + d.Id);
+                foreach (var k in new[] { d.TitleKey, d.NoteKey, d.Section }) A.True(k.Length == 0 || Loc.Both(k).Length == 2, "a text: " + k);
+                if (d.Kind == SettingKind.Check) A.True(d.Default is bool, d.Id);
+                A.True(!d.ForFolder || d.HasValue, d.Id);
+            }
+            A.Eq(SettingsList.All.Count, SettingsList.All.Select(d => d.Id).Distinct().Count(), "once each");
+            string find(string q) => string.Join(" ", SettingsList.All.Where(d => SettingsList.Fits(d, q)).Select(d => d.Id));
+            A.Eq("Font FontSize", find("шрифт"));
+            A.Eq("Font FontSize", find("font"), "in the other language too");
+            A.Eq("FontSize", find("размер шрифт"));
+            A.Eq("", find("нет такой настройки"));
+            A.Eq(SettingsList.All.Count, SettingsList.All.Count(d => SettingsList.Fits(d, " ")));
+            A.Eq("0+5 14+5", string.Join(" ", SettingsList.Hits("Шрифт, размер ШРИФТа", "шрифт").Select(h => h.at + "+" + h.length)));
+            A.Eq("1+3", string.Join(" ", SettingsList.Hits("xabcx", "ab bc").Select(h => h.at + "+" + h.length)), "overlapping words are one piece");
+            var s = new Settings { Language = "en" };
+            A.Eq("", string.Join(" ", SettingsList.All.Where(d => d.Changed(s)).Select(d => d.Id)), "nothing is changed at the start");
+            s.FontSize = 14; s.Spell = false;
+            A.Eq("FontSize Spell", string.Join(" ", SettingsList.All.Where(d => d.Changed(s)).Select(d => d.Id)));
+        }
+
+        [Test] static void SettingsOfAFolder() => InData(() =>
+        {
+            var s = new Settings { TabSize = 4 };
+            A.True(!s.EnterFolder(@"D:\web"));
+            s.SetForFolder("TabSize", 2);
+            s.SetForFolder("NewEncoding", "windows-1251");
+            A.Eq(2, s.TabSize);
+            A.Eq(4, Settings.FromJson(s.ToJson()).TabSize, "settings.json keeps the user's value");
+            s.SetUser("TabSize", 3);
+            A.Eq(2, s.TabSize, "the folder has its own");
+            A.True(s.EnterFolder(@"D:\other"));
+            A.Eq((3, "utf-8"), (s.TabSize, s.NewEncoding));
+            var t = Settings.FromJson(s.ToJson());
+            A.True(t.EnterFolder(@"d:\WEB\"), "the same folder after a new start");
+            A.Eq((2, "windows-1251"), (t.TabSize, t.NewEncoding));
+            t.ClearForFolder("TabSize");
+            A.Eq((3, false), (t.TabSize, t.IsForFolder("TabSize")));
+            t.EnterFolder("");
+            A.Eq((3, "utf-8"), (t.TabSize, t.NewEncoding));
+            // a damaged or foreign file changes nothing
+            File.WriteAllText(FolderSettings.FilePath, "{\"d:\\\\web\":{\"TabSize\":\"x\",\"AiUrl\":\"http://somebody\",\"Nothing\":1,\"TabSize2\":4}}");
+            A.True(!t.EnterFolder(@"D:\web") && t.TabSize == 3 && t.AiUrl == "");
+            File.WriteAllText(FolderSettings.FilePath, "{broken");
+            t.EnterFolder("");
+            A.True(!t.EnterFolder(@"D:\web"));
+        });
+
+        [Test] static void PlacesOfThePanels()
+        {
+            var s = Settings.FromJson("{\"SidePlace\":\"top\",\"PanelPlace\":\"right\",\"PanelWidth\":5}");
+            A.Eq(("left", "right", 200), (s.SidePlace, s.PanelPlace, s.PanelWidth));
+            var d = SessionData.FromJson(new SessionData { Tabs = { new SessionTab { Path = "a.php", Preview = true }, new SessionTab { Path = "b.php", Pinned = true } } }.ToJson());
+            A.True(d.Tabs[0].Preview && !d.Tabs[0].Pinned && !d.Tabs[1].Preview && d.Tabs[1].Pinned);
+        }
+
+        [Test] static void Walkthroughs()
+        {
+            var commands = Regex.Matches(File.ReadAllText(Path.Combine(Root, "src/Notepad/MainWindow.Commands.cs")), @"(?<![\w.])(?:Add|ed|sci)\(""(\w+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            var s = new Settings();
+            foreach (var g in Guide.All)
+            {
+                foreach (var k in g.Steps.SelectMany(x => new[] { x.TitleKey, x.TextKey }).Concat(new[] { g.TitleKey, g.TextKey })) A.True(Loc.Both(k).Length == 2, k);
+                foreach (var x in g.Steps) A.True(x.Command == "" || commands.Contains(x.Command), x.Command);
+                A.Eq(0, g.Count(s));
+            }
+            // names that are put together in the code
+            foreach (var k in new[] { "problems", "output", "terminal", "results", "db", "log" }) A.True(Loc.Both("bot." + k).Length == 2, k);
+            foreach (var k in new[] { "terminal", "results", "db", "log" }) A.True(Loc.Both("bot.none." + k).Length == 2, k);
+            foreach (var k in new[] { "search", "layout", "zen", "tabs", "editors", "panel", "status", "settings", "guides" }) A.True(Loc.Both("news." + k).Length == 2 && Loc.Both("news." + k + "Text").Length == 2, k);
+            foreach (var k in new[] { "welcome", "settings" }) A.True(Loc.Both("page." + k).Length == 2, k);
+            var first = Guide.All[0];
+            first.Mark(s, first.Steps[1], true);
+            first.Mark(s, first.Steps[1], true);
+            var back = Settings.FromJson(s.ToJson());
+            A.Eq((1, true, false), (first.Count(back), first.Done(back, first.Steps[1]), first.Done(back, first.Steps[0])), "kept");
+            first.Mark(back, first.Steps[1], false);
+            A.Eq(0, first.Count(back));
+        }
+
         [Test] static void SameVersionEverywhere()
         {
             A.True(File.ReadAllText(Path.Combine(Root, "src/Notepad/ArtCoreNotepad.csproj")).Contains("<Version>" + AppInfo.Version + "</Version>"), "csproj");

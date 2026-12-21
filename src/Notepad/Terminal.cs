@@ -460,60 +460,6 @@ namespace ArtCore.Notepad
         readonly Grid _termHost = new Grid();
         readonly List<TerminalView> _terms = new List<TerminalView>();
         TerminalView? _term;
-        StackPanel _botTabs = null!, _botTools = null!;
-        string _bottom = "results";
-        /// <summary>There are results that the user has not closed.</summary>
-        bool _resOpen;
-
-        /// <summary>The panel at the bottom: "results" or "terminal".</summary>
-        void ShowBottom(string what, bool focus = false)
-        {
-            _bottom = what;
-            bool t = what == "terminal" && _terms.Count > 0;
-            if (what == "terminal" && !t || what == "db" && !_dbOpen || what == "log" && !_logOpen) _bottom = "results";
-            Visibility on(string id) => _bottom == id ? Visibility.Visible : Visibility.Collapsed;
-            _resList.Visibility = _resTitle.Visibility = on("results");
-            _termHost.Visibility = on("terminal");
-            _dbHost.Visibility = on("db");
-            _logHost.Visibility = on("log");
-            if (_bottom == "log") _logNew = 0;
-            foreach (var x in _terms) x.Visibility = x == _term ? Visibility.Visible : Visibility.Collapsed;
-            BottomTabs();
-            if (_results.Visibility != Visibility.Visible)
-            {
-                _results.Visibility = _resSplit.Visibility = Visibility.Visible;
-                _center.RowDefinitions[4].Height = new GridLength(S.ResultsHeight);
-                _center.RowDefinitions[4].MinHeight = 60;
-            }
-            if (t && focus) Dispatcher.BeginInvoke(new Action(() => _term?.TakeFocus()), DispatcherPriority.Input);
-        }
-
-        void BottomTabs()
-        {
-            _botTabs.Children.Clear();
-            _botTools.Children.Clear();
-            void tab(string title, string icon, bool on, Action click, Action? close)
-            {
-                var row = new StackPanel { Orientation = Orientation.Horizontal };
-                var i = Ui.Icon(icon, on ? "accent" : "muted", 11.5);
-                i.Margin = new Thickness(0, 0, 7, 0);
-                row.Children.Add(i);
-                row.Children.Add(Ui.Label(title, on ? "text" : "muted", 12.5));
-                if (close != null) { var x = Ui.IconButton(Fa.Xmark, Loc.T("close"), close, 10, 18, 18); x.Margin = new Thickness(6, 0, -4, 0); row.Children.Add(x); }
-                var b = new Button { Content = row, Style = Ui.Find("Flat"), Padding = new Thickness(10, 0, 10, 0), Height = 26, Focusable = false, Margin = new Thickness(0, 0, 2, 0) };
-                if (on) b.Bg("selected");
-                b.Click += (s, e) => { if (e.OriginalSource == b) click(); };
-                _botTabs.Children.Add(b);
-            }
-            if (_resOpen) tab(Loc.T("results"), Fa.MagnifyingGlass, _bottom == "results", () => ShowBottom("results"), null);
-            foreach (var t in _terms.ToList()) tab(t.Title, t.Kind == "site" ? Fa.Globe : t.Kind == "ssh" ? Fa.Server : Fa.Terminal, _bottom == "terminal" && t == _term, () => { _term = t; ShowBottom("terminal", true); }, () => CloseTerminal(t));
-            if (_dbOpen) tab(Loc.T("db.tab"), Fa.Database, _bottom == "db", () => ShowBottom("db"), () => { if (!KeepChanges()) return; _dbOpen = false; _gridData = null; _gridTable = ""; _gridRows.Clear(); _grid.ItemsSource = null; AfterClose(); });
-            if (_logOpen) tab(Loc.T("log.tab") + (_logNew > 0 ? " (" + _logNew + ")" : ""), Fa.TriangleExclamation, _bottom == "log", () => ShowBottom("log"), StopLog);
-            var plus = Ui.IconButton(Fa.Plus, Loc.T("term.new"), () => { }, 12, 28, 26);
-            plus.Click += (s, e) => OpenMenu(MenuOf(ShellItems()), plus);
-            _botTools.Children.Add(plus);
-        }
-
         static List<(string id, string title, string command)>? _shells;
 
         static List<(string id, string title, string command)> Shells()
@@ -585,14 +531,6 @@ namespace ArtCore.Notepad
             if (_results.Visibility != Visibility.Visible) return;
             AfterClose();
             if (had) _view.FocusEditor();
-        }
-
-        /// <summary>A tab of the bottom panel went: another one takes its place, or the panel goes too.</summary>
-        void AfterClose()
-        {
-            bool has(string id) => id == "terminal" ? _terms.Count > 0 : id == "db" ? _dbOpen : id == "log" ? _logOpen : _resOpen;
-            var next = new[] { _bottom, "terminal", "db", "log", "results" }.FirstOrDefault(has);
-            if (next == null) HideResults(); else ShowBottom(next);
         }
 
         /// <summary>Ctrl+`: open, go to it, and back to the text.</summary>

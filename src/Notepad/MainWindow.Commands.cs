@@ -13,6 +13,8 @@ namespace ArtCore.Notepad
     {
         public string Id = "", Title = "", Icon = "", Keys = "";
         public int Vk, Mods;
+        /// <summary>Keys pressed one after another (Ctrl+K Z).</summary>
+        public ((int vk, int mods) first, (int vk, int mods) second) Chord;
         /// <summary>Scintilla or a text field does it itself (Ctrl+C): the keys are only shown in the menu.</summary>
         public bool Native;
         /// <summary>Works on the text: its keys are free for a text field when the focus is there.</summary>
@@ -38,6 +40,7 @@ namespace ArtCore.Notepad
             if (!native) keys = OwnKeys(id, keys);
             var c = new Command { Id = id, Title = Loc.T("cmd." + id), Icon = icon, Keys = keys, Run = run, Editor = editor, Native = native, Checked = check };
             (c.Vk, c.Mods) = Hotkey.Parse(keys);
+            c.Chord = Hotkey.Chord(keys);
             _cmd[id] = c;
         }
 
@@ -45,7 +48,7 @@ namespace ArtCore.Notepad
 
         public void RefreshBars() { Restyle(); BuildBars(); }
 
-        void Set(Action change) { change(); Restyle(); BuildBars(); }
+        void Set(Action change) { change(); Restyle(); BuildBars(); RefreshPages(); }
 
         void BuildCommands()
         {
@@ -122,6 +125,16 @@ namespace ArtCore.Notepad
             Add("split", Fa.TableColumns, "Ctrl+\\", Split, check: () => _split);
             Add("classic", Fa.Bars, "", () => Set(() => S.ClassicBars = !S.ClassicBars), check: () => S.ClassicBars);
             Add("full", Fa.Expand, "F11", FullScreen, check: () => _full);
+            Add("panel", Fa.TableColumns, "", TogglePanel, check: () => _results.Visibility == Visibility.Visible);
+            Add("problems", Fa.CircleExclamation, "", () => ShowBottom("problems"));
+            Add("output", Fa.FileLines, "", () => ShowBottom("output"));
+            Add("layout", Fa.TableColumns, "", ShowLayout);
+            Add("zen", Fa.Expand, "Ctrl+K Z", Zen, check: () => _zen);
+            Add("keepTab", "", "", () => Keep(Cur!));
+            Add("pinTab", Fa.Thumbtack, "", () => Pin(Cur!), check: () => Cur?.Pinned == true);
+            Add("welcome", Fa.House, "", () => ShowWelcome());
+            Add("dbAdd", Fa.Database, "", () => EditDb(null));
+            Add("serverAdd", Fa.Server, "", () => EditSite(null));
             Add("zoomIn", Fa.MagnifyingGlassPlus, "Ctrl+Num +", () => Sci.Call(M.ZoomIn), native: true);
             Add("zoomOut", Fa.MagnifyingGlassMinus, "Ctrl+Num -", () => Sci.Call(M.ZoomOut), native: true);
             Add("zoom0", "", "Ctrl+0", () => Sci.Call(M.SetZoom, 0));
@@ -138,7 +151,7 @@ namespace ArtCore.Notepad
             ed("md5", "", "", () => Hash("MD5", TextTools.Md5));
             ed("sha1", "", "", () => Hash("SHA-1", TextTools.Sha1));
             ed("sha256", "", "", () => Hash("SHA-256", TextTools.Sha256));
-            Add("compare", Fa.CodeCompare, "Ctrl+Alt+C", () => OpenMenu(MenuOf(CompareItems()), _bar, PlacementMode.Bottom));
+            Add("compare", Fa.CodeCompare, "Ctrl+Alt+C", () => OpenMenu(MenuOf(CompareItems()), _tabTools, PlacementMode.Bottom));
             Add("project", Fa.FolderTree, "Ctrl+Alt+O", () => ShowPalette(">" + Loc.T("menu.projects") + ": "));
             ed("sqlRun", Fa.Play, "Ctrl+Enter", () => { var _ = SqlKey(false); });
             ed("sqlAll", "", "Ctrl+Shift+Enter", () => { var _ = SqlKey(true); });
@@ -152,12 +165,14 @@ namespace ArtCore.Notepad
             Add("deploy", Fa.CloudArrowUp, "Ctrl+Alt+U", DeployDialog);
             Add("ssh", Fa.Server, "", () => SshTerminal());
             Add("log", Fa.TriangleExclamation, "", LogPanel);
-            Add("logPick", "", "", () => { if (Sites.Count > 0) OpenMenu(MenuOf(new object[] { Item(Loc.T("log.open"), Fa.FolderOpen, PickLog), Item(Loc.T("log.server"), Fa.Server, PickServerLog) }), _bar, PlacementMode.Bottom); else PickLog(); });
+            Add("logPick", "", "", () => { if (Sites.Count > 0) OpenMenu(MenuOf(new object[] { Item(Loc.T("log.open"), Fa.FolderOpen, PickLog), Item(Loc.T("log.server"), Fa.Server, PickServerLog) }), _tabTools, PlacementMode.Bottom); else PickLog(); });
             Add("langCheck", Fa.Language, "", LangCheck);
             Add("regex", Fa.Asterisk, "Ctrl+Alt+R", () => { var s = Sci.HasSelection && Sci.SelEnd - Sci.SelStart < 20000 ? Sci.Selected : ""; bool rx = s.Length > 0 && s.Length < 300 && !s.Contains("\n"); new RegexWindow(this, rx ? s.Trim('\'', '"') : "", rx || s.Length == 0 ? TextOf(Cur!).Substring(0, Math.Min(4000, TextOf(Cur!).Length)) : s, PhpPath_()).Show(); });
             Add("spell", Fa.SpellCheck, "", () => { S.Spell = !S.Spell; CheckSpelling(Cur!); }, check: () => S.Spell);
             Add("palette", Fa.Terminal, "F1", () => ShowPalette(">"));
             Add("quickOpen", Fa.FileCircleQuestion, "Ctrl+P", () => ShowPalette(""));
+            Add("quickText", Fa.Hashtag, "", () => ShowPalette("#"));
+            Add("quickHelp", Fa.CircleQuestion, "", () => ShowPalette("?"));
             Add("quickFunction", "", "Ctrl+Shift+G", () => ShowPalette("@"));
             Add("terminal", Fa.Terminal, "Ctrl+`", ToggleTerminal, check: () => _results.Visibility == Visibility.Visible && _bottom == "terminal");
             Add("terminalNew", "", "Ctrl+Shift+N", () => NewTerminal());
@@ -192,7 +207,7 @@ namespace ArtCore.Notepad
             Add("macroTimes", "", "", PlayTimes);
             Add("macroEnd", "", "", () => PlayMacro(0));
             Add("macroSave", Fa.FloppyDisk, "", SaveMacro);
-            Add("settings", Fa.Gear, "Ctrl+,", () => new SettingsWindow(this).ShowDialog());
+            Add("settings", Fa.Gear, "Ctrl+,", () => ShowSettings());
             Add("theme", Fa.Palette, "", NextTheme);
             Add("update", Fa.Download, "", () => { var _ = CheckUpdate(false); });
             Add("about", Fa.CircleInfo, "", () => new AboutWindow(this).ShowDialog());
@@ -212,8 +227,27 @@ namespace ArtCore.Notepad
 
         // ------------------------------------------------------------------ keys
 
+        (int vk, int mods) _chord;
+        DateTime _chordAt;
+
+        /// <summary>The second half of Ctrl+K Z. Ctrl may stay pressed for it.</summary>
+        bool SecondKey(int vk, int mods)
+        {
+            if (_chord.vk == 0) return false;
+            if (vk >= 0x10 && vk <= 0x12 || vk >= 0xA0 && vk <= 0xA5 || vk == 0x5B || vk == 0x5C) return true;       // Shift, Ctrl, Alt, Win alone
+            var first = _chord;
+            _chord = default;
+            _stMsg.Text = "";
+            if ((DateTime.UtcNow - _chordAt).TotalSeconds > 5) return false;
+            var all = _cmd.Values.Where(c => c.Chord.first == first && c.Chord.second.vk == vk).ToList();
+            var x = all.FirstOrDefault(c => c.Chord.second.mods == mods) ?? all.FirstOrDefault(c => c.Chord.second.mods == 0 && mods == first.mods);
+            if (x != null) Dispatcher.BeginInvoke(x.Run);
+            return true;
+        }
+
         bool OnKey(int vk, int mods, bool editor)
         {
+            if (SecondKey(vk, mods)) return true;
             if (vk == 0x09 && (mods & ModCtrl) != 0 && (mods & ModAlt) == 0) { SwitchTab((mods & ModShift) != 0 ? -1 : 1); return true; }
             if (vk == 0x09 && mods == 0 && editor) { bool done = false; Muted(() => done = SnippetKey()); return done; }
             if (vk == 0x1B && mods == 0)
@@ -223,6 +257,7 @@ namespace ArtCore.Notepad
                 if (editor && Sci.Int(M.CallTipActive) != 0) { _tip = false; return false; }
                 if (editor && (Sci.Int(M.AutoCActive) != 0 || Sci.Int(M.GetSelections) > 1)) return false;
                 if (_findRow.Visibility == Visibility.Visible) { HideFind(); return true; }
+                if (_zen) return ZenEsc();
                 if (_full) { FullScreen(); return true; }
                 if (!editor) { _view.FocusEditor(); return true; }
                 return false;
@@ -243,6 +278,13 @@ namespace ArtCore.Notepad
                 if (c.Editor && !editor) return false;
                 // after this message: a command may open a window
                 Dispatcher.BeginInvoke(c.Run);
+                return true;
+            }
+            if (_cmd.Values.FirstOrDefault(c => c.Chord.first == (vk, mods) && vk != 0) is Command two)
+            {
+                _chord = (vk, mods);
+                _chordAt = DateTime.UtcNow;
+                Say(two.Keys.Split(' ')[0] + " …");
                 return true;
             }
             return false;
@@ -281,7 +323,7 @@ namespace ArtCore.Notepad
         }
 
         /// <summary>The items are made when the submenu opens: ticks and lists are always right, the start is quick.</summary>
-        MenuItem Sub(string key, string icon, Func<IEnumerable<object>> items) => SubOf(Loc.T(key), items, icon);
+        MenuItem Sub(string key, string icon, Func<IEnumerable<object>> items) { var m = SubOf(Loc.T(key), items, icon); m.Tag = key; return m; }
 
         MenuItem SubOf(string title, Func<IEnumerable<object>> items, string icon = "")
         {
@@ -307,8 +349,8 @@ namespace ArtCore.Notepad
                 Sub("menu.lines", Fa.ArrowDownAZ, () => List("sortAsc sortDesc sortNum reverse - unique removeEmpty trimEnd trimBoth - tabsToSpaces spacesToTabs")),
                 Sub("menu.case", Fa.Font, () => List("upper lower title invert")),
             }).Concat(List("comment blockComment - complete addNext date color")).Concat(new object[] { Sub("menu.snippets", Fa.PuzzlePiece, SnippetItems) }).Concat(List("- rename format")));
-            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("palette quickFunction - find findNext findPrev replace findFiles markText - definition usages back - goto brace braceSelect - nextError prevError - mark markNext markPrev markClear"));
-            yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap phpTint sticky bracketColors blame spell - side terminal split preview classic full - zoomIn zoomOut zoom0 - foldAll unfoldAll -").Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
+            yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("quickOpen palette quickFunction quickText - find findNext findPrev replace findFiles markText - definition usages back - goto brace braceSelect - nextError prevError - mark markNext markPrev markClear"));
+            yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap phpTint sticky bracketColors blame spell - side panel problems output terminal split preview").Concat(new object[] { new Separator(), Sub("lay.title", Fa.TableColumns, LayoutItems) }).Concat(List("classic full zen - zoomIn zoomOut zoom0 - foldAll unfoldAll - welcome")).Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
             yield return Sub("menu.language", Fa.Code, LanguageItems);
             yield return Sub("menu.run", Fa.Play, () => List("run runStop log logPick - debug debugStop - stepOver stepInto stepOut - breakpoint -").Concat(new object[] { Cmd("terminal"), SubOf(Loc.T("term.new"), ShellItems) }));
@@ -424,68 +466,6 @@ namespace ArtCore.Notepad
             var m = MenuOf(l);
             m.Placement = PlacementMode.MousePoint;
             m.IsOpen = true;
-        }
-
-        // ------------------------------------------------------------------ toolbar
-
-        void BuildBars()
-        {
-            // modern: ☰, a few buttons, the path; classic: the menu in a row and all the buttons
-            if (_crumbs.Parent is Border old) old.Child = null;
-            _menuRow.Child = null;
-            _menuRow.Visibility = S.ClassicBars && !_full ? Visibility.Visible : Visibility.Collapsed;
-            _bar.Visibility = _full ? Visibility.Collapsed : Visibility.Visible;
-            var row = new DockPanel { Margin = new Thickness(8, 0, 8, 0), Height = 43 };
-            void sep(Dock d) => row.Children.Add(new Border { Width = 1, Height = 20, Margin = new Thickness(6, 0, 6, 0) }.Bg("border").DockTo(d));
-            void btn(string id, Dock d, int color = -1)
-            {
-                var c = _cmd[id];
-                var b = Ui.IconButton(c.Icon, c.Title + (c.Keys.Length > 0 ? " (" + c.Keys + ")" : ""), c.Run);
-                if (color >= 0) ((TextBlock)b.Content).Foreground = Ui.Brush(color);
-                if (c.Checked?.Invoke() == true) b.Bg("selected");
-                row.Children.Add(b.DockTo(d));
-            }
-            if (S.ClassicBars)
-            {
-                var menu = new Menu { Background = System.Windows.Media.Brushes.Transparent, Margin = new Thickness(6, 4, 6, 0) };
-                foreach (var m in MainMenu()) { m.Icon = null; menu.Items.Add(m); }
-                var extra = Sub("menu.more", "", () => List("settings keys update about"));
-                menu.Items.Add(extra);
-                _menuRow.Child = menu;
-                const int blue = 0x2f7fd1, green = 0x2e9e5b, orange = 0xd98a1f, red = 0xd4453c, violet = 0x8a5cc4, grey = 0x7d8794;
-                var groups = new (string id, int color)[][]
-                {
-                    new[] { ("new", green), ("open", orange), ("save", blue), ("saveAll", blue) },
-                    new[] { ("cut", red), ("copy", blue), ("paste", orange) },
-                    new[] { ("undo", blue), ("redo", blue) },
-                    new[] { ("find", blue), ("replace", violet), ("findFiles", orange) },
-                    new[] { ("zoomIn", green), ("zoomOut", red) },
-                    new[] { ("wrap", grey), ("spaces", violet), ("guides", grey), ("split", blue), ("minimap", green) },
-                    new[] { ("run", green), ("debug", red), ("terminal", grey) },
-                    new[] { ("comment", grey), ("compare", violet), ("macroRecord", red), ("macroPlay", green), ("mark", red), ("theme", violet), ("settings", grey) },
-                };
-                for (int i = 0; i < groups.Length; i++)
-                {
-                    if (i > 0) sep(Dock.Left);
-                    foreach (var g in groups[i]) btn(g.id, Dock.Left, g.color);
-                }
-            }
-            else
-            {
-                var more = Ui.IconButton(Fa.Bars, Loc.T("menu"), () => { });
-                more.Click += (s, e) => OpenMenu(MenuOf(MainMenu().Cast<object>().Concat(List("- settings keys update about exit"))), more, PlacementMode.Bottom);
-                row.Children.Add(more.DockTo(Dock.Left));
-                sep(Dock.Left);
-                foreach (var id in "new open save".Split(' ')) btn(id, Dock.Left);
-                sep(Dock.Left);
-                foreach (var id in "undo redo".Split(' ')) btn(id, Dock.Left);
-                if (_recording != null) btn("macroRecord", Dock.Right, 0xd4453c);
-                if (Cur?.Lang.Id == "markdown" || Cur?.Lang.Id == "html") btn("preview", Dock.Right);
-                foreach (var id in "settings theme split compare terminal run replace find".Split(' ')) btn(id, Dock.Right);
-            }
-            var path = new Border { Height = 30, CornerRadius = new CornerRadius(6), Margin = new Thickness(10, 0, 10, 0), Padding = new Thickness(12, 0, 12, 0), Child = _crumbs, ClipToBounds = true }.Bg("window");
-            row.Children.Add(path);
-            _bar.Child = row;
         }
     }
 }

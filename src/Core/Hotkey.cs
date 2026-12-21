@@ -33,6 +33,15 @@ namespace ArtCore.Notepad.Core
             return (vk, mods);
         }
 
+        /// <summary>"Ctrl+K Z": first one, then the other. Zeros = not such keys.</summary>
+        public static ((int vk, int mods) first, (int vk, int mods) second) Chord(string keys)
+        {
+            var p = keys.Split(' ');
+            if (p.Length != 2) return default;
+            var r = (Parse(p[0]), Parse(p[1]));
+            return r.Item1.vk != 0 && r.Item2.vk != 0 ? r : default;
+        }
+
         /// <summary>"" = not a key that can be a shortcut.</summary>
         public static string Text(int vk, int mods)
         {

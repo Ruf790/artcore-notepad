@@ -339,7 +339,7 @@ namespace ArtCore.Notepad
 
         void LogPanel()
         {
-            if (S.LogPath.Length == 0) { if (Sites.Count > 0) { OpenMenu(MenuOf(new object[] { Item(Loc.T("log.open"), Fa.FolderOpen, PickLog), Item(Loc.T("log.server"), Fa.Server, PickServerLog) }), _bar, System.Windows.Controls.Primitives.PlacementMode.Bottom); return; } PickLog(); return; }
+            if (S.LogPath.Length == 0) { if (Sites.Count > 0) { OpenMenu(MenuOf(new object[] { Item(Loc.T("log.open"), Fa.FolderOpen, PickLog), Item(Loc.T("log.server"), Fa.Server, PickServerLog) }), _tabTools, System.Windows.Controls.Primitives.PlacementMode.Bottom); return; } PickLog(); return; }
             StartLog();
         }
 

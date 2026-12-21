@@ -233,13 +233,13 @@ namespace ArtCore.Notepad
                 Say(Loc.T("ai.looking"));
                 var found = await AiFind();
                 _stMsg.Text = "";
-                if (found.Count == 0) { Info(Loc.T("ai.none"), (Loc.T("cmd.settings"), () => new SettingsWindow(this).ShowDialog())); return null; }
+                if (found.Count == 0) { Info(Loc.T("ai.none"), (Loc.T("cmd.settings"), () => ShowSettings("AiUrl"))); return null; }
                 S.AiUrl = found[0].url;
             }
             var c = new AiClient { Url = S.AiUrl, Key = ServerLink.Open(S.AiKey), Model = S.AiModel };
             if (c.Model.Length > 0) return c;
             try { c.Model = (await Task.Run(() => c.Models())).FirstOrDefault() ?? ""; }
-            catch (IOException ex) { if (!quiet) Info(Loc.T("ai.failed", ex.Message), (Loc.T("cmd.settings"), () => new SettingsWindow(this).ShowDialog())); return null; }
+            catch (IOException ex) { if (!quiet) Info(Loc.T("ai.failed", ex.Message), (Loc.T("cmd.settings"), () => ShowSettings("AiUrl"))); return null; }
             if (c.Model.Length == 0) { if (!quiet) Info(Loc.T("ai.noModel")); return null; }
             S.AiModel = c.Model;
             return c;
@@ -278,7 +278,7 @@ namespace ArtCore.Notepad
             string t;
             try { t = await Task.Run(() => c.Complete(before, after, d.Lang.Title, stop.Token)); }
             catch (OperationCanceledException) { return; }
-            catch (IOException ex) { if (asked) Info(Loc.T("ai.failed", ex.Message), (Loc.T("cmd.settings"), () => new SettingsWindow(this).ShowDialog())); return; }
+            catch (IOException ex) { if (asked) Info(Loc.T("ai.failed", ex.Message), (Loc.T("cmd.settings"), () => ShowSettings("AiUrl"))); return; }
             if (stop.IsCancellationRequested || Cur != d || d.Version != version || Sci.Caret != pos) return;
             _stMsg.Text = "";
             if (t.Length == 0) { if (asked) Say(Loc.T("ai.nothing")); return; }
@@ -358,7 +358,7 @@ namespace ArtCore.Notepad
                 Say(Loc.T("ai.done"));
             }
             catch (OperationCanceledException) { }
-            catch (IOException ex) { Info(Loc.T("ai.failed", ex.Message), (Loc.T("cmd.settings"), () => new SettingsWindow(this).ShowDialog())); }
+            catch (IOException ex) { Info(Loc.T("ai.failed", ex.Message), (Loc.T("cmd.settings"), () => ShowSettings("AiUrl"))); }
         }
     }
 }
