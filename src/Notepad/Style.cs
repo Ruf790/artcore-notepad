@@ -157,7 +157,8 @@ namespace ArtCore.Notepad
             s.Call(M.SetElementColour, C.SC_ELEMENT_CARET, SciWindow.Abgr(t["text"]));
             s.Call(M.SetElementColour, C.SC_ELEMENT_CARET_ADDITIONAL, SciWindow.Abgr(t["accent"]));
             s.Call(M.SetCaretWidth, 2);
-            s.Call(M.SetCaretLineLayer, C.SC_LAYER_UNDER_TEXT);
+            // the line of the cursor is the ground: drawn over it, the selection and the marks of the line stay seen
+            s.Call(M.SetCaretLineLayer, C.SC_LAYER_BASE);
             if (o.CaretLine) s.Call(M.SetElementColour, C.SC_ELEMENT_CARET_LINE_BACK, SciWindow.Abgr(t["caretLine"]));
             else s.Call(M.ResetElementColour, C.SC_ELEMENT_CARET_LINE_BACK);
             s.Call(M.SetCaretLineVisibleAlways, o.CaretLine ? 1 : 0);
