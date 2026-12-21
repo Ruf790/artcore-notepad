@@ -25,7 +25,7 @@ namespace ArtCore.Notepad
         async Task<string> PhpExe()
         {
             if (!_tools.TryGetValue("php", out var php)) _tools["php"] = php = await Task.Run(() => Checks.Find("php", S.PhpPath));
-            if (php.Length == 0) Info(Loc.T("check.noPhp"), (Loc.T("cmd.settings"), () => new SettingsWindow(this).ShowDialog()));
+            if (php.Length == 0) Info(Loc.T("check.noPhp"), (Loc.T("cmd.settings"), () => ShowSettings("PhpPath")));
             return php;
         }
 

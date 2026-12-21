@@ -571,39 +571,6 @@ namespace ArtCore.Notepad
         TextBlock _resTitle = null!;
         ListBox _resList = null!;
 
-        UIElement BuildResults()
-        {
-            var p = new DockPanel();
-            var head = new DockPanel { Height = 32, Margin = new Thickness(6, 0, 6, 0) };
-            head.Children.Add(Ui.IconButton(Fa.Xmark, Loc.T("close"), HideResults, 13, 30, 26).DockTo(Dock.Right));
-            _botTools = new StackPanel { Orientation = Orientation.Horizontal };
-            head.Children.Add(_botTools.DockTo(Dock.Right));
-            _botTabs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            head.Children.Add(_botTabs.DockTo(Dock.Left));
-            _resTitle = Ui.Label("");
-            _resTitle.Margin = new Thickness(10, 0, 10, 0);
-            head.Children.Add(_resTitle);
-            p.Children.Add(head.DockTo(Dock.Top));
-            _resList = new ListBox { FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 12.5 };
-            _resList.ItemTemplate = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(HitLine)) };
-            _resList.SelectionChanged += (s, e) => { if (_resList.IsMouseOver && Mouse.LeftButton == MouseButtonState.Pressed) OpenHit(_resList.SelectedItem as FileHit, false); };
-            _resList.MouseDoubleClick += (s, e) => OpenHit(_resList.SelectedItem as FileHit, true);
-            _resList.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter) { OpenHit(_resList.SelectedItem as FileHit, true); e.Handled = true; } };
-            BuildGrid();
-            BuildLog();
-            var g = new Grid();
-            g.Children.Add(_resList);
-            foreach (var x in new FrameworkElement[] { _termHost, _dbHost, _logHost })
-            {
-                if (x.Parent is Panel old) old.Children.Remove(x);
-                x.Visibility = Visibility.Collapsed;
-                g.Children.Add(x);
-            }
-            p.Children.Add(g);
-            BottomTabs();
-            return p;
-        }
-
         void ShowResults(string title, List<FileHit> hits, List<string>? errors = null)
         {
             _ffHits = hits;
@@ -613,20 +580,6 @@ namespace ArtCore.Notepad
             _resList.ItemsSource = hits;
             _resOpen = true;
             ShowBottom("results");
-        }
-
-        void HideResults()
-        {
-            _resOpen = false;
-            HideBottom();
-        }
-
-        void HideBottom()
-        {
-            _results.Visibility = _resSplit.Visibility = Visibility.Collapsed;
-            _center.RowDefinitions[4].MinHeight = 0;
-            _center.RowDefinitions[4].Height = GridLength.Auto;
-            _view.FocusEditor();
         }
 
         async Task OpenRemoteHit(FileHit h)

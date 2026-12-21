@@ -24,13 +24,20 @@ namespace ArtCore.Notepad
         {
             Log.AppendLine((cond ? "OK    " : "FAIL  ") + name + (detail != null ? " — " + detail : ""));
             if (!cond) Ok = false;
+            // as it goes: a program that hangs or falls leaves what it had done
+            try { File.WriteAllText(LogFile, Log.ToString()); } catch (IOException) { }
         }
+
+        static readonly string LogFile = Path.Combine(Path.GetTempPath(), "artcore_notepad_selftest.txt");
 
         public static void Eq(string name, string expected, string got) => Check(name, expected == got, expected == got ? null : "expected <" + expected + "> got <" + got + ">");
 
+        /// <summary>Only the part for the window (--part35): a quick look while working on it.</summary>
+        public static bool OnlyWindow;
+
         public static async void Run(MainWindow w, string? shots, bool quick)
         {
-            var file = Path.Combine(Path.GetTempPath(), "artcore_notepad_selftest.txt");
+            var file = LogFile;
             var dog = new System.Threading.Timer(_ => { File.WriteAllText(file, Log + "FAIL  not finished in time"); Environment.Exit(3); }, null, 600000, -1);
             try { if (quick) await w.TestStart(); else await w.TestAll(shots); }
             catch (Exception ex) { Check("no exception", false, ex); }
@@ -156,6 +163,7 @@ namespace ArtCore.Notepad
 
             SetFolder(dir);
             await Idle();
+            if (SelfTest.OnlyWindow) { Open(P("browse.php")); await TestWindow(dir); return; }
             ok("folder tree", _tree.Items.Count == 1 && ((TreeViewItem)_tree.Items[0]).Items.Count == 13, ((TreeViewItem)_tree.Items[0]).Items.Count);
             foreach (var k in Items((TreeViewItem)_tree.Items[0]).Take(4)) if (k.Tag is string q && (q.EndsWith("include") || q.EndsWith("templates"))) k.IsExpanded = true;
 
@@ -586,6 +594,7 @@ namespace ArtCore.Notepad
             await Test31(dir, d);
             await Test32(dir, _docs.First(x => x.Name == "browse.php"));
             await Test34(dir);
+            await TestWindow(dir);
             d = _docs.First(x => x.Name == "browse.php");
 
             // ---------------------------------------------------------- in files
@@ -656,13 +665,14 @@ namespace ArtCore.Notepad
             edit.IsSubmenuOpen = true;
             S.SideView = "folder";
             ShowSide();
-            var set = new SettingsWindow(this) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 300, Top = 20 };
-            set.Show();
-            ok("settings window", set.IsVisible);
+            var set = ShowSettings();
+            await Idle(300);
+            ok("the settings in a tab", Cur!.Page == "settings" && set.IsVisible && set.Shown.Count == SettingsList.All.Count && !_ed1.IsVisible, set.Shown.Count);
             await Shot("07-dark-settings");
-            foreach (var v in LogicalTreeHelper.GetChildren((DependencyObject)((Border)set.Content).Child).OfType<ScrollViewer>()) v.ScrollToVerticalOffset(720);
+            set.GoTo("AiUrl");
             await Shot("28-dark-settings-model");
-            set.Close();
+            CloseDoc(Cur!);
+            ok("back to the text", Cur!.Page.Length == 0 && _view.IsVisible);
             S.Language = "en";
             ApplyLanguage();
             SetTheme("light");
@@ -1605,6 +1615,199 @@ namespace ArtCore.Notepad
             foreach (var x in _docs.Except(keep).ToList()) CloseDoc(x);
             Directory.Delete(v, true);
             _infos.Children.Clear();
+            Topmost = false;
+        }
+
+        // ---------------------------------------------------------- 3.5: the window
+        async Task TestWindow(string dir)
+        {
+            void ok(string n, bool c, object? x = null) => SelfTest.Check(n, c, x);
+            string P(string n) => Path.Combine(dir, n.Replace('/', '\\'));
+            var keep = _docs.ToList();
+            var d = _docs.First(x => x.Name == "browse.php");
+            SetTheme("light");
+            SetFolder(dir);
+            Topmost = true;
+            Show(d);
+            Activate();
+            Native.SetForegroundWindow(Hwnd);
+            _view.FocusEditor();
+            await Idle(500);
+
+            // the search field of the title bar
+            ok("the field in the title bar", _center_.IsVisible && _center_.ActualWidth > 200 && _centerText.Text.StartsWith("tracker"), _center_.ActualWidth + " " + _centerText.Text);
+            await Shot("54-light-window");
+            async Task<List<PaletteItem>> ask(string q, int ms = 300)
+            {
+                if (_palette == null) { ShowPalette(""); await Wait(() => _palette != null && _files.Count > 10); }
+                _palette!.Box.Text = q;
+                await Idle(ms);
+                return _palette.List.Items.OfType<PaletteItem>().ToList();
+            }
+            var l = await ask("func");
+            ok("project files", l.Count > 0 && l[0].Title == "functions.php" && l[0].Head.Length > 0, l.FirstOrDefault()?.Title);
+            await Shot("55-light-search");
+            l = await ask("?");
+            ok("the help of the field", l.Count == 5 && l.All(x => x.Fill != null), l.Count);
+            l = await ask("#category_name", 1500);
+            ok("text in all files", l.Count >= 2 && l.Skip(1).All(x => x.Title.Contains("category_name")), string.Join(" | ", l.Select(x => x.Title)));
+            await Shot("56-light-search-text");
+            _palette?.Press(System.Windows.Input.Key.Escape);
+            await Idle();
+
+            // where the panels are
+            Lay(() => { S.SidePlace = "right"; S.PanelPlace = "right"; });
+            ShowBottom("output");
+            await Idle(300);
+            double left(FrameworkElement e) => e.TranslatePoint(new Point(0, 0), _root).X;
+            ok("the side panel on the right", left(_side) > left(_center) && left(_railBox) > left(_side), left(_side));
+            ok("the panel beside the text", left(_results) > left(_editors) + 100 && Math.Abs(_results.ActualHeight - _editors.ActualHeight) < 3, left(_results));
+            Lay(() => MenuToTitle(true));
+            await Idle(300);
+            ok("the menu in the title bar", _titleMenu.Child is Menu && _menuRow.Visibility != Visibility.Visible && S.ClassicBars && _center_.ActualWidth > 100, _center_.ActualWidth);
+            ShowLayout();
+            await Shot("57-light-layout");
+            _layoutPopup!.IsOpen = false;
+            Lay(() => { S.ShowRail = false; S.ShowPath = false; S.MiniMap = false; });
+            ok("without the icons, the path and the map", _railBox.Visibility != Visibility.Visible && _pathRow.Visibility != Visibility.Visible && _mapBox.Visibility != Visibility.Visible);
+            HideBottom();
+            ok("the panel is hidden", _results.Visibility != Visibility.Visible && _editors.ActualWidth > 300);
+            Lay(() => { S.ShowRail = S.ShowPath = S.MiniMap = true; S.SidePlace = "left"; S.PanelPlace = "bottom"; S.ClassicBars = S.MenuInTitle = false; });
+
+            // Ctrl+K Z, Esc Esc
+            _view.FocusEditor();
+            ok("Ctrl+K waits for the second key", OnKey('K', ModCtrl, true) && _chord.vk == 'K' && !_zen);
+            OnKey('Z', 0, true);
+            await Idle(700);
+            ok("the Zen mode", _zen && _full && _tabRow.Visibility != Visibility.Visible && _side.Visibility != Visibility.Visible && _railBox.Visibility != Visibility.Visible && _ed1.Margin.Left >= 0);
+            await Shot("58-light-zen");
+            OnKey(0x1B, 0, true);
+            ok("one Esc stays", _zen);
+            OnKey(0x1B, 0, true);
+            await Idle(500);
+            ok("Esc Esc leaves", !_zen && !_full && _tabRow.Visibility == Visibility.Visible && _side.Visibility == Visibility.Visible);
+
+            // a tab for a look, pinned tabs, rows
+            int n = _docs.Count;
+            OpenFromTree(P("announce.php"), true);
+            var one = Cur!;
+            ok("a click in the tree: a tab for a look", one.Preview && one.TabTitle!.FontStyle == FontStyles.Italic && _docs.Count == n + 1);
+            OpenFromTree(P("details.php"), true);
+            ok("the next file takes it", Cur!.Name == "details.php" && Cur.Preview && _docs.Count == n + 1 && !_docs.Contains(one), _docs.Count);
+            Sci.Str(M.InsertText, 0, " ");
+            await Idle(100);
+            ok("a change keeps it", !Cur!.Preview);
+            Sci.Call(M.Undo);
+            OpenFromTree(P("index.php"), true);
+            OpenFromTree(P("index.php"));
+            ok("a double click keeps it", Cur!.Name == "index.php" && !Cur.Preview);
+            OpenFromTree(P("upload.php"), true);
+            var pin = _docs.First(x => x.Name == "details.php");
+            Pin(pin);
+            ok("pinned: the first one", _docs[0] == pin && _tabs.Children[0] == pin.Tab && pin.TabPin!.Visibility == Visibility.Visible);
+            Show(d);
+            Sci.Str(M.InsertText, 0, " ");
+            await Idle(500);
+            ok("the open editors", _openList.Items.Count == _docs.Count && _openBox.IsVisible, _openList.Items.Count);
+            await Shot("59-light-tabs");
+            Sci.Call(M.Undo);
+            var many = Enumerable.Range(1, 14).Select(i => { File.WriteAllText(P("templates/part_" + i + ".html"), "<p>" + i + "</p>\r\n"); return Open(P("templates/part_" + i + ".html"))!; }).ToList();
+            Lay(() => S.TabRows = true);
+            await Idle(300);
+            ok("several rows of tabs", _tabRow.ActualHeight > TabHeight * 1.8 && many.Last().Tab!.IsVisible, _tabRow.ActualHeight);
+            await Shot("60-light-tab-rows");
+            Lay(() => S.TabRows = false);
+            foreach (var x in many) { CloseDoc(x); File.Delete(P("templates/part_" + many.IndexOf(x).ToString() + ".html")); }
+            foreach (var f in Directory.GetFiles(P("templates"), "part_*.html")) File.Delete(f);
+            await Idle(300);
+            ok("one row again", Math.Abs(_tabRow.ActualHeight - TabHeight) < 3, _tabRow.ActualHeight);
+
+            // the problems of all the open files
+            File.WriteAllText(P("bad.json"), "{\r\n  \"a\": 1\r\n  \"b\": 2\r\n}\r\n");
+            File.WriteAllText(P("bad.css"), "a { color: red;\r\nb { }\r\n");
+            Open(P("bad.json")); Open(P("bad.css"));
+            Show(d);
+            ShowBottom("problems");
+            await Wait(() => _docs.Count(x => x.Problems.Count > 0) >= 2, 20000);
+            await Idle(300);
+            var rows = _problems.Items.OfType<ProblemRow>().ToList();
+            ok("problems of the files that are not on the screen", rows.Count(r => r.Problem == null) >= 2 && Cur == d, rows.Count);
+            await Shot("61-light-problems");
+            var js = rows.First(r => r.Problem != null && r.Doc.Name == "bad.json");
+            OpenProblem(js);
+            ok("a click goes to the line", Cur!.Name == "bad.json" && Sci.CaretLine == js.Problem!.Line - 1, Cur!.Name + ":" + Sci.CaretLine);
+            foreach (var id in BottomIds) { ShowBottom(id); if (id == "output") ok("the output", _output.Text.Length > 0 && _output.IsVisible); }
+            ok("an empty tab says how to fill it", _bottom == "log" && _botHint.IsVisible);
+            await Shot("62-light-panel-empty");
+            HideBottom();
+            foreach (var x in _docs.Where(x => x.Name.StartsWith("bad.")).ToList()) CloseDoc(x);
+            File.Delete(P("bad.json")); File.Delete(P("bad.css"));
+
+            // the status bar
+            Show(d);
+            var pick = MenuOf(EncodingPick());
+            ok("save as / read again as", pick.Items.OfType<MenuItem>().Count() >= 8);
+            OpenMenu(pick, _docButtons[3]);
+            await Shot("63-light-encoding");
+            pick.IsOpen = false;
+            ok("the zoom", ZoomItems().OfType<MenuItem>().Count() == 8);
+
+            // the welcome page
+            S.GuideSteps.Clear();
+            var w = ShowWelcome();
+            await Wait(() => w.Line!.Text.Contains("PHP") && !w.Line.Text.Contains("…"), 8000);
+            await Idle(300);
+            ok("the welcome page", Cur!.Page == "welcome" && w.IsVisible && !_ed1.IsVisible && w.Line!.Text.StartsWith(AppInfo.Version), w.Line!.Text);
+            await Shot("64-light-welcome");
+            var g = Guide.All[0];
+            g.Mark(S, g.Steps[0], true); g.Mark(S, g.Steps[1], true);
+            w.Go("first");
+            ok("a walkthrough", w.At == "first" && g.Count(S) == 2);
+            await Shot("65-light-guide");
+            w.Go("news");
+            await Shot("66-light-news");
+            SetTheme("dark");
+            w.Go("");
+            await Shot("67-dark-welcome");
+            ok("saving a page does nothing", Save(Cur!) && !Cur!.IsDirty);
+            Run("split");
+            await Idle(300);
+            ok("a page in one half, a text in the other", w.IsVisible && _ed2.IsVisible && _ed2.Doc!.Page.Length == 0);
+            Run("split");
+            CloseDoc(_docs.First(x => x.Page == "welcome"));
+            ok("the page is closed", _view.IsVisible && Cur!.Page.Length == 0 && !w.IsVisible);
+
+            // the settings: search, changed, for the folder
+            var set = ShowSettings();
+            set.Find.Text = "шрифт";
+            await Idle(300);
+            ok("a search in the settings", set.Shown.Count == 2 && set.Shown.All(x => x.Id.StartsWith("Font")), string.Join(" ", set.Shown.Select(x => x.Id)));
+            await Shot("68-dark-settings-search");
+            set.Find.Text = "";
+            int tab = S.TabSize;
+            set.Set(SettingsList.All.First(x => x.Id == "FontSize"), 14);
+            set.SetMode("changed");
+            await Idle(300);
+            ok("the changed ones", set.Shown.Any(x => x.Id == "FontSize"), string.Join(" ", set.Shown.Select(x => x.Id)));
+            await Shot("69-dark-settings-changed");
+            set.Reset(SettingsList.All.First(x => x.Id == "FontSize"));
+            ok("reset", S.FontSize == new Settings().FontSize);
+            set.SetMode("folder");
+            set.Set(SettingsList.All.First(x => x.Id == "TabSize"), 8);
+            await Idle(300);
+            ok("a value for the folder", S.TabSize == 8 && (int)S.User("TabSize")! == tab);
+            await Shot("70-dark-settings-folder");
+            SetFolder(Path.Combine(dir, "include"));
+            ok("another folder: the user's value again", S.TabSize == tab, S.TabSize);
+            SetFolder(dir);
+            ok("back: the folder's value", S.TabSize == 8, S.TabSize);
+            set.SetMode("folder");
+            set.Reset(SettingsList.All.First(x => x.Id == "TabSize"));
+            ok("the folder has none any more", S.TabSize == tab && !S.IsForFolder("TabSize"));
+            foreach (var x in _docs.Except(keep).ToList()) CloseDoc(x);
+            _infos.Children.Clear();
+            Show(d);
+            ok("nothing is left", _docs.Count == keep.Count && !d.IsDirty, _docs.Count + " " + d.IsDirty);
             Topmost = false;
         }
 

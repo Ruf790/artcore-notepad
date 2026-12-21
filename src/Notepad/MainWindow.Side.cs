@@ -62,16 +62,19 @@ namespace ArtCore.Notepad
             _sideTitle.FontWeight = FontWeights.SemiBold;
             head.Children.Add(_sideTitle);
             p.Children.Add(head.DockTo(Dock.Top));
+            p.Children.Add(BuildOpenEditors().DockTo(Dock.Top));
             var g = new Grid();
 
             _tree = new TreeView();
             _tree.PreviewMouseRightButtonDown += (s, e) => { var i = ItemAt(e.OriginalSource); if (i != null) i.IsSelected = true; };
+            bool twice = false;
+            _tree.PreviewMouseLeftButtonDown += (s, e) => twice = e.ClickCount == 2;
             _tree.PreviewMouseLeftButtonUp += (s, e) =>
             {
                 var i = ItemAt(e.OriginalSource);
                 if (i == null || !(i.Tag is string path) || e.OriginalSource is System.Windows.Shapes.Path) return;
                 if (Directory.Exists(path)) i.IsExpanded = !i.IsExpanded;
-                else Dispatcher.BeginInvoke(new Action(() => OpenFromTree(path)));
+                else { bool stay = twice; Dispatcher.BeginInvoke(new Action(() => OpenFromTree(path, !stay))); }
             };
             _tree.PreviewKeyDown += (s, e) =>
             {
@@ -122,13 +125,17 @@ namespace ArtCore.Notepad
         {
             if (!_rail.ContainsKey(S.SideView)) S.SideView = "folder";
             foreach (var r in _rail) r.Value.IsChecked = S.SidePanel && r.Key == S.SideView;
-            var c = _body.ColumnDefinitions[1];
-            c.MinWidth = S.SidePanel ? 150 : 0;
-            c.Width = new GridLength(S.SidePanel ? S.SideWidth : 0);
-            _side.Visibility = _sideSplit.Visibility = S.SidePanel ? Visibility.Visible : Visibility.Collapsed;
+            bool shown = S.SidePanel && !_zen;
+            _colSide.MinWidth = shown ? 150 : 0;
+            _colSide.Width = new GridLength(shown ? S.SideWidth : 0);
+            _side.Visibility = _sideSplit.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            LayoutButtons();
             string v = S.SideView;
             Visibility vis(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
             bool folder = S.Folder.Length > 0;
+            _openBox.Visibility = vis(v == "folder" && S.OpenEditors);
+            _folderHead.Visibility = vis(v == "folder" && folder && S.OpenEditors);
+            _folderName.Text = (Path.GetFileName(S.Folder.TrimEnd('\\')) is var fn && fn.Length > 0 ? fn : S.Folder).ToUpper();
             _tree.Visibility = vis(v == "folder" && folder);
             _noFolder.Visibility = vis(v == "folder" && !folder);
             _findFiles.Visibility = vis(v == "search");
@@ -211,6 +218,7 @@ namespace ArtCore.Notepad
         void LoadTree()
         {
             ShowFolderName();
+            FolderEntered();
             var open = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             void walk(ItemsControl c) { foreach (var i in Items(c)) if (i.IsExpanded && i.Tag is string p) { open.Add(p); walk(i); } }
             walk(_tree);
@@ -287,11 +295,12 @@ namespace ArtCore.Notepad
             LoadTree();
         }
 
-        void OpenFromTree(string path)
+        void OpenFromTree(string path, bool preview = false)
         {
             if (!File.Exists(path)) { LoadTree(); return; }
             if (!Ui.IsPicture(path) && Ui.IconKey(path) == "bin") { Shell(path); return; }
-            Open(path);
+            var d = Open(path, null, preview && S.PreviewTabs);
+            if (d != null && !preview) Keep(d);
         }
 
         ContextMenu TreeMenu(string path)
@@ -301,7 +310,7 @@ namespace ArtCore.Notepad
             var l = new List<object>();
             if (!dir)
             {
-                l.Add(Item(Loc.T("tree.open"), Fa.FileLines, () => Open(path)));
+                l.Add(Item(Loc.T("tree.open"), Fa.FileLines, () => OpenFromTree(path)));
                 l.Add(Item(Loc.T("tree.openDefault"), Fa.UpRightFromSquare, () => Shell(path)));
                 l.Add(new Separator());
             }

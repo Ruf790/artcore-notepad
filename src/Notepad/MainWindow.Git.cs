@@ -126,7 +126,7 @@ namespace ArtCore.Notepad
             _repo = GitDir.Length > 0 ? RepoOf(GitDir) : "";
             var no = Git.Exe.Length == 0 ? "git.noGit" : _repo.Length == 0 ? "git.noRepo" : "";
             _gitForm.Visibility = no.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
-            if (no.Length > 0) { _gitNote.Text = Loc.T(no); _gitNote.Visibility = Visibility.Visible; _gitBranch.Text = ""; _gitList.Items.Clear(); return; }
+            if (no.Length > 0) { _gitNote.Text = Loc.T(no); _gitNote.Visibility = Visibility.Visible; _gitBranch.Text = ""; _gitList.Items.Clear(); _git = new GitStatus(); GitStatusText(); return; }
             var a = await Git.Run(_repo, "", "status", "--porcelain=v1", "-b", "-z", "--untracked-files=all");
             // a commit, a pull, another branch: the authors of the lines are asked for again
             _noRepo.Clear();
@@ -134,6 +134,7 @@ namespace ArtCore.Notepad
             if (a.Code != 0) { _gitNote.Text = a.Text; _gitNote.Visibility = Visibility.Visible; return; }
             _git = GitStatus.Parse(a.Out);
             _gitBranch.Text = _git.Branch + (_git.Ahead > 0 ? "  ↑" + _git.Ahead : "") + (_git.Behind > 0 ? "  ↓" + _git.Behind : "");
+            GitStatusText();
             _gitNote.Text = Loc.T("git.clean");
             _gitNote.Visibility = _git.Files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             _gitList.Items.Clear();

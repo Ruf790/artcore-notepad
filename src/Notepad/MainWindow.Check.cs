@@ -21,13 +21,15 @@ namespace ArtCore.Notepad
         {
             var d = Cur;
             if (d == null || !_ready) return;
+            // the text on the screen first, then the others for the list of problems
+            if ((d.CheckedVersion == d.Version || d.TriedVersion == d.Version || d.Page.Length > 0) && !_checkBusy) { ShowProblems(); d = NextToCheck(); if (d == null) return; }
             if (!S.CheckErrors || d.Huge || !Checks.Can(d.Lang, d.Path)) { ShowProblems(); return; }
             if (_checkBusy) { _checkMore = true; return; }
             _checkBusy = true;
             try
             {
-                int version = d.Version;
                 var text = TextOf(d);
+                int version = d.TriedVersion = d.Version;
                 var lang = d.Lang;
                 var tool = Checks.Needs(lang);
                 if (tool.Length > 0 && !_tools.ContainsKey(tool))
@@ -74,12 +76,12 @@ namespace ArtCore.Notepad
                 d.Problems = found;
                 d.CheckedVersion = version;
                 With(d, s => MarkProblems(s, d));
-                if (d == Cur) ShowProblems();
+                ShowProblems();
             }
             finally
             {
                 _checkBusy = false;
-                if (_checkMore) { _checkMore = false; StartCheck(); }
+                if (_checkMore || NextToCheck() != null) { _checkMore = false; StartCheck(); }
             }
         }
 
@@ -90,7 +92,7 @@ namespace ArtCore.Notepad
             _checkError = "";
             foreach (var d in _docs)
             {
-                d.CheckedVersion = -1;
+                d.CheckedVersion = d.TriedVersion = -1;
                 if (S.CheckErrors || !d.Loaded) continue;
                 d.Problems.Clear();
                 With(d, s => MarkProblems(s, d));
@@ -121,32 +123,36 @@ namespace ArtCore.Notepad
         /// <summary>The number of mistakes in the status bar.</summary>
         void ShowProblems()
         {
+            ProblemsChanged();
             var d = Cur;
             if (d == null || _errButton == null) return;
-            bool on = S.CheckErrors && !d.Huge && Checks.Can(d.Lang, d.Path);
+            bool on = S.CheckErrors && d.Page.Length == 0 && !d.Huge && Checks.Can(d.Lang, d.Path);
             _errButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             if (!on) return;
             var tool = Checks.Needs(d.Lang);
             if (tool.Length > 0 && _tools.TryGetValue(tool, out var exe) && exe.Length == 0)
             {
                 _stErr.Text = Loc.T(tool == "php" ? "check.noPhp" : "check.noNode");
-                _stErr.Fg("muted");
                 _errButton.ToolTip = Loc.T("check.tipTool");
                 if (d.Problems.Count == 0) return;
             }
-            if (_checkError.Length > 0) { _stErr.Text = Loc.T("check.failed", _checkError); _stErr.Fg("error"); _errButton.ToolTip = null; return; }
+            if (_checkError.Length > 0) { _stErr.Text = Loc.T("check.failed", _checkError); _errButton.ToolTip = null; return; }
             if (d.CheckedVersion < 0) { _stErr.Text = ""; return; }
             int e = d.Problems.Count(p => !p.Warning), w = d.Problems.Count - e;
-            _stErr.Text = e + w == 0 ? Loc.T("check.none") : string.Join(", ", new[] { e > 0 ? Loc.Plural("check.count", e) : "", w > 0 ? Loc.Plural("check.warnings", w) : "" }.Where(x => x.Length > 0));
-            _stErr.Fg(e > 0 ? "error" : "muted");
-            _errButton.ToolTip = e + w > 0 ? Loc.T("check.tipNext") : Loc.T("check.tipOk", tool.Length > 0 && _tools.TryGetValue(tool, out var x2) ? x2 : Loc.T("check.builtin"));
+            _stErr.Text = "";
+            foreach (var (icon, n) in new[] { (Fa.CircleXmark, e), (Fa.TriangleExclamation, w) })
+            {
+                _stErr.Inlines.Add(new System.Windows.Documents.Run(icon) { FontFamily = Ui.Icons, FontSize = 10.5 });
+                _stErr.Inlines.Add(new System.Windows.Documents.Run(" " + n + (icon == Fa.CircleXmark ? "   " : "")));
+            }
+            _errButton.ToolTip = e + w > 0 ? ErrorText(d) + "\n" + Loc.T("check.tipList") : Loc.T("check.tipOk", tool.Length > 0 && _tools.TryGetValue(tool, out var x2) ? x2 : Loc.T("check.builtin"));
         }
 
         void OnErrorButton()
         {
             var tool = Cur == null ? "" : Checks.Needs(Cur.Lang);
-            if (tool.Length > 0 && _tools.TryGetValue(tool, out var exe) && exe.Length == 0) new SettingsWindow(this).ShowDialog();
-            else NextProblem(1);
+            if (tool.Length > 0 && _tools.TryGetValue(tool, out var exe) && exe.Length == 0) ShowSettings("PhpPath");
+            else ShowBottom("problems");
         }
 
         void NextProblem(int dir)

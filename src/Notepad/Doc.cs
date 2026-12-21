@@ -19,6 +19,11 @@ namespace ArtCore.Notepad
         public int TabSize = 4;
         public bool UseTabs;
         public bool ReadOnly, Pinned;
+        /// <summary>Opened for a look: the next one takes this tab, a change or a double click makes it an ordinary one.</summary>
+        public bool Preview;
+        /// <summary>"welcome", "settings": a page of the program instead of a text; "" for the others.</summary>
+        public string Page = "";
+        public System.Windows.FrameworkElement? PageView;
         /// <summary>The path again when the tab shows a picture, "" for a text.</summary>
         public string Picture = "";
         /// <summary>A file of a server: Path is its copy here.</summary>
@@ -53,6 +58,8 @@ namespace ArtCore.Notepad
 
         public List<Problem> Problems = new List<Problem>();
         public int CheckedVersion = -1;
+        /// <summary>The version that was looked at, whether the check worked or not.</summary>
+        public int TriedVersion = -1;
 
         /// <summary>Who wrote each line; for the text of BlameVersion. Null = not asked yet or not in a repository.</summary>
         public List<BlameLine>? Blame;
@@ -60,7 +67,8 @@ namespace ArtCore.Notepad
 
         // the tab on the strip
         public Border? Tab;
-        public TextBlock? TabTitle, TabIcon, TabClose;
+        public TextBlock? TabTitle, TabIcon, TabClose, TabPin;
+        public Border? TabNote;
         public Ellipse? TabDot;
 
         public string Name => Remote != null ? Remote.Path.Substring(Remote.Path.LastIndexOf('/') + 1) : Path.Length > 0 ? System.IO.Path.GetFileName(Path) : Title;
