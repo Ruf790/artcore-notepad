@@ -19,8 +19,8 @@ namespace ArtCore.Notepad
         /// the database of the only saved server; "" = the only database of that server, found when the names are read.</summary>
         (DbLink link, string database)? SchemaTarget()
         {
-            if (_db != null && _db.Database.Length > 0) return (_db, _db.Database);
-            if (_dbTree?.SelectedItem is System.Windows.Controls.TreeViewItem i && i.Tag is DbNode n && n.Database.Length > 0) return (n.Link, n.Database);
+            if (_db != null && _db.Database.Length > 0) { NamesFrom(_db, _db.Database); return (_db, _db.Database); }
+            if (_dbTree?.SelectedItem is System.Windows.Controls.TreeViewItem i && i.Tag is DbNode n && n.Database.Length > 0) { NamesFrom(n.Link, n.Database); return (n.Link, n.Database); }
             int cut = S.NamesDb.IndexOf('/');
             if (cut > 0)
             {
