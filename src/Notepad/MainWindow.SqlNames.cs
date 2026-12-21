@@ -54,7 +54,8 @@ namespace ArtCore.Notepad
             int pos = s.Caret;
             if (d.Lang.Id == "php")
             {
-                // only inside a string: quickly, by the colour
+                // only inside a string: quickly, by the colour. What was just typed is not coloured yet
+                s.Call(M.Colourise, s.LineStart(s.CaretLine), pos);
                 int st = s.Int(M.GetStyleIndexAt, Math.Max(0, pos - 1));
                 if (!d.Lang.Styles.TryGetValue(st, out var tok) || tok != Tok.String) return false;
             }

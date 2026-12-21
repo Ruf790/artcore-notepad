@@ -16,8 +16,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PlatformTarget>x64</PlatformTarget>
     <Platforms>x64</Platforms>
-    <Version>3.4.1</Version>
-    <FileVersion>3.4.1.0</FileVersion>
+    <Version>3.4.2</Version>
+    <FileVersion>3.4.2.0</FileVersion>
     <Company>ArtCore</Company>
     <Product>ArtCore Notepad</Product>
     <AssemblyTitle>ArtCore Notepad</AssemblyTitle>
