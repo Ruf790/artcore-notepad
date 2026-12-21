@@ -227,6 +227,9 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
             public int Depth;
             public readonly HashSet<string> Set = new HashSet<string>();
             public readonly Dictionary<string, PhpToken> Used = new Dictionary<string, PhpToken>();
+            /// <summary>For the unused ones: the first "$x =", what was read, and what is never reported (parameters, global, foreach…).</summary>
+            public readonly Dictionary<string, PhpToken> Assigned = new Dictionary<string, PhpToken>();
+            public readonly HashSet<string> Read = new HashSet<string>(), Skip = new HashSet<string>();
             public Scope? Parent;
         }
 
@@ -238,10 +241,11 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
             public char Open;
         }
 
-        public static List<Problem> Check(string text, PhpFunctions php)
+        public static List<Problem> Check(string text, PhpFunctions php, bool undefined = true, bool unused = true)
         {
             var t = PhpLexer.Cut(text);
             var found = new List<PhpToken>();
+            var idle = new List<PhpToken>();
             var scope = new Scope();
             var parens = new Stack<Paren>();
             int depth = 0;
@@ -267,6 +271,7 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
             {
                 if (!s.Function || s.Dynamic) return;
                 foreach (var u in s.Used) if (!s.Set.Contains(u.Key)) found.Add(u.Value);
+                foreach (var a in s.Assigned) if (!s.Read.Contains(a.Key) && !s.Skip.Contains(a.Key) && a.Key != "$_") idle.Add(a.Value);
             }
 
             for (int i = 0; i < t.Count; i++)
@@ -286,6 +291,7 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                         int e = match(p);
                         var s = new Scope { Function = true, Parent = scope };
                         for (int q = p; q < e; q++) if (t[q].Kind == PhpTok.Var) s.Set.Add(t[q].Text);
+                        s.Skip.UnionWith(s.Set);
                         if (w == "fn") { scope.Set.UnionWith(s.Set); i = e; continue; }      // sees the variables around: their names simply join
                         i = e;
                         int b = e + 1;
@@ -296,6 +302,8 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                             {
                                 if (t[q].Kind != PhpTok.Var) continue;
                                 s.Set.Add(t[q].Text);
+                                s.Skip.Add(t[q].Text);
+                                scope.Read.Add(t[q].Text);
                                 if (op(q - 1) == "&") scope.Set.Add(t[q].Text);
                                 else if (!scope.Used.ContainsKey(t[q].Text) && !Known.Contains(t[q].Text)) scope.Used[t[q].Text] = t[q];
                             }
@@ -320,7 +328,13 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                         if (op(b) == "{") { bodies[b] = new Scope { Parent = scope }; i = b - 1; }
                         continue;
                     }
-                    if (w == "include" || w == "include_once" || w == "require" || w == "require_once" || w == "eval" || (w == "extract" || w == "parse_str") && op(i + 1) == "(") scope.Dynamic = true;
+                    if (w == "include" || w == "include_once" || w == "require" || w == "require_once" || w == "eval" || (w == "extract" || w == "parse_str" || w == "get_defined_vars") && op(i + 1) == "(") scope.Dynamic = true;
+                    else if (w == "compact" && op(i + 1) == "(")
+                    {
+                        // compact('a', 'b') reads $a and $b
+                        int e = match(i + 1);
+                        for (int q = i + 2; q < e; q++) if (t[q].Kind == PhpTok.String && t[q].Length > 2) scope.Read.Add("$" + text.Substring(t[q].Start + 1, t[q].Length - 2));
+                    }
                     else if (w == "global" || w == "static" && i + 1 < t.Count && t[i + 1].Kind == PhpTok.Var)
                     {
                         for (int q = i + 1; q < t.Count && op(q) != ";"; q++) if (t[q].Kind == PhpTok.Var && (op(q - 1) == "," || q == i + 1)) define.Add(q);
@@ -375,7 +389,7 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                 }
                 if (k.Kind != PhpTok.Var || Known.Contains(k.Text)) continue;
                 if (op(i - 1) == "::" ) continue;                          // Class::$property
-                if (define.Contains(i)) { scope.Set.Add(k.Text); continue; }
+                if (define.Contains(i)) { scope.Set.Add(k.Text); scope.Skip.Add(k.Text); continue; }
                 var prev = op(i - 1);
                 // past the [index] and ->property that follow
                 int n = i + 1;
@@ -386,7 +400,15 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                     else { prop = true; n += op(n + 1) == "{" ? match(n + 1) - n + 1 : 2; }
                 }
                 var next = op(n);
-                if ((next == "=" || next == "??=") && !prop) { scope.Set.Add(k.Text); continue; }
+                if ((next == "=" || next == "??=") && !prop)
+                {
+                    scope.Set.Add(k.Text);
+                    if (next == "??=") scope.Read.Add(k.Text);
+                    else if (op(n + 1) == "&") scope.Skip.Add(k.Text);       // $a = &$b: a name for another variable
+                    else if (!scope.Assigned.ContainsKey(k.Text)) scope.Assigned[k.Text] = k;
+                    continue;
+                }
+                scope.Read.Add(k.Text);
                 if (prev == "&" && (i < 2 || t[i - 2].Kind == PhpTok.Op && t[i - 2].Text != ")" && t[i - 2].Text != "]")) { scope.Set.Add(k.Text); continue; }
                 var pr = parens.Count > 0 ? parens.Peek() : null;
                 if (parens.Any(x => x.Isset) && parens.TakeWhile(x => x.Open != '{').Any(x => x.Isset) || next == "??") continue;
@@ -399,7 +421,9 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                 if (!scope.Used.ContainsKey(k.Text)) scope.Used[k.Text] = k;
             }
             for (var s = scope; s != null; s = s.Parent) close(s);
-            return found.OrderBy(x => x.Start).Take(200).Select(x => Checks.At(text, x.Start, x.Length, Loc.T("check.undefined", x.Text), true)).ToList();
+            return (undefined ? found.Select(x => (x, "check.undefined")) : Enumerable.Empty<(PhpToken, string)>())
+                .Concat(unused ? idle.Select(x => (x, "check.unused")) : Enumerable.Empty<(PhpToken, string)>())
+                .OrderBy(x => x.Item1.Start).Take(200).Select(x => Checks.At(text, x.Item1.Start, x.Item1.Length, Loc.T(x.Item2, x.Item1.Text), true)).ToList();
         }
     }
 
@@ -408,6 +432,8 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
     public sealed class Definition
     {
         public string Name = "", Kind = "", Signature = "", Class = "", Path = "";
+        /// <summary>A function that takes what it is given itself: func_get_args().</summary>
+        public bool AnyArgs;
         /// <summary>From 1.</summary>
         public int Line;
         public string Title => (Class.Length > 0 && Kind == "function" ? Class + "::" : "") + (Signature.Length > 0 ? Signature : Name);
@@ -520,7 +546,14 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                     while (z + 1 < t.Count && !t[z + 1].Is("{") && !t[z + 1].Is(";") && z - e < 12) z++;
                     int end = Math.Min(t.Count - 1, z);
                     var sig = Regex.Replace(text.Substring(t[k].Start, t[end].Start + t[end].Length - t[k].Start), @"\s+", " ");
-                    r.Add(new Definition { Name = t[k].Text, Kind = "function", Class = cls, Signature = sig.Length > 400 ? sig.Substring(0, 400) + "…" : sig, Line = lineOf(t[k].Start), Path = path });
+                    bool any = false;
+                    if (z + 1 < t.Count && t[z + 1].Is("{"))
+                        for (int q = z + 2, bd = 1; q < t.Count && bd > 0; q++)
+                        {
+                            if (t[q].Is("{")) bd++; else if (t[q].Is("}")) bd--;
+                            else if (t[q].Kind == PhpTok.Name && t[q].Text.StartsWith("func_", StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(t[q].Text, "^func_(get_args|num_args|get_arg)$", RegexOptions.IgnoreCase)) { any = true; break; }
+                        }
+                    r.Add(new Definition { Name = t[k].Text, Kind = "function", Class = cls, AnyArgs = any, Signature = sig.Length > 400 ? sig.Substring(0, 400) + "…" : sig, Line = lineOf(t[k].Start), Path = path });
                 }
                 else if (w == "const" && n.Kind == PhpTok.Name)
                 {

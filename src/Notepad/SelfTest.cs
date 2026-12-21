@@ -442,7 +442,7 @@ namespace ArtCore.Notepad
             CloseTip();
             Sci.ReplaceAllText("<?php\r\nfunction f() {\r\n    $total = 1;\r\n    return $totl;\r\n}\r\n");
             for (int i = 0; i < 60 && n2.CheckedVersion != n2.Version; i++) await Task.Delay(200);
-            ok("a misprint in a variable", n2.Problems.Count == 1 && n2.Problems[0].Warning && n2.Problems[0].Line == 4, n2.Problems.FirstOrDefault()?.Message);
+            ok("a misprint in a variable", n2.Problems.Count == 2 && n2.Problems.All(p => p.Warning) && n2.Problems.Any(p => p.Line == 4 && p.Message.Contains("$totl")) && n2.Problems.Any(p => p.Line == 3 && p.Message.Contains("$total")), string.Join(" | ", n2.Problems.Select(p => p.Line + " " + p.Message)));
             SetLanguage(n2, Languages.Get("markdown"), true);
             Sci.ReplaceAllText("# ArtCore Notepad\r\n\r\nТекст **жирный**, *курсив*, `код` и [ссылка](readme.txt).\r\n\r\n- [x] сравнение\r\n- [ ] ещё\r\n\r\n| Функция | Клавиша |\r\n|---|:-:|\r\n| Найти | Ctrl+F |\r\n\r\n> Цитата\r\n\r\n```php\r\necho 1;\r\n```\r\n");
             Run("preview");
@@ -585,6 +585,7 @@ namespace ArtCore.Notepad
             await Test3(dir, d);
             await Test31(dir, d);
             await Test32(dir, _docs.First(x => x.Name == "browse.php"));
+            await Test34(dir);
             d = _docs.First(x => x.Name == "browse.php");
 
             // ---------------------------------------------------------- in files
@@ -1432,6 +1433,24 @@ namespace ArtCore.Notepad
                 ok("a database" + (way != null ? " through SSH" : ""), _db?.Database == "acn_v32" && _infos.Children.Count == 0, _db?.Database + " " + string.Join(" | ", _infos.Children.OfType<Border>().Select(b => string.Join(" ", ((DockPanel)b.Child).Children.OfType<TextBlock>().Select(t => t.Text)))));
                 _infos.Children.Clear();
                 HideResults();
+                // ---------------------------------------------------------- names of the database in a query of PHP
+                put("names.php", "<?php\n$q = $db->query(\"SELECT * FROM \");\n$r = $db->query(\"SELECT t. FROM torrents t\");\n");
+                Open(P("names.php"));
+                Sci.Call(M.Colourise, 0, -1);
+                Sci.Call(M.GotoPos, Sci.LineStart(1) + "$q = $db->query(\"SELECT * FROM ".Length);
+                TypeText(" ");
+                Sci.Call(M.DeleteBack);
+                SqlOffered = new List<string>();
+                Complete(true);
+                ok("the tables in a query", await Wait(() => SqlOffered.Contains("torrents") && SqlOffered.Contains("peers"), 8000) && Sci.Int(M.AutoCActive) != 0, string.Join(",", SqlOffered));
+                await Idle(300);
+                await Shot("49-dark-sql-tables");
+                Sci.Call(M.AutoCCancel);
+                Sci.Call(M.GotoPos, Sci.LineStart(2) + "$r = $db->query(\"SELECT t.".Length);
+                Complete(true);
+                ok("the columns of t.", SqlOffered.Contains("category") && SqlOffered.Contains("size") && !SqlOffered.Contains("ip") && Sci.Int(M.AutoCActive) != 0, string.Join(",", SqlOffered));
+                await Shot("50-dark-sql-columns");
+                Sci.Call(M.AutoCCancel);
                 put("list.php", "<?php\n$cat = (int)$_GET['cat'];\n$q = $db->query(\"SELECT * FROM torrents WHERE category = $cat ORDER BY added DESC LIMIT 50\");\n");
                 Open(P("list.php"));
                 Sci.Call(M.GotoPos, Sci.LineStart(2) + 30);
@@ -1490,6 +1509,79 @@ namespace ArtCore.Notepad
             Directory.Delete(v, true);
             S.SideView = "folder";
             ShowSide();
+            _infos.Children.Clear();
+            Topmost = false;
+        }
+
+        async Task Test34(string dir)
+        {
+            void ok(string n, bool c, object? x = null) => SelfTest.Check(n, c, x);
+            void eq(string n, string a, string b) => SelfTest.Eq(n, a, b);
+            var keep = _docs.ToList();
+            Topmost = true;
+            var v = Path.Combine(dir, "v34");
+            Directory.CreateDirectory(v);
+            string P(string n) => Path.Combine(v, n);
+            void put(string n, string t) => File.WriteAllText(P(n), t.Replace("\r\n", "\n").Replace("\n", "\r\n"), new UTF8Encoding(false));
+            HideResults();
+            _infos.Children.Clear();
+
+            // ---------------------------------------------------------- PHP: never read, wrong number of arguments
+            put("lib34.php", "<?php\nfunction add_peer($torrent, $ip, $port = 6881) { return 1; }\n");
+            put("deep.php", "<?php\nfunction announce($passkey) {\n    $user = 1;\n    $left = strlen($passkey, 2);\n    add_peer($left);\n    return $left;\n}\nannounce();\n");
+            var d = Open(P("deep.php"))!;
+            await Task.WhenAny(UpdateIndex(), Task.Delay(5000));
+            CheckAgain();
+            for (int i = 0; i < 60 && (d.CheckedVersion != d.Version || d.Problems.Count < 4); i++) await Task.Delay(200);
+            eq("never read, and calls", "3 4 5 8", string.Join(" ", d.Problems.Select(p => p.Line)));
+            ok("all are warnings", d.Problems.All(p => p.Warning), string.Join(" | ", d.Problems.Select(p => p.Message)));
+            ok("the words", d.Problems[0].Message.Contains("$user") && d.Problems[2].Message.Contains("add_peer()"), d.Problems[2].Message);
+            Sci.Call(M.GotoPos, Sci.LineStart(3) + 18);
+            await Idle(600);
+            await Shot("51-dark-php-deeper");
+            S.CheckUnused = false; S.CheckArgs = false;
+            CheckAgain();
+            for (int i = 0; i < 60 && d.Problems.Count != 0; i++) await Task.Delay(200);
+            ok("both can be turned off", d.Problems.Count == 0, d.Problems.Count);
+            S.CheckUnused = true; S.CheckArgs = true;
+
+            // ---------------------------------------------------------- a .torrent
+            byte[] B(string x) => Encoding.UTF8.GetBytes(x);
+            var pieces = Enumerable.Range(0, 60).Select(i => (byte)(i * 13)).ToArray();
+            string str(string x) => Encoding.UTF8.GetByteCount(x) + ":" + x;
+            string file(string path, long len) => "d6:lengthi" + len + "e4:pathl" + string.Concat(path.Split('/').Select(str)) + "ee";
+            var info = B("d5:filesl" + file("CD1/01 - Intro.flac", 31457280) + file("CD1/02 - Hardcore.flac", 52428800) + file("CD2/01 - Gabber.flac", 41943040) + file("cover.jpg", 524288) + file("info.nfo", 2048) + "e4:name" + str("ArtCore Gangsta — Hardcore 2026") + "12:piece lengthi4194304e6:pieces60:").Concat(pieces).Concat(B("7:privatei1e6:source" + str("ACG") + "e")).ToArray();
+            var bytes = B("d8:announce" + str("http://artcore-gangsta.eu/announce.php?passkey=old") + "7:comment" + str("Релиз для теста") + "10:created by" + str("ArtCore Client 1.0") + "13:creation datei1766000000e4:info").Concat(info).Concat(B("e")).ToArray();
+            File.WriteAllBytes(P("hardcore.torrent"), bytes);
+            var hash = TorrentFile.Load(bytes).InfoHash;
+            ok("a .torrent does not open as text", Open(P("hardcore.torrent")) == null && Torrents.Count == 1 && !_docs.Any(x => x.Name == "hardcore.torrent"));
+            var tw = Torrents.LastOrDefault();
+            if (tw != null)
+            {
+                tw.WindowStartupLocation = WindowStartupLocation.Manual; tw.Left = 260; tw.Top = 30;
+                await Idle(600);
+                eq("its announce", "http://artcore-gangsta.eu/announce.php?passkey=old", tw.Announce.Text);
+                var top = tw.Tree.Items.OfType<TreeViewItem>().FirstOrDefault();
+                ok("the tree of files", top != null && top.Items.Count == 4, top?.Items.Count);
+                tw.Announce.Text = "https://artcore-gangsta.eu/announce.php?passkey=new";
+                tw.Trackers.Text = "https://artcore-gangsta.eu/announce.php?passkey=new\r\n\r\nudp://tracker.example:6969";
+                await Idle(300);
+                await Shot("52-dark-torrent");
+                ok("saved", tw.Save(tw.Path), tw.State);
+                var back = TorrentFile.Load(File.ReadAllBytes(P("hardcore.torrent")));
+                ok("the info hash is the same", back.InfoHash == hash && back.Announce.EndsWith("passkey=new") && back.AnnounceList.Count == 2, back.InfoHash + " " + hash);
+                tw.Trackers.Text = "not an address";
+                ok("a bad address is not saved", !tw.Save(tw.Path) && TorrentFile.Load(File.ReadAllBytes(P("hardcore.torrent"))).AnnounceList.Count == 2, tw.State);
+                ok("open again: the same window", Open(P("hardcore.torrent")) == null && Torrents.Count == 1);
+                tw.Close();
+                ok("closed", Torrents.Count == 0);
+            }
+            File.WriteAllText(P("broken.torrent"), "это не торрент");
+            ok("a broken .torrent opens as text", Open(P("broken.torrent"))?.Name == "broken.torrent");
+
+            HideResults();
+            foreach (var x in _docs.Except(keep).ToList()) CloseDoc(x);
+            Directory.Delete(v, true);
             _infos.Children.Clear();
             Topmost = false;
         }

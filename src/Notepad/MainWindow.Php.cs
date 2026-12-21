@@ -66,6 +66,14 @@ namespace ArtCore.Notepad
             return s.Int(M.GetStyleIndexAt, Math.Max(0, pos - 1)) >= 104;
         }
 
+        /// <summary>What php.exe does not see: variables with no value or never read, calls with a wrong number of arguments.</summary>
+        static List<Problem> PhpDeep(string text, PhpFunctions php, Func<string, List<Definition>>? project, bool vars, bool unused, bool args)
+        {
+            var r = vars || unused ? PhpVars.Check(text, php, vars, unused) : new List<Problem>();
+            if (args) r.AddRange(PhpCalls.Check(text, php, project));
+            return r.OrderBy(p => p.Start).ToList();
+        }
+
         string IndexRoot => S.Folder.Length > 0 && (Cur == null || Cur.Path.Length == 0 || Cur.Path.StartsWith(S.Folder, StringComparison.OrdinalIgnoreCase)) ? S.Folder
                           : Cur?.Path.Length > 0 && Cur.Remote == null ? Path.GetDirectoryName(Cur.Path)! : S.Folder;
 
@@ -331,8 +339,9 @@ namespace ArtCore.Notepad
             if (!_tools.TryGetValue("php", out var php)) _tools["php"] = php = await Task.Run(() => Checks.Find("php", S.PhpPath));
             if (php.Length == 0) { Info(Loc.T("check.noPhp"), (Loc.T("cmd.settings"), () => new SettingsWindow(this).ShowDialog())); return; }
             var stop = _ffStop = new CancellationTokenSource();
-            bool vars = S.CheckVars;
+            bool vars = S.CheckVars, unused = S.CheckUnused, args = S.CheckArgs;
             var functions = Php;
+            var ix = new ProjectIndex();
             var root = S.Folder;
             var hits = new List<FileHit>();
             var errors = new List<string>();
@@ -342,6 +351,7 @@ namespace ArtCore.Notepad
             {
                 var files = await Task.Run(() => new FolderSearch { Root = root, Masks = "*.php;*.inc;*.phtml" }.EnumerateFiles(stop.Token).ToList());
                 total = files.Count;
+                if (args) await Task.Run(() => ix.Update(root, stop.Token));
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
                 timer.Tick += (s, e) => _resTitle.Text = Loc.T("chk.running", done, total);
                 timer.Start();
@@ -356,7 +366,7 @@ namespace ArtCore.Notepad
                             {
                                 var t = TextFile.Detect(data).Decode(data);
                                 var p = Checks.Run(Languages.Get("php"), t, php);
-                                if (vars && !p.Any(x => !x.Warning)) p.AddRange(PhpVars.Check(t, functions));
+                                if (!p.Any(x => !x.Warning)) p.AddRange(PhpDeep(t, functions, ix.Find, vars, unused, args));
                                 lock (hits) foreach (var x in p) hits.Add(new FileHit { Path = f, Line = x.Line, Text = (x.Warning ? "" : "✕ ") + x.Message.Replace("\n", "  ·  "), Index = x.Start, MatchLength = x.Length });
                             }
                         }

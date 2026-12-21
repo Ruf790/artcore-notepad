@@ -48,7 +48,7 @@ namespace ArtCore.Notepad.Core
         /// <summary>Paths chosen by hand; "" = the program looks for them.</summary>
         public string PhpPath = "", NodePath = "";
 
-        public bool CheckVars = true, PhpTips = true, CssColors = true;
+        public bool CheckVars = true, CheckUnused = true, CheckArgs = true, SqlNames = true, PhpTips = true, CssColors = true;
         public string Server = "";
 
         /// <summary>The shell of a new terminal: powershell, pwsh, cmd, bash.</summary>

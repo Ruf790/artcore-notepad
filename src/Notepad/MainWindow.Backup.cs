@@ -303,6 +303,7 @@ namespace ArtCore.Notepad
         /// <summary>Another list of tables now: the tree reads it again.</summary>
         public void DbChanged(string database)
         {
+            ForgetSchema(database);
             foreach (var s in _dbTree.Items.OfType<TreeViewItem>())
                 foreach (var i in s.Items.OfType<TreeViewItem>())
                     if (i.Tag is DbNode n && n.Database == database && n.Table.Length == 0 && i.IsExpanded) { i.IsExpanded = false; i.Items.Clear(); i.Items.Add(null); i.IsExpanded = true; }
