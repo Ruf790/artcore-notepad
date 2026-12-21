@@ -111,7 +111,7 @@ namespace ArtCore.Notepad
         void Show(Doc d, EditorView v)
         {
             if (v.Doc == d && d.Loaded) { SelectTab(d); return; }
-            if (v.Doc != null) StorePlace(v);
+            if (v.Doc != null) { StorePlace(v); if (v == _view) ClearFound(); }
             Materialise(d);
             if (_scratchDoc == d) { _scratch.Call(M.SetDocPointer, 0, 0); _scratchDoc = null; }
             v.Doc = d;

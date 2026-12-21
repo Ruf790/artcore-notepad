@@ -213,8 +213,7 @@ namespace ArtCore.Notepad
             int from = Sci.SelStart;
             var h = _hits.FirstOrDefault(x => x.a >= from);
             if (h.b == 0) h = _hits[0];
-            Sci.Select(h.a, h.b);
-            Sci.Center();
+            ShowFound(h.a, h.b);
             ShowCount();
         }
 
@@ -228,8 +227,7 @@ namespace ArtCore.Notepad
             else { i = _hits.FindLastIndex(h => h.b <= a); if (i < 0) { i = _hits.Count - 1; Say(Loc.T("find.fromEnd")); } }
             // "wrap around" off in the window of Notepad++: F3 stops at the end too
             if (!S.FindWrap && (dir > 0 ? _hits[i].a < b : _hits[i].b > a) && !(dir > 0 ? _hits.Any(h => h.a >= b && h.a > a) : _hits.Any(h => h.b <= a))) { Say(Loc.T(dir > 0 ? "fw.end" : "fw.start", _q.Text)); return; }
-            Sci.Select(_hits[i].a, _hits[i].b);
-            Sci.Center();
+            ShowFound(_hits[i].a, _hits[i].b);
             ShowCount();
         }
 

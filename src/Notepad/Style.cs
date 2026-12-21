@@ -9,7 +9,7 @@ namespace ArtCore.Notepad
     static class EditorStyle
     {
         public const int MarkBookmark = 1, MarkView = 2, MarkError = 3, MarkWarning = 4, MarkBreak = 5, MarkStop = 6, MarkStopBack = 7, MarkOurs = 8, MarkTheirs = 9;
-        public const int IndWord = 8, IndFind = 9, IndError = 10, IndWarning = 11, IndColor = 12, IndBracket = 13 /* and 14, 15 */, IndSpell = 16;
+        public const int IndWord = 8, IndFind = 9, IndError = 10, IndWarning = 11, IndColor = 12, IndBracket = 13 /* and 14, 15 */, IndSpell = 16, IndFound = 17;
         /// <summary>The grey text after a line; no lexer uses this number.</summary>
         public const int StyleNote = 240;
         public const int MarginLines = 0, MarginMarks = 1, MarginChanges = 2, MarginFold = 3;
@@ -104,7 +104,8 @@ namespace ArtCore.Notepad
             s.Call(M.MarkerDefine, C.SC_MARKNUM_FOLDERMIDTAIL, C.SC_MARK_TCORNER);
             s.Call(M.IndicSetStyle, IndWord, C.INDIC_ROUNDBOX);
             s.Call(M.IndicSetStyle, IndFind, C.INDIC_ROUNDBOX);
-            foreach (var i in new[] { IndWord, IndFind }) s.Call(M.IndicSetUnder, i, 1);
+            s.Call(M.IndicSetStyle, IndFound, C.INDIC_ROUNDBOX);
+            foreach (var i in new[] { IndWord, IndFind, IndFound }) s.Call(M.IndicSetUnder, i, 1);
             s.Call(M.AutoCSetIgnoreCase, 1);
             s.Call(M.AutoCSetStyle, C.SC_AUTOCOMPLETE_FIXED_SIZE);       // a resizable one has a white strip at the top
             s.Call(M.AutoCSetOrder, C.SC_ORDER_PERFORMSORT);
@@ -156,7 +157,8 @@ namespace ArtCore.Notepad
             s.Call(M.SetElementColour, C.SC_ELEMENT_CARET, SciWindow.Abgr(t["text"]));
             s.Call(M.SetElementColour, C.SC_ELEMENT_CARET_ADDITIONAL, SciWindow.Abgr(t["accent"]));
             s.Call(M.SetCaretWidth, 2);
-            s.Call(M.SetCaretLineLayer, C.SC_LAYER_UNDER_TEXT);
+            // the line of the cursor is the ground: drawn over it, the selection and the marks of the line stay seen
+            s.Call(M.SetCaretLineLayer, C.SC_LAYER_BASE);
             if (o.CaretLine) s.Call(M.SetElementColour, C.SC_ELEMENT_CARET_LINE_BACK, SciWindow.Abgr(t["caretLine"]));
             else s.Call(M.ResetElementColour, C.SC_ELEMENT_CARET_LINE_BACK);
             s.Call(M.SetCaretLineVisibleAlways, o.CaretLine ? 1 : 0);
@@ -219,6 +221,10 @@ namespace ArtCore.Notepad
             s.Call(M.IndicSetFore, IndFind, c("match"));
             s.Call(M.IndicSetAlpha, IndFind, t.Dark ? 90 : 130);
             s.Call(M.IndicSetOutlineAlpha, IndFind, 200);
+            // the match that find went to: seen also while the find window has the focus
+            s.Call(M.IndicSetFore, IndFound, c("accent"));
+            s.Call(M.IndicSetAlpha, IndFound, t.Dark ? 110 : 90);
+            s.Call(M.IndicSetOutlineAlpha, IndFound, 255);
 
             s.Call(M.SetViewWS, o.ShowSpaces ? C.SCWS_VISIBLEALWAYS : C.SCWS_INVISIBLE);
             s.Call(M.SetWhitespaceSize, 2);

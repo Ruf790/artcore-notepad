@@ -302,6 +302,7 @@ namespace ArtCore.Notepad
         public const int SC_INDICVALUEBIT = unchecked((int)0x1000000);
         public const int SC_IV_LOOKBOTH = 3;
         public const int SC_IV_NONE = 0;
+        public const int SC_LAYER_BASE = 0;
         public const int SC_LAYER_UNDER_TEXT = 1;
         public const int SC_MARGIN_BACK = 2;
         public const int SC_MARGIN_NUMBER = 1;
