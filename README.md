@@ -6,6 +6,8 @@
 
 ![Тёмная тема](docs/dark.png)
 
+![Раскладка окна](docs/layout.png)
+
 ![Ошибка в PHP](docs/errors.png)
 
 ![База данных](docs/database.png)

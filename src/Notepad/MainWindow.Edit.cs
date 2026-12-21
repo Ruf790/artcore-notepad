@@ -493,6 +493,7 @@ namespace ArtCore.Notepad
             _stEnc.Text = d.Encoding.Title;
             _stZoom.Text = Math.Round(100.0 * (S.FontSize + S.Zoom) / S.FontSize) + "%";
             UpdatePosition();
+            DbStatusText();
             ShowProblems();
         }
 

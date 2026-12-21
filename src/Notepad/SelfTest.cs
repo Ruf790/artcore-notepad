@@ -1701,7 +1701,8 @@ namespace ArtCore.Notepad
             OpenFromTree(P("index.php"), true);
             OpenFromTree(P("index.php"));
             ok("a double click keeps it", Cur!.Name == "index.php" && !Cur.Preview);
-            OpenFromTree(P("upload.php"), true);
+            OpenFromTree(P("announce.php"), true);
+            ok("one more for a look", Cur!.Name == "announce.php" && Cur.Preview);
             var pin = _docs.First(x => x.Name == "details.php");
             Pin(pin);
             ok("pinned: the first one", _docs[0] == pin && _tabs.Children[0] == pin.Tab && pin.TabPin!.Visibility == Visibility.Visible);
