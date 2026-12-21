@@ -322,7 +322,7 @@ namespace ArtCore.Notepad
             d.TabTitle.FontStyle = d.Preview ? FontStyles.Italic : FontStyles.Normal;
             d.TabNote!.Visibility = d.Preview ? Visibility.Visible : Visibility.Collapsed;
             d.Tab.BorderThickness = new Thickness(0, 2, 1, 0);
-            d.Tab.SetResourceReference(Border.BorderBrushProperty, on ? "c.accent" : "c.border");
+            d.Tab.SetResourceReference(Border.BorderBrushProperty, "c." + (on ? "accent" : "border"));
             if (on) d.Tab.Bg("editor");
             else if (over) d.Tab.Bg("hover");
             else d.Tab.Background = System.Windows.Media.Brushes.Transparent;
