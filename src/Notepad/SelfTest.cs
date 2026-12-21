@@ -1283,6 +1283,9 @@ namespace ArtCore.Notepad
                 Sci.Select(0, 0);
                 fw.Next();
                 eq("find next", "$row", Sci.Selected);
+                ok("the match is outlined", Sci.Int(M.IndicatorValueAt, EditorStyle.IndFound, Sci.SelStart) != 0 && Sci.Int(M.IndicatorValueAt, EditorStyle.IndFound, Sci.SelEnd) == 0);
+                await Idle(300);
+                await Shot("53-dark-find-outlined");
                 eq("count", Loc.T("fw.counted", 5), WinCount(q, false));
                 Sci.Select(Sci.Length, Sci.Length);
                 fw.SetOptions(false, true, false, false, "normal");
@@ -1290,6 +1293,10 @@ namespace ArtCore.Notepad
                 ok("without wrap it stops at the end", fw.State == Loc.T("fw.end", "$row") && !Sci.HasSelection, fw.State);
                 fw.Next(true);
                 ok("backward", Sci.Selected == "$row" && Sci.SelStart > Sci.LineStart(Sci.LineCount - 4), Sci.SelStart);
+                int was = Sci.SelStart;
+                Sci.Call(M.GotoPos, 0);
+                await Idle(200);
+                ok("the outline goes with the cursor", Sci.Int(M.IndicatorValueAt, EditorStyle.IndFound, was) == 0);
                 fw.SetOptions(false, true, true, false, "ext");
                 fw.What.Text = "\\x24row";
                 eq("extended: \\x24 is $", Loc.T("fw.counted", 5), WinCount(fw.Query(), false));

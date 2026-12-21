@@ -59,6 +59,27 @@ namespace ArtCore.Notepad
         }
 
         /// <summary>To the next match; without "wrap" it stops at the end, as Notepad++ does.</summary>
+        (int a, int b)? _found;
+
+        /// <summary>Selects a match and outlines it: a selection is hardly seen while the focus is in the find window.</summary>
+        internal void ShowFound(int a, int b)
+        {
+            ClearFound();
+            Sci.Select(a, b);
+            Sci.Center();
+            Sci.Call(M.SetIndicatorCurrent, EditorStyle.IndFound);
+            Sci.Call(M.IndicatorFillRange, a, b - a);
+            _found = (a, b);
+        }
+
+        void ClearFound()
+        {
+            if (_found == null) return;
+            _found = null;
+            Sci.Call(M.SetIndicatorCurrent, EditorStyle.IndFound);
+            Sci.Call(M.IndicatorClearRange, 0, Sci.Length);
+        }
+
         internal string WinStep(SearchQuery q, int dir, bool wrap, bool inSelection)
         {
             var h = Hits(q, false, out var error);
@@ -75,8 +96,7 @@ namespace ArtCore.Notepad
                 i = dir > 0 ? 0 : h.Count - 1;
                 note = Loc.T(dir > 0 ? "find.fromTop" : "find.fromEnd");
             }
-            Sci.Select(h[i].a, h[i].b);
-            Sci.Center();
+            ShowFound(h[i].a, h[i].b);
             return note;
         }
 

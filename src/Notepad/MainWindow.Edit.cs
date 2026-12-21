@@ -35,6 +35,8 @@ namespace ArtCore.Notepad
                     if (v != _view) break;
                     if ((n.updated & (C.SC_UPDATE_SELECTION | C.SC_UPDATE_CONTENT)) != 0)
                     {
+                        // the outline of a found match goes once the cursor leaves it
+                        if (_found != null && (v.Sci.SelStart != _found.Value.a || v.Sci.SelEnd != _found.Value.b)) ClearFound();
                         Braces(v.Sci);
                         UpdatePosition();
                         CheckFields();
