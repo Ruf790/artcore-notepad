@@ -101,6 +101,8 @@ namespace ArtCore.Notepad
             _changeTimer.Tick += (s, e) => { _changeTimer.Stop(); ShowChanges(); };
             Deactivated += (s, e) => CloseCard();
             StateChanged += (s, e) => OnState();
+            // a window that starts maximized gets no StateChanged: its edges would lie outside the screen
+            Loaded += (s, e) => OnState();
             Activated += (s, e) => { if (_ready) Dispatcher.BeginInvoke(new Action(() => { if (_editorFocus) _view.FocusEditor(); CheckDisk(); if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); } else ChangesAgain(); })); };
             Closing += OnClosing;
             PreviewGotKeyboardFocus += (s, e) => { if (e.NewFocus is TextBox || e.NewFocus is ListBox || e.NewFocus is TreeView || e.NewFocus is TreeViewItem || e.NewFocus is ListBoxItem) _editorFocus = false; };

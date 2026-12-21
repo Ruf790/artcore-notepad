@@ -879,6 +879,45 @@ namespace ArtCore.Notepad.Tests
             for (int i = 0; i < text.Length; i += 7) PhpSecurity.Check(text.Substring(0, i), null);
         }
 
+        /// <summary>What is safe is not reported, and the same code with the hole in it is.</summary>
+        [Test] static void SecurityKnowsLists()
+        {
+            string kinds(string php)
+            {
+                php = "<?php\n" + php;
+                SecuritySummary? known = null;
+                for (int i = 0; i < 2; i++) { var now = new SecuritySummary(); PhpSecurity.Learn(php, now, known); known = now; }
+                return string.Join(" ", PhpSecurity.Check(php, known).Select(h => h.Kind));
+            }
+            void both(string safe, string hole, string kind) { A.Eq("", kinds(safe), safe); A.Eq(kind, kinds(hole), hole); }
+            const string ins = " $c = array_keys($i); $db->query(\"INSERT INTO t (\" . implode(',', $c) . \") VALUES (?)\", array_values($i));";
+            both("$i = ['name' => $_POST['n'], 'x' => 1]; $i['y'] = $_POST['y'];" + ins, "$i = $_POST;" + ins, "sql");
+            both("$i = array_merge(['name' => $_POST['n']], ['b' => $_POST['b']]);" + ins, "$i = array_merge(['name' => 1], $_POST);" + ins, "sql");
+            both("$i = []; foreach (['a', 'b'] as $k) $i[$k] = $_POST[$k];" + ins, "$i = []; foreach ($_POST as $k => $v) $i[$k] = $v;" + ins, "sql");
+            both("$i = ['a' => $_POST['a']];" + ins, "$i = [$_POST['a'] => 1];" + ins, "sql");
+            both("$i = ['a' => $_POST['a']];" + ins, "$i = ['a' => $_POST['a']]; $db->query(\"SELECT \" . implode(',', $i));", "sql");
+            const string q = " $db->query(\"SELECT * FROM t ORDER BY $s\");";
+            both("$s = $_GET['s']; $s = isset(TYPES[$s]) ? $s : 'id';" + q, "$s = $_GET['s']; $s = isset($_GET['s']) ? $s : 'id';" + q, "sql");
+            both("$s = isset(self::T[$_GET['s']]) ? $_GET['s'] : 'id';" + q, "$s = isset(self::T[$_GET['s']]) ? 'id' : $_GET['s'];" + q, "sql");
+            both("$s = $_GET['s']; if (!isset($list[$s])) { $s = 'id'; }" + q, "$list = $_POST; $s = $_GET['s']; if (!isset($list[$s])) { $s = 'id'; }" + q, "sql");
+            both("$s = $_GET['s']; if (isset($list[$s])) {" + q + " }", "$s = $_GET['s']; if (isset($seen[$s])) exit;" + q, "sql");
+            both("$s = in_array($_GET['s'] ?? '', ['a', 'b'], true) ? (string)$_GET['s'] : 'a';" + q, "$s = in_array($_GET['z'] ?? '', ['a', 'b'], true) ? (string)$_GET['s'] : 'a';" + q, "sql");
+            both("$s = in_array($mybb->get_input('s'), ['a']) ? $mybb->get_input('s') : 'a';" + q, "$s = in_array($mybb->get_input('z'), ['a']) ? $mybb->get_input('s') : 'a';" + q, "sql");
+            both("function good($n) { return $n !== '' && preg_match('/^\\w+$/', $n); } $s = $_POST['s']; if (!good($s)) exit;" + q, "function good($n) { return $n !== '' && preg_match('/\\w+/', $n); } $s = $_POST['s']; if (!good($s)) exit;" + q, "sql");
+            both("function only($n) { if (!in_array($n, FILES, true)) throw new X(); } $f = $_POST['f']; only($f); unlink($f);", "function only($n) { if (!in_array($n, FILES, true)) log_it(); } $f = $_POST['f']; only($f); unlink($f);", "path");
+            both("$s = $_POST['s']; if (!$db->table_exists($db->escape_string($s))) exit;" + q, "$s = $_POST['s']; if (!$s) exit;" + q, "sql");
+            const string w = "function w($x) { $w = ['1=1']; $p = []; if ($x) { $w[] = 'a = ?'; $p[] = $x; } return [implode(' AND ', $w), $p]; } ";
+            both(w + "[$a, $p] = w($_GET['x']); $db->query(\"SELECT 1 WHERE $a\", $p);", w.Replace("'a = ?'", "\"a = '$x'\"") + "[$a, $p] = w($_GET['x']); $db->query(\"SELECT 1 WHERE $a\", $p);", "sql");
+            both("$ok = preg_match('/^[a-z]+$/', $_GET['p']); if (!$ok) exit; echo $_GET['p'];", "$ok = preg_match('/[a-z]+/', $_GET['p']); if (!$ok) exit; echo $_GET['p'];", "html");
+            const string h = " header('Location: ' . $u);";
+            both("$u = $_GET['u']; if ($u[0] !== '/' || str_starts_with($u, '//')) $u = '/';" + h, "$u = $_GET['u']; if (!$u) $u = '/';" + h, "redirect");
+            both("$u = $_GET['u']; if (!is_safe_url($u)) $u = '/';" + h, "$u = $_GET['u']; if (!str_starts_with($u, 'http')) $u = '/';" + h, "redirect");
+            both("$u = 'a.php?' . http_build_query($_GET);" + h, "$u = $_GET['a'] . '?' . http_build_query($_GET);" + h, "redirect");
+            both("move_uploaded_file($_FILES['f']['tmp_name'], 'a.jpg');", "move_uploaded_file($_FILES['f']['tmp_name'], 'up/' . $_FILES['f']['name']);", "path");
+            const string cls = "class P { function parse_message($m, $o) { return $m; } } ";
+            both(cls + "$o = ['allow_html'  =>  0]; echo $parser->parse_message($_POST['m'], $o);", cls + "$o = ['allow_html' => 1]; echo $parser->parse_message($_POST['m'], $o);", "html");
+        }
+
         [Test] static void ExplainText()
         {
             var p = SqlExplain.Parse("SELECT a.x FROM db.`t 1` AS a LEFT JOIN u ON u.id = a.uid AND u.z = 1, w WHERE (a.cat = 5 AND visible=1) AND a.name LIKE 'x%' AND (a.k = 1 OR a.l = 2) AND a.size BETWEEN 1 AND 2 AND a.id IN (SELECT tid FROM inner1 WHERE q = 'a and b') GROUP BY a.x ORDER BY a.added DESC, a.id DESC LIMIT 5");
