@@ -14,6 +14,7 @@ namespace ArtCore.Notepad
         readonly HashSet<string> _schemaLoading = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>What was offered last (for the self-test).</summary>
         public List<string> SqlOffered = new List<string>();
+        (Doc d, int version, int pos, bool asked, char typed)? _sqlWish;
 
         /// <summary>The database of the hints: the one in use, the one chosen in the panel, the one opened last,
         /// the database of the only saved server; "" = the only database of that server, found when the names are read.</summary>
@@ -78,9 +79,10 @@ namespace ArtCore.Notepad
             var key = link.Site.Id + "/" + database;
             if (!_schemas.TryGetValue(key, out var db) || (DateTime.UtcNow - db.Read).TotalMinutes > 10)
             {
+                // the latest wish while the names are read: shown when they come, if nothing was typed since
+                _sqlWish = (d, d.Version, pos, asked, typed);
                 if (_schemaLoading.Add(key))
                 {
-                    int version = d.Version;
                     async Task load()
                     {
                         DbSchema? got = null;
@@ -103,7 +105,9 @@ namespace ArtCore.Notepad
                         _schemaLoading.Remove(key);
                         if (got == null) return;
                         _schemas[key] = got;
-                        if (Cur == d && d.Version == version && Sci.Caret == pos) SqlNames(asked, typed);
+                        var w = _sqlWish;
+                        _sqlWish = null;
+                        if (w != null && Cur == w.Value.d && w.Value.d.Version == w.Value.version && Sci.Caret == w.Value.pos) SqlNames(w.Value.asked, w.Value.typed);
                     }
                     _ = load();
                 }

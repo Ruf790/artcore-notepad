@@ -1458,11 +1458,6 @@ namespace ArtCore.Notepad
                 ok("the columns of t.", SqlOffered.Contains("category") && SqlOffered.Contains("size") && !SqlOffered.Contains("ip") && Sci.Int(M.AutoCActive) != 0, string.Join(",", SqlOffered));
                 await Shot("50-dark-sql-columns");
                 Sci.Call(M.AutoCCancel);
-                // typed by hand, letter by letter: the letters are not coloured yet when the list is asked for
-                Sci.Call(M.GotoPos, Sci.Length);
-                TypeText("$z = $db->query(\"SELECT * FROM to");
-                ok("tables while typing", await Wait(() => Sci.Int(M.AutoCActive) != 0 && SqlOffered.Contains("torrents") && !SqlOffered.Contains("peers"), 5000), string.Join(",", SqlOffered));
-                Sci.Call(M.AutoCCancel);
                 // after a restart nothing is open: the database opened last in the panel is taken
                 var used = _db;
                 _db = null;
@@ -1472,6 +1467,12 @@ namespace ArtCore.Notepad
                 ok("the names without an open database", S.NamesDb == site.Id + "/acn_v32" && await Wait(() => SqlOffered.Contains("category"), 8000), S.NamesDb + " " + string.Join(",", SqlOffered));
                 Sci.Call(M.AutoCCancel);
                 _db = used;
+                // typed by hand, letter by letter: the letters are not coloured yet when the list is asked for
+                _schemas.Clear();
+                Sci.Call(M.GotoPos, Sci.Length);
+                TypeText("$z = $db->query(\"SELECT * FROM to");
+                ok("tables while typing", await Wait(() => Sci.Int(M.AutoCActive) != 0 && SqlOffered.Contains("torrents") && !SqlOffered.Contains("peers"), 5000), string.Join(",", SqlOffered));
+                Sci.Call(M.AutoCCancel);
                 put("list.php", "<?php\n$cat = (int)$_GET['cat'];\n$q = $db->query(\"SELECT * FROM torrents WHERE category = $cat ORDER BY added DESC LIMIT 50\");\n");
                 Open(P("list.php"));
                 Sci.Call(M.GotoPos, Sci.LineStart(2) + 30);
