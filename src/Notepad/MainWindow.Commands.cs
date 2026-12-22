@@ -38,7 +38,7 @@ namespace ArtCore.Notepad
                     Muted(go);
                 };
             if (!native) keys = OwnKeys(id, keys);
-            var c = new Command { Id = id, Title = Loc.T("cmd." + id), Icon = icon, Keys = keys, Run = run, Editor = editor, Native = native, Checked = check };
+            var c = new Command { Id = id, Title = Loc.T("cmd." + id), Icon = icon, Keys = keys, Run = Guide.All.Any(g => g.Steps.Any(s => s.Command == id && !Guide.Facts.Contains(s.Id) && !Guide.Results.Contains(s.Id))) ? () => { run(); if (Guide.Used(S, s => s.Command == id && !Guide.Results.Contains(s.Id))) RefreshPages(); } : run, Editor = editor, Native = native, Checked = check };
             (c.Vk, c.Mods) = Hotkey.Parse(keys);
             c.Chord = Hotkey.Chord(keys);
             _cmd[id] = c;

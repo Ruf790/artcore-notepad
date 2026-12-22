@@ -111,6 +111,7 @@ namespace ArtCore.Notepad
                 _note.Text = text + (d.Left.Count > 0 ? "\n" + Loc.T("bak.left", d.Left.Count) + "\n" + string.Join("\n", d.Left.Take(8)) : "");
                 if (d.Left.Count > 0) _note.Fg("error");
                 Done = true;
+                _w.StepDone("dbBackup");
                 _w.Info(text, (Loc.T("bak.show"), () => _w.ShowFile(path)));
             }
             catch (OperationCanceledException) { _note.Text = Loc.T("ff.stopped"); }

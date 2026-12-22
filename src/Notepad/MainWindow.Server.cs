@@ -121,7 +121,7 @@ namespace ArtCore.Notepad
         bool _siteFilling;
 
         List<RemoteSite> Sites => _sites ??= RemoteSite.Load();
-        public void SaveSites() { try { RemoteSite.Save(Sites); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Info(ex.Message); } }
+        public void SaveSites() { try { RemoteSite.Save(Sites); RefreshPages(); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Info(ex.Message); } }
         RemoteSite? Site => (_siteBox.SelectedItem as ComboBoxItem)?.Tag as RemoteSite;
 
         ServerLink Link(RemoteSite s)

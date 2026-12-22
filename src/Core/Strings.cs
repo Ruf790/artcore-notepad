@@ -1284,6 +1284,8 @@ namespace ArtCore.Notepad.Core
             Add("news.stringsText", "Строка вроде $lang->title, $lang['title'] или __('page.title') подчёркнута, если её нет в каком-то языке. Ctrl+. добавит её сразу во все языки.", "A string like $lang->title, $lang['title'] or __('page.title') is underlined when a language does not have it. Ctrl+. adds it to all the languages at once.");
             Add("news.review", "Скрыть проверенное", "Hide what is checked");
             Add("news.reviewText", "Правая кнопка на находке: «Проверено, всё в порядке». Она исчезнет из списка и вернётся, только если строка изменится.", "Right-click a finding: Checked, all is well. It leaves the list and comes back only when the line changes.");
+            Add("wel.itself", "Этот шаг отмечается сам", "This step is ticked by itself");
+            Add("wel.now", "Уже есть: {0}", "Already there: {0}");
         }
     }
 }

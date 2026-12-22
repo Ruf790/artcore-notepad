@@ -104,6 +104,34 @@ namespace ArtCore.Notepad
 
         // what the pages need of the window
         internal string PageDb => DbTitle();
+
+        bool _phpAsked;
+
+        /// <summary>What the program knows about a step of the walkthroughs; "" = it is not so.</summary>
+        internal string GuideFact(string step)
+        {
+            switch (step)
+            {
+                case "dbAdd": return DbSites.Count == 0 ? "" : DbTitle() is var t && t.Length > 0 ? t : DbSites[0].Title;
+                case "folder": return S.Folder.Length > 0 && Directory.Exists(S.Folder) ? S.Folder : "";
+                case "serverAdd": return string.Join(", ", Sites.Take(3).Select(x => x.Title));
+                case "phpExe":
+                    if (_tools.TryGetValue("php", out var exe)) return exe;
+                    if (!_phpAsked) { _phpAsked = true; var _ = LookForPhp(); }
+                    return "";
+            }
+            return "";
+        }
+
+        async Task LookForPhp()
+        {
+            var exe = await Task.Run(() => Checks.Find("php", S.PhpPath));
+            if (!_tools.ContainsKey("php")) _tools["php"] = exe;
+            RefreshPages();
+        }
+
+        /// <summary>A step was really done, from wherever it was started.</summary>
+        internal void StepDone(string step) { if (Guide.Used(S, s => s.Id == step)) RefreshPages(); }
         internal void OpenRecentFile(string p) { if (File.Exists(p)) Open(p); else { S.Recent.Remove(p); Info(Loc.T("open.gone", p)); RefreshPages(); } }
         internal void OpenRecentFolder(string p)
         {
@@ -324,7 +352,7 @@ namespace ArtCore.Notepad
             i.Width = 34;
             i.HorizontalAlignment = HorizontalAlignment.Left;
             row.Children.Add(i.DockTo(Dock.Left));
-            int n = g.Count(S);
+            int n = g.Count(S, Fact);
             if (n > 0) { var c = Ui.Label(n + " / " + g.Steps.Count, "muted", 12); c.Margin = new Thickness(10, 0, 0, 0); row.Children.Add(c.DockTo(Dock.Right)); }
             var t = new StackPanel();
             var title = Text(Loc.T(g.TitleKey), "text", 13.5);
@@ -363,6 +391,8 @@ namespace ArtCore.Notepad
             return t;
         }
 
+        bool Fact(string step) => _w.GuideFact(step).Length > 0;
+
         void Steps(StackPanel p, Guide g)
         {
             Back(p);
@@ -370,15 +400,16 @@ namespace ArtCore.Notepad
             var about = Text(Loc.T(g.TextKey), "muted", 14);
             about.Margin = new Thickness(0, 6, 0, 14);
             p.Children.Add(about);
-            var bar = Progress(g.Count(S), g.Steps.Count);
+            var bar = Progress(g.Count(S, Fact), g.Steps.Count);
             bar.Margin = new Thickness(0, 0, 0, 18);
             p.Children.Add(bar);
             foreach (var s in g.Steps)
             {
-                bool done = g.Done(S, s);
+                bool done = g.Done(S, s, Fact), fact = Guide.Facts.Contains(s.Id);
                 var row = new DockPanel();
                 var tick = new CheckBox { IsChecked = done, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 8, 0), Focusable = false, ToolTip = Loc.T("wel.done") };
                 tick.Click += (o, e) => { g.Mark(S, s, tick.IsChecked == true); Refresh(); };
+                if (fact) { tick.IsHitTestVisible = false; row.Background = System.Windows.Media.Brushes.Transparent; row.ToolTip = Loc.T("wel.itself"); }
                 row.Children.Add(tick.DockTo(Dock.Left));
                 var t = new StackPanel();
                 var title = Text(Loc.T(s.TitleKey), "text", 14);
@@ -388,10 +419,11 @@ namespace ArtCore.Notepad
                 text.LineHeight = 19;
                 text.Margin = new Thickness(0, 3, 0, 0);
                 t.Children.Add(text);
+                if (fact && done) { var now = Text(Loc.T("wel.now", _w.GuideFact(s.Id)), "accent", 13); now.Margin = new Thickness(0, 5, 0, 0); t.Children.Add(now); }
                 if (s.Command.Length > 0)
                 {
                     var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 9, 0, 0) };
-                    var b = Ui.TextButton(_w.CommandTitle(s.Command), () => { g.Mark(S, s, true); Refresh(); _w.Run(s.Command); }, !done);
+                    var b = Ui.TextButton(_w.CommandTitle(s.Command), () => { if (!fact && !Guide.Results.Contains(s.Id)) { g.Mark(S, s, true); Refresh(); } _w.Run(s.Command); }, !done);
                     b.Margin = new Thickness(0, 0, 10, 0);
                     line.Children.Add(b);
                     if (_w.KeysFor(s.Command).Length > 0) line.Children.Add(Ui.KeyCap(_w.KeysFor(s.Command)));
