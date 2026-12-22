@@ -53,7 +53,7 @@ namespace ArtCore.Notepad
                     await Task.WhenAny(UpdateIndex(), Task.Delay(3000));
                     project = _index.Find;
                 }
-                bool vars = S.CheckVars, unused = S.CheckUnused, args = S.CheckArgs, langs = lang.Id == "php" && S.CheckLang && S.Folder.Length > 0 && d.Path.StartsWith(S.Folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) && text.Contains("$lang->");
+                bool vars = S.CheckVars, unused = S.CheckUnused, args = S.CheckArgs, langs = lang.Id == "php" && S.CheckLang && S.Folder.Length > 0 && d.Path.StartsWith(S.Folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
                 var root = S.Folder;
                 try
                 {

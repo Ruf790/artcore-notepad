@@ -100,7 +100,7 @@ namespace ArtCore.Notepad
                         if (!lines.TryGetValue(x.Path, out var all)) lines[x.Path] = all = t.Split('\n');
                         var raw = all[Math.Min(x.Line, all.Length) - 1].Trim();
                         var text = raw.Length > 300 ? raw.Substring(0, 300) : raw;
-                        var word = x.Kind == "string" ? x.Name.Substring(x.Name.IndexOf('\'') + 1).TrimEnd(']', '\'') : x.Name;
+                        var word = x.Kind == "string" ? Regex.Match(x.Name, @"[^'.>]+(?='?[\])]*$)").Value : x.Name;
                         int s = Math.Max(0, text.IndexOf(word, StringComparison.Ordinal)), at = x.Length > 0 ? x.Start : LineStart(t, x.Line);
                         l.Add(new FileHit { Path = x.Path, Line = x.Line, Text = text, Start = s, Length = Math.Min(word.Length, text.Length - s), Index = at, MatchLength = x.Length, Note = Loc.T("dead." + x.Kind), Review = "dead:" + x.Kind, Tag = x });
                     }
@@ -133,7 +133,7 @@ namespace ArtCore.Notepad
             var p = FixOf();
             if (p == null || _langs == null) return false;
             var f = p.Fix.Split('\t');
-            var w = new TranslateWindow(this, _langs, f[1], f[2]);
+            var w = new TranslateWindow(this, _langs, f[1], f[2], TextOf(Cur!));
             w.ShowDialog();
             if (w.Texts != null) AddStrings(f[1], f[2], w.Texts);
             return true;
@@ -146,8 +146,8 @@ namespace ArtCore.Notepad
             var work = new List<(string path, byte[] old, byte[] now, string text, Doc? doc)>();
             foreach (var x in texts)
             {
-                var file = ix.FileOf(x.Key, group);
-                if (file == null) { Info(Loc.T("fix.noFile", x.Key, group)); return false; }
+                var file = ix.FileOf(x.Key, group, key, TextOf(Cur!));
+                if (file == null) { Info(Loc.T("fix.noFile", x.Key, LangIndex.Show(group, key))); return false; }
                 var name = x.Key + "\\" + file.Relative;
                 var doc = _docs.FirstOrDefault(d => Same(d.Path, file.Path) && d.Loaded);
                 try
@@ -157,7 +157,7 @@ namespace ArtCore.Notepad
                     if (l.Lossy) { Info(Loc.T("fix.lossy", name)); return false; }
                     var before = doc != null ? TextOf(doc) : l.Text;
                     var now = LangIndex.Add(before, group, key, x.Value, TextFile.EolString(TextFile.DetectEol(before, Eol.Lf)));
-                    if (now == null) { Info(Loc.T("fix.noFile", x.Key, group)); return false; }
+                    if (now == null) { Info(Loc.T("fix.noFile", x.Key, LangIndex.Show(group, key))); return false; }
                     if (!l.Encoding.CanEncode(now)) { Info(Loc.T("fix.encoding", name)); return false; }
                     work.Add((file.Path, data, l.Encoding.Encode(now), now, doc));
                 }
@@ -249,9 +249,9 @@ namespace ArtCore.Notepad
     {
         public Dictionary<string, string>? Texts;
 
-        public TranslateWindow(Window owner, LangIndex ix, string group, string key) : base(owner, Loc.T("fix.lang"), 560)
+        public TranslateWindow(Window owner, LangIndex ix, string group, string key, string from) : base(owner, Loc.T("fix.lang"), 560)
         {
-            var code = Ui.Label("$lang->" + group + "['" + key + "']", "accent", 13);
+            var code = Ui.Label(LangIndex.Show(group, key), "accent", 13);
             code.FontFamily = new System.Windows.Media.FontFamily("Consolas");
             Body.Children.Add(code);
             var no = ix.Without(group, key);
@@ -259,7 +259,7 @@ namespace ArtCore.Notepad
             string have = "";
             foreach (var l in ix.Languages.Except(no))
             {
-                var f = ix.FileOf(l, group);
+                var f = ix.FileOf(l, group, key, from);
                 try { if (f != null && LangFiles.Read(TextFile.Load(f.Path).Text, false).TryGetValue(key, out var v)) have = v.value; } catch (IOException) { }
                 if (have.Length > 0) { var t = Ui.Label(l + ": " + have, "muted", 12); t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 6, 0, 0); Body.Children.Add(t); }
             }
@@ -269,6 +269,7 @@ namespace ArtCore.Notepad
                 var r = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
                 var t = Ui.Label(l);
                 t.Width = 100;
+                t.ToolTip = r.ToolTip = ix.FileOf(l, group, key, from)?.Path;
                 r.Children.Add(t.DockTo(Dock.Left));
                 r.Children.Add(boxes[l] = new TextBox { Text = have });
                 Body.Children.Add(r);

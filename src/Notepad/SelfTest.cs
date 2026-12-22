@@ -1583,8 +1583,8 @@ namespace ArtCore.Notepad
             var pieces = Enumerable.Range(0, 60).Select(i => (byte)(i * 13)).ToArray();
             string str(string x) => Encoding.UTF8.GetByteCount(x) + ":" + x;
             string file(string path, long len) => "d6:lengthi" + len + "e4:pathl" + string.Concat(path.Split('/').Select(str)) + "ee";
-            var info = B("d5:filesl" + file("CD1/01 - Intro.flac", 31457280) + file("CD1/02 - Hardcore.flac", 52428800) + file("CD2/01 - Gabber.flac", 41943040) + file("cover.jpg", 524288) + file("info.nfo", 2048) + "e4:name" + str("ArtCore Gangsta — Hardcore 2026") + "12:piece lengthi4194304e6:pieces60:").Concat(pieces).Concat(B("7:privatei1e6:source" + str("ACG") + "e")).ToArray();
-            var bytes = B("d8:announce" + str("http://artcore-gangsta.eu/announce.php?passkey=old") + "7:comment" + str("Релиз для теста") + "10:created by" + str("ArtCore Client 1.0") + "13:creation datei1766000000e4:info").Concat(info).Concat(B("e")).ToArray();
+            var info = B("d5:filesl" + file("CD1/01 - Intro.flac", 31457280) + file("CD1/02 - Hardcore.flac", 52428800) + file("CD2/01 - Gabber.flac", 41943040) + file("cover.jpg", 524288) + file("info.nfo", 2048) + "e4:name" + str("Sample Records — Hardcore 2026") + "12:piece lengthi4194304e6:pieces60:").Concat(pieces).Concat(B("7:privatei1e6:source" + str("ACG") + "e")).ToArray();
+            var bytes = B("d8:announce" + str("http://tracker-of.example/announce.php?passkey=old") + "7:comment" + str("Релиз для теста") + "10:created by" + str("ArtCore Client 1.0") + "13:creation datei1766000000e4:info").Concat(info).Concat(B("e")).ToArray();
             File.WriteAllBytes(P("hardcore.torrent"), bytes);
             var hash = TorrentFile.Load(bytes).InfoHash;
             ok("a .torrent does not open as text", Open(P("hardcore.torrent")) == null && Torrents.Count == 1 && !_docs.Any(x => x.Name == "hardcore.torrent"));
@@ -1593,11 +1593,11 @@ namespace ArtCore.Notepad
             {
                 tw.WindowStartupLocation = WindowStartupLocation.Manual; tw.Left = 260; tw.Top = 30;
                 await Idle(600);
-                eq("its announce", "http://artcore-gangsta.eu/announce.php?passkey=old", tw.Announce.Text);
+                eq("its announce", "http://tracker-of.example/announce.php?passkey=old", tw.Announce.Text);
                 var top = tw.Tree.Items.OfType<TreeViewItem>().FirstOrDefault();
                 ok("the tree of files", top != null && top.Items.Count == 4, top?.Items.Count);
-                tw.Announce.Text = "https://artcore-gangsta.eu/announce.php?passkey=new";
-                tw.Trackers.Text = "https://artcore-gangsta.eu/announce.php?passkey=new\r\n\r\nudp://tracker.example:6969";
+                tw.Announce.Text = "https://tracker-of.example/announce.php?passkey=new";
+                tw.Trackers.Text = "https://tracker-of.example/announce.php?passkey=new\r\n\r\nudp://tracker.example:6969";
                 await Idle(300);
                 await Shot("52-dark-torrent");
                 ok("saved", tw.Save(tw.Path), tw.State);
@@ -2028,7 +2028,7 @@ namespace ArtCore.Notepad
             ok("a missing translation is a warning", page.Problems.Count(p => p.Fix.Length > 0) == 1 && page.Problems.First(p => p.Fix.Length > 0).Line == 5, string.Join(" | ", page.Problems.Select(p => p.Line + " " + p.Message)));
             Sci.GoToLine(4);
             ok("it can be fixed from its line", FixOf()?.Fix == "lang\tbrowse\tnew_text");
-            var tw = new TranslateWindow(this, _langs!, "browse", "new_text") { WindowStartupLocation = WindowStartupLocation.Manual, Left = Left + 380, Top = Top + 300 };
+            var tw = new TranslateWindow(this, _langs!, "browse", "new_text", "") { WindowStartupLocation = WindowStartupLocation.Manual, Left = Left + 380, Top = Top + 300 };
             tw.Show();
             await Shot("76-dark-translation");
             tw.Close();
@@ -2061,7 +2061,7 @@ namespace ArtCore.Notepad
 
             if (File.Exists(PhpScratch.FilePath)) File.Delete(PhpScratch.FilePath);
             OpenScratch();
-            ok("the scratch is a tab", IsScratch(Cur) && Sci.Text.Contains("global.php"));
+            ok("the scratch is a tab", IsScratch(Cur) && Sci.Text.Contains("config.php"));
             if (ExeOf("php").Length > 0)
             {
                 var got = await RunPhp();
@@ -2094,7 +2094,7 @@ namespace ArtCore.Notepad
 
         const string PhpSample = @"<?php
 /**
- * ArtCore Tracker - список раздач
+ * Пример сайта - список раздач
  * Фильтр по категории, поиск и постраничный вывод
  */
 declare(strict_types=1);
