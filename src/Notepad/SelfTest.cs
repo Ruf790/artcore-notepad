@@ -1583,7 +1583,7 @@ namespace ArtCore.Notepad
             var pieces = Enumerable.Range(0, 60).Select(i => (byte)(i * 13)).ToArray();
             string str(string x) => Encoding.UTF8.GetByteCount(x) + ":" + x;
             string file(string path, long len) => "d6:lengthi" + len + "e4:pathl" + string.Concat(path.Split('/').Select(str)) + "ee";
-            var info = B("d5:filesl" + file("CD1/01 - Intro.flac", 31457280) + file("CD1/02 - Hardcore.flac", 52428800) + file("CD2/01 - Gabber.flac", 41943040) + file("cover.jpg", 524288) + file("info.nfo", 2048) + "e4:name" + str("ArtCore Gangsta — Hardcore 2026") + "12:piece lengthi4194304e6:pieces60:").Concat(pieces).Concat(B("7:privatei1e6:source" + str("ACG") + "e")).ToArray();
+            var info = B("d5:filesl" + file("CD1/01 - Intro.flac", 31457280) + file("CD1/02 - Hardcore.flac", 52428800) + file("CD2/01 - Gabber.flac", 41943040) + file("cover.jpg", 524288) + file("info.nfo", 2048) + "e4:name" + str("Sample Records — Hardcore 2026") + "12:piece lengthi4194304e6:pieces60:").Concat(pieces).Concat(B("7:privatei1e6:source" + str("ACG") + "e")).ToArray();
             var bytes = B("d8:announce" + str("http://tracker-of.example/announce.php?passkey=old") + "7:comment" + str("Релиз для теста") + "10:created by" + str("ArtCore Client 1.0") + "13:creation datei1766000000e4:info").Concat(info).Concat(B("e")).ToArray();
             File.WriteAllBytes(P("hardcore.torrent"), bytes);
             var hash = TorrentFile.Load(bytes).InfoHash;
