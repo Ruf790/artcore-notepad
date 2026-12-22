@@ -18,16 +18,22 @@ namespace ArtCore.Notepad.Core
     /// <summary>What the functions of the project do with their parameters: found in a first pass over all the files.</summary>
     public sealed class SecuritySummary
     {
-        internal sealed class Fn { public ulong Returns; public readonly Dictionary<string, ulong> Sinks = new Dictionary<string, ulong>(); public int Seen; }
+        /// <summary>Parts = "return [$where, $params];" by place. Tests = parameters that the function only says yes or no about. Guards = parameters it stops for.</summary>
+        internal sealed class Fn { public ulong Returns, Tests, Guards; public ulong[]? Parts; public readonly Dictionary<string, ulong> Sinks = new Dictionary<string, ulong>(); public int Seen; }
         internal readonly Dictionary<string, Fn> All = new Dictionary<string, Fn>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>The same name in several classes: only what they all do counts.</summary>
-        internal void Add(string name, ulong returns, Dictionary<string, ulong> sinks)
+        internal void Add(string name, ulong returns, Dictionary<string, ulong> sinks, ulong[]? parts, ulong tests, ulong guards)
         {
             lock (All)
             {
-                if (!All.TryGetValue(name, out var f)) { All[name] = f = new Fn { Returns = returns }; foreach (var s in sinks) f.Sinks[s.Key] = s.Value; }
-                else { f.Returns &= returns; foreach (var k in f.Sinks.Keys.ToList()) f.Sinks[k] &= sinks.TryGetValue(k, out var v) ? v : 0; }
+                if (!All.TryGetValue(name, out var f)) { All[name] = f = new Fn { Returns = returns, Parts = parts, Tests = tests, Guards = guards }; foreach (var s in sinks) f.Sinks[s.Key] = s.Value; }
+                else
+                {
+                    f.Returns &= returns; f.Tests &= tests; f.Guards &= guards;
+                    f.Parts = f.Parts == null || parts == null || f.Parts.Length != parts.Length ? null : f.Parts.Zip(parts, (x, y) => x & y).ToArray();
+                    foreach (var k in f.Sinks.Keys.ToList()) f.Sinks[k] &= sinks.TryGetValue(k, out var v) ? v : 0;
+                }
                 f.Seen++;
             }
         }
@@ -62,10 +68,13 @@ namespace ArtCore.Notepad.Core
             public ulong T;
             public string? From;
             public int Pos;
-            public Val(ulong t, string? from, int pos) { T = t; From = from; Pos = pos; }
-            public Val Only(ulong mask) => new Val(T & All(mask), From, Pos);
-            public Val Escaped() => new Val(T & ~All(Sql) | (T & All(Sql)) << 1, From, Pos);
-            public static Val operator +(Val a, Val b) => a.T == 0 ? b : b.T == 0 ? a : new Val(a.T | b.T, (a.T & 63) != 0 || (b.T & 63) == 0 ? a.From : b.From, (a.T & 63) != 0 || (b.T & 63) == 0 ? a.Pos : b.Pos);
+            /// <summary>An array whose keys are written in the program: array_keys() of it is no danger.</summary>
+            public bool Keys;
+            public Val(ulong t, string? from, int pos) { T = t; From = from; Pos = pos; Keys = false; }
+            public Val Fixed(bool keys) { var v = this; v.Keys = keys; return v; }
+            public Val Only(ulong mask) => new Val(T & All(mask), From, Pos).Fixed(Keys);
+            public Val Escaped() => new Val(T & ~All(Sql) | (T & All(Sql)) << 1, From, Pos).Fixed(Keys);
+            public static Val operator +(Val a, Val b) => a.T == 0 ? b : b.T == 0 ? a : new Val(a.T | b.T, (a.T & 63) != 0 || (b.T & 63) == 0 ? a.From : b.From, (a.T & 63) != 0 || (b.T & 63) == 0 ? a.Pos : b.Pos).Fixed(a.Keys && b.Keys);
         }
 
         static HashSet<string> Set(string s) => new HashSet<string>(s.Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
@@ -81,7 +90,8 @@ namespace ArtCore.Notepad.Core
         static readonly HashSet<string> Queries = Set("mysql_query mysqli_query mysqli_multi_query mysqli_real_query mysqli_prepare mysql_unbuffered_query pg_query sqlite_query sql_query query exec multi_query real_query write_query query_first unbuffered_query prepare simple_select delete_query update_query insert_query replace_query insert_query_multi get_var get_row get_results get_col");
         static readonly HashSet<string> Files = Set("file_get_contents fopen readfile file unlink rmdir mkdir opendir scandir copy rename touch chmod file_put_contents simplexml_load_file parse_ini_file show_source highlight_file imagecreatefromjpeg imagecreatefrompng imagecreatefromgif move_uploaded_file glob symlink");
         static readonly HashSet<string> Commands = Set("exec system shell_exec passthru popen proc_open pcntl_exec");
-        static readonly HashSet<string> Tests = Set("is_numeric is_int ctype_digit ctype_alnum ctype_alpha ctype_xdigit in_array array_key_exists validate_email_format checkdate file_exists is_file is_dir verify_post_check is_member my_validate_url validate_utf8_string");
+        static readonly HashSet<string> Tests = Set("is_numeric is_int ctype_digit ctype_alnum ctype_alpha ctype_xdigit in_array array_key_exists validate_email_format checkdate file_exists is_file is_dir verify_post_check is_member my_validate_url validate_utf8_string table_exists field_exists");
+        static readonly HashSet<string> KeepKeys = Set("array_merge array_filter array_slice array_reverse array_unique array_replace array_map");
         static readonly HashSet<string> Casts = Set("int integer float double real bool boolean");
         static readonly HashSet<string> NotCalls = Set("if while for foreach switch return echo print and or xor not function fn isset empty unset list array include include_once require require_once match catch declare exit die new clone use static global elseif else do try finally throw case default const class interface trait enum abstract final public protected private var extends implements instanceof goto namespace yield from as insteadof");
         static readonly HashSet<string> Sources = Set("$_GET $_POST $_REQUEST $_COOKIE $HTTP_GET_VARS $HTTP_POST_VARS $HTTP_COOKIE_VARS");
@@ -94,6 +104,13 @@ namespace ArtCore.Notepad.Core
         readonly List<(string name, int from, int to, int bodyFrom, int bodyTo)> _functions = new List<(string, int, int, int, int)>();
         Dictionary<string, Val> _v = new Dictionary<string, Val>();
         Val _returns;
+        Val[]? _parts;                  // of the "return" statements so far
+        bool _noParts;
+        Val[]? _gave;                   // what the function that was called last gives back, by place
+        ulong _tests, _guards;
+        readonly Dictionary<string, int> _params = new Dictionary<string, int>();
+        /// <summary>$ok = preg_match('/^\w+$/', $page): a question about $ok is one about $page.</summary>
+        readonly Dictionary<string, List<string>> _flags = new Dictionary<string, List<string>>();
         Dictionary<string, ulong>? _reach;
         int _deep;
         bool _quiet;
@@ -133,7 +150,7 @@ namespace ArtCore.Notepad.Core
                 if (f.name.Length == 0) continue;
                 p._reach = new Dictionary<string, ulong>();
                 p.Function(f);
-                sum.Add(f.name, p._returns.T & ~63UL, p._reach);
+                sum.Add(f.name, p._returns.T & ~63UL, p._reach, p._noParts ? null : p._parts?.Select(x => x.T & ~63UL).ToArray(), p._tests, p._guards);
             }
         }
 
@@ -153,6 +170,7 @@ namespace ArtCore.Notepad.Core
         {
             _v = new Dictionary<string, Val>();
             _returns = default;
+            _parts = null; _noParts = false; _tests = _guards = 0; _params.Clear(); _flags.Clear();
             int n = 1;
             for (int i = f.from; i < f.to; i++)
             {
@@ -162,6 +180,7 @@ namespace ArtCore.Notepad.Core
                 bool number = false;
                 for (int k = i - 1; k >= f.from && !_t[k].Is(","); k--) if (_t[k].Kind == PhpTok.Name && !_t[k].Word("string") && !_t[k].Word("mixed") && !_t[k].Word("array") && !_t[k].Word("null")) number = true;
                 if (!number && n < Slots) _v[_t[i].Text] = new Val(Raw << n * Bits, _t[i].Text, _t[i].Start);
+                if (n < Slots) _params[_t[i].Text] = n;
                 n++;
             }
             Block(f.bodyFrom, f.bodyTo);
@@ -265,7 +284,14 @@ namespace ArtCore.Notepad.Core
                     {
                         int e = To(i + 1, b, ";");
                         var v = Eval(i + 1, e);
-                        if (t.Word("return")) _returns += v;
+                        if (t.Word("return"))
+                        {
+                            _returns += v;
+                            var parts = i + 1 < e && _t[i + 1].Is("[") && _pair[i + 1] == e - 1 && FindOut(i + 2, e - 1, x => x.Is("=>")) < 0 ? Args(i + 2, e - 1).Select(x => Eval(x.a, x.b)).ToArray() : null;
+                            if (parts == null || _parts != null && _parts.Length != parts.Length) _noParts = true;
+                            else _parts = _parts == null ? parts : _parts.Zip(parts, (x, y) => x + y).ToArray();
+                            if (FindOut(i + 1, e, x => x.Is("?")) < 0) foreach (var k in Questions(i + 1, e)) if (_params.TryGetValue(k, out var slot)) _tests |= 1UL << slot;
+                        }
                         stop = true;
                         return e + 1;
                     }
@@ -333,13 +359,16 @@ namespace ArtCore.Notepad.Core
             Eval(i + 2, e);
             bool loop = _t[i].Word("while");
             // is_numeric($id), in_array(…): looked at by the author, in the one branch or the other
+            var asked = Questions(i + 2, e);
             Checked(i + 2, e);
             if (e + 1 < b && _t[e + 1].Is(";")) return e + 2;
             var before = new Dictionary<string, Val>(_v);
-            foreach (var k in Compared(i + 2, e, true)) _v[k] = default;
+            foreach (var k in Compared(i + 2, e, true).Concat(Listed(i + 2, e, true))) _v[k] = default;
             int n = Body(e + 1, b, out var thenStops, out var colon);
             var then = _v;
-            foreach (var k in Compared(i + 2, e, false)) before[k] = default;
+            foreach (var k in Compared(i + 2, e, false).Concat(Listed(i + 2, e, false))) before[k] = default;
+            if (thenStops && FindOut(e + 1, n, x => x.Word("throw") || x.Word("exit") || x.Word("die")) >= 0 || thenStops && _t[e + 1].Is("{") && FindOut(e + 2, Math.Min(b, _pair[e + 1]), x => x.Word("throw") || x.Word("exit") || x.Word("die")) >= 0)
+                foreach (var k in asked) if (_params.TryGetValue(k, out var slot)) _guards |= 1UL << slot;
             if (loop) { _v = thenStops ? before : Join(before, then); return n; }
             _v = new Dictionary<string, Val>(before);
             if (n < b && (_t[n].Word("else") || _t[n].Word("elseif")))
@@ -373,22 +402,100 @@ namespace ArtCore.Notepad.Core
 
         void Checked(int a, int b)
         {
-            for (int i = a; i + 1 < b; i++)
+            foreach (var k in Questions(a, b)) _v[k] = default;
+            foreach (var k in Addresses(a, b)) _v[k] = Get(k, 0).Only(63 & ~(Any | Path));
+        }
+
+        /// <summary>The places for values that a condition looks at closely: in_array($x, …), preg_match('/^\w+$/', $x), a function of the project that does it.</summary>
+        List<string> Questions(int a, int b)
+        {
+            var r = new List<string>();
+            for (int i = a; i < b; i++)
             {
-                if (_t[i].Kind != PhpTok.Name || !_t[i + 1].Is("(")) continue;
-                bool match = _t[i].Word("preg_match");
-                if (!match && !Tests.Contains(_t[i].Text)) continue;
+                if (_t[i].Kind == PhpTok.Var && _flags.TryGetValue(_t[i].Text, out var same) && !(i + 1 < b && (_t[i + 1].Is("[") || _t[i + 1].Is("->") || _t[i + 1].Is("=")))) r.AddRange(same);
+                if (i + 1 >= b || _t[i].Kind != PhpTok.Name || !_t[i + 1].Is("(")) continue;
                 var args = Args(i + 2, Math.Min(b, _pair[i + 1]));
+                bool match = _t[i].Word("preg_match");
+                if (!match && !Tests.Contains(_t[i].Text))
+                {
+                    var f = _known.Get(_t[i].Text);
+                    if (f != null) for (int n = 0; n < args.Count && n < Slots - 1; n++) if ((f.Tests >> (n + 1) & 1) != 0) add(args[n]);
+                    continue;
+                }
                 if (match)
                 {
                     // only a pattern for the whole text says what the text is
-                    if (args.Count < 2 || _t[args[0].a].Kind != PhpTok.String) continue;
-                    var p = _s.Substring(_t[args[0].a].Start, _t[args[0].a].Length).Trim('\'', '"');
-                    if (!Regex.IsMatch(p, @"^.\^.*(\$|\\z|\\Z).\w*$", RegexOptions.Singleline)) continue;
+                    if (args.Count < 2 || !Whole(args[0].a)) continue;
                     args.RemoveAt(0);
                 }
-                if (args.Count > 0) { var k = Key(args[0].a, args[0].b); if (k.Length > 0) _v[k] = default; }
+                if (args.Count > 0) add(args[0]);
             }
+            return r;
+            void add((int a, int b) x) { var k = Asked(x.a, x.b); if (k.Length > 0) r.Add(k); }
+        }
+
+        bool Whole(int at) => _t[at].Kind == PhpTok.String && Regex.IsMatch(_s.Substring(_t[at].Start, _t[at].Length).Trim('\'', '"'), @"^.\^.*(\$|\\z|\\Z).\w*$", RegexOptions.Singleline);
+
+        /// <summary>What a question is about: (string)($_GET['x'] ?? '') and $mybb->get_input('x') are about the same as $_GET['x'], $mybb->input['x'].</summary>
+        string Asked(int a, int b)
+        {
+            for (int guard = 0; guard < 6 && a < b; guard++)
+            {
+                if (_t[a].Is("(") && _pair[a] == a + 2 && _t[a + 1].Kind == PhpTok.Name && a + 3 < b) { a += 3; continue; }
+                int or = FindOut(a, b, t => t.Is("??"));
+                if (or > a) { b = or; continue; }
+                if (_t[a].Is("(") && _pair[a] == b - 1) { a++; b--; continue; }
+                int open = _t[b - 1].Is(")") ? _pair[b - 1] : -1;
+                if (open > a && _t[open - 1].Kind == PhpTok.Name)
+                {
+                    var name = _t[open - 1].Text;
+                    if (name.Equals("get_input", StringComparison.OrdinalIgnoreCase) && _t[a].Text.StartsWith("$mybb", StringComparison.Ordinal) && open + 1 < b && _t[open + 1].Kind == PhpTok.String) return InputKey(open + 1);
+                    if ((open - 1 == a || Escape.Contains(name)) && Args(open + 1, b - 1).Count == 1 && (Escape.Contains(name) || Set("trim strtolower strtoupper strval").Contains(name))) { a = open + 1; b--; continue; }
+                }
+                break;
+            }
+            return Key(a, b);
+        }
+
+        string InputKey(int at) => "$mybb->input['" + _s.Substring(_t[at].Start, _t[at].Length).Trim('\'', '"') + "']";
+
+        /// <summary>isset(TYPES[$x]): in the branch where it is so, $x is one of the names of that list. yes = the condition is true.</summary>
+        List<string> Listed(int a, int b, bool yes)
+        {
+            var r = new List<string>();
+            for (int i = a; i + 1 < b; i++)
+            {
+                if (!_t[i].Word("isset") || !_t[i + 1].Is("(") || (i > a && _t[i - 1].Is("!")) == yes) continue;
+                int e = Math.Min(b, _pair[i + 1]), o = e > 0 && _t[e - 1].Is("]") ? _pair[e - 1] : -1;
+                if (o <= i + 2) continue;
+                // the list itself must not come from outside
+                if (_t[i + 2].Kind == PhpTok.Var && !_t[i + 3].Is("::")) { var list = Key(i + 2, o); if (list.Length == 0 || Sources.Contains(_t[i + 2].Text) || list.StartsWith("$mybb->input", StringComparison.Ordinal) || Get(list, 0).T != 0) continue; }
+                var k = Asked(o + 1, e - 1);
+                if (k.Length > 0) r.Add(k);
+            }
+            return r;
+        }
+
+        /// <summary>An address whose beginning is looked at (str_starts_with($url, '//'), $url[0] !== '/'), or that a function with "safe" in its name agrees to.</summary>
+        List<string> Addresses(int a, int b)
+        {
+            var r = new List<string>();
+            for (int i = a; i < b; i++)
+            {
+                if (_t[i].Kind == PhpTok.Var && i + 5 < b && _t[i + 1].Is("[") && _t[i + 2].Kind == PhpTok.Number && _t[i + 2].Text == "0" && _t[i + 5].Kind == PhpTok.String && _s.Substring(_t[i + 5].Start + 1, 1) == "/") r.Add(_t[i].Text);
+                if (i + 1 >= b || _t[i].Kind != PhpTok.Name || !_t[i + 1].Is("(")) continue;
+                var args = Args(i + 2, Math.Min(b, _pair[i + 1]));
+                var name = _t[i].Text;
+                int at = -1;
+                string str(int k) => _t[args[k].a].Kind == PhpTok.String ? _s.Substring(_t[args[k].a].Start + 1, Math.Max(0, _t[args[k].a].Length - 2)) : "";
+                if (name.Equals("str_starts_with", StringComparison.OrdinalIgnoreCase) && args.Count == 2) { if (!str(1).StartsWith("http", StringComparison.OrdinalIgnoreCase)) at = 0; }
+                else if (name.Equals("preg_match", StringComparison.OrdinalIgnoreCase) && args.Count > 1) { if (Regex.IsMatch(str(0), @"^.\^.*/", RegexOptions.Singleline) && Regex.IsMatch(str(0), @"//|\^/|\\/\\/|\^\\/")) at = 1; }
+                else if (Regex.IsMatch(name, "safe|allowed|local_?ur[il]", RegexOptions.IgnoreCase)) at = 0;
+                if (at < 0 || at >= args.Count) continue;
+                var k = Asked(args[at].a, args[at].b);
+                if (k.Length > 0) r.Add(k);
+            }
+            return r;
         }
 
         // ------------------------------------------------------------------ values
@@ -436,6 +543,8 @@ namespace ArtCore.Notepad.Core
             if (some.T != 0) return some;
             int p = key.IndexOf('[');
             var name = p < 0 ? key : key.Substring(0, p);
+            // the server itself writes these of an uploaded file
+            if (!Sources.Contains(name) && Regex.IsMatch(key, @"\['(tmp_name|error|size)'\]$")) return default;
             if (Sources.Contains(name)) return new Val(Raw, key.Replace("[]", "[…]"), pos);
             if (name == "$_SERVER") return Regex.IsMatch(key, @"\['(HTTP_(?!HOST)\w+|REQUEST_URI|PHP_SELF|QUERY_STRING|PATH_INFO|PATH_TRANSLATED|ORIG_PATH_INFO)'\]") ? new Val(Raw, key, pos) : default;
             if (name == "$_FILES") return Regex.IsMatch(key, @"\['(name|type|full_path)'\]") ? new Val(Raw, key, pos) : default;
@@ -461,7 +570,7 @@ namespace ArtCore.Notepad.Core
             _v[key] = v;
             // the whole has what its elements have
             int p = key.IndexOf('[');
-            if (p > 0 && v.T != 0 && !Sources.Contains(key.Substring(0, p))) { var w = "*" + key.Substring(0, p); _v[w] = (_v.TryGetValue(w, out var o) ? o : default) + v; }
+            if (p > 0 && v.T != 0 && !Sources.Contains(key.Substring(0, p))) { var w = "*" + key.Substring(0, p); _v[w] = (_v.TryGetValue(w, out var o) ? o : default) + v.Fixed(true); }
         }
 
         int FindOut(int a, int b, Func<PhpToken, bool> f)
@@ -492,10 +601,25 @@ namespace ArtCore.Notepad.Core
                 if (l > a) Eval(a, l);
                 int from = i + 1;
                 if (from < b && _t[from].Is("&")) from++;
+                _gave = null;
                 var v = Eval(from, b);
+                var gave = _t[b - 1].Is(")") ? _gave : null;
                 var op = _t[i].Text;
+                if (op == "=" && l == i - 1 && _t[l].Kind == PhpTok.Var) { var about = Questions(from, b); if (about.Count > 0 && FindOut(from, b, x => x.Is("?") || x.Is("??")) < 0) _flags[_t[l].Text] = about; else _flags.Remove(_t[l].Text); }
+                int open = _t[l].Is("[") ? l : _t[l].Word("list") ? l + 1 : -1;
+                if (open >= 0 && gave != null)
+                {
+                    var names = Args(open + 1, Math.Min(i, _pair[open]));
+                    for (int k = 0; k < names.Count; k++) Let(Key(names[k].a, names[k].b), k < gave.Length ? gave[k] : v, false);
+                    return v;
+                }
                 if (_t[l].Is("[") || _t[l].Word("list")) { for (int k = l; k < i; k++) if (_t[k].Kind == PhpTok.Var) Let(_t[k].Text, v, false); }
-                else if (op == "=" || op == ".=" || op == "??=") Let(Key(l, i), v, op != "=");
+                else if (op == "=" || op == ".=" || op == "??=")
+                {
+                    var key = Key(l, i);
+                    int last = key.EndsWith("[]", StringComparison.Ordinal) && _t[i - 1].Is("]") ? _pair[i - 1] : -1;
+                    Let(key, last < 0 ? v : v.Fixed(last + 1 == i - 1 || Eval(last + 1, i - 1).T == 0), op != "=");
+                }
                 else Let(Key(l, i), default, false);
                 return v;
             }
@@ -517,8 +641,10 @@ namespace ArtCore.Notepad.Core
                 var cond = Eval(a, i);
                 var keep = new Dictionary<string, Val>(_v);
                 Checked(a, i);
-                foreach (var k in Compared(a, i, true)) _v[k] = default;
+                foreach (var k in Compared(a, i, true).Concat(Listed(a, i, true))) _v[k] = default;
                 var x = c == i + 1 ? cond : Eval(i + 1, c);
+                foreach (var k in Listed(a, i, true)) if (keep.TryGetValue(k, out var old)) _v[k] = old; else _v.Remove(k);
+                foreach (var k in Listed(a, i, false)) _v[k] = default;
                 var y = Eval(c + 1, b);
                 _v = keep;
                 return x + y;
@@ -614,7 +740,7 @@ namespace ArtCore.Notepad.Core
                 var r = Eval(a + 1, e);
                 return e + 1 < b ? Chain(r, "", e + 1, b) : r;
             }
-            if (t.Is("[")) { int e = Math.Min(b, _pair[a]); var r = default(Val); foreach (var (x, y) in Args(a + 1, e)) r += Eval(x, y); return e + 1 < b ? Chain(r, "", e + 1, b) : r; }
+            if (t.Is("[")) { int e = Math.Min(b, _pair[a]); var r = default(Val); bool keys = true; foreach (var (x, y) in Args(a + 1, e)) { var w0 = Eval(x, y); int g = FindOut(x, y, z => z.Is("=>")); if (g >= 0) { var name = Eval(x, g); if (name.T != 0) { keys = false; r += name; } } else if (_t[x].Is("...") && !w0.Keys) keys = false; r += w0; } r = r.Fixed(keys); return e + 1 < b ? Chain(r, "", e + 1, b) : r; }
             if (t.Kind == PhpTok.Var)
             {
                 int i = a + 1;
@@ -711,6 +837,7 @@ namespace ArtCore.Notepad.Core
             var v = args.Select(x => Eval(x.a, x.b)).ToList();
             Val all() => v.Aggregate(default(Val), (x, y) => x + y);
             bool method = on.Length > 0;
+            _gave = null;
             void sink(string kind, int i, ulong mask) { if (i < args.Count) Sink(kind, v[i], args[i].a, args[i].b, mask, name + "()"); }
 
             // --- where it ends up
@@ -757,15 +884,18 @@ namespace ArtCore.Notepad.Core
             {
                 bool number = args.Count > 1 && Regex.IsMatch(_s.Substring(_t[args[1].a].Start, _t[args[1].b - 1].Start + _t[args[1].b - 1].Length - _t[args[1].a].Start), @"INPUT_(INT|FLOAT|BOOL)|^[134]$");
                 var arg = args.Count > 0 && _t[args[0].a].Kind == PhpTok.String ? _s.Substring(_t[args[0].a].Start, _t[args[0].a].Length) : "…";
+                if (args.Count > 0 && _t[args[0].a].Kind == PhpTok.String && _v.TryGetValue(InputKey(args[0].a), out var known) && known.T == 0) return default;
                 return number || _known.IsClean(arg.Trim('\'', '"')) ? default : new Val(Raw, "$mybb->get_input(" + arg + ")", _t[at].Start);
             }
             if (!method && name.Equals("filter_input", StringComparison.OrdinalIgnoreCase)) return args.Count < 3 ? new Val(Raw, "filter_input()", _t[at].Start) : default;
             if (method && name.Equals("prepare", StringComparison.OrdinalIgnoreCase)) return default;          // the values go apart from the query
+            // the parser of MyBB makes the text safe itself, unless it is told to let HTML through
+            if (method && name.Equals("parse_message", StringComparison.OrdinalIgnoreCase) && !Regex.IsMatch(_s, @"allow_html['""]\s*(=>|\]\s*=)\s*(?!\s|0|false|'0'|""0"")", RegexOptions.IgnoreCase)) return all().Only(63 & ~Html);
             if (Escape.Contains(name)) return all().Escaped();
             if (name.Equals("quote", StringComparison.OrdinalIgnoreCase)) return all().Only(63 & ~(Sql | Esc));
             if (!method)
             {
-                if (HtmlSafe.Contains(name)) { var x = all(); return name.IndexOf("url", StringComparison.OrdinalIgnoreCase) >= 0 || name == "http_build_query" ? x.Only(Any) : x.Only(63 & ~Html); }
+                if (HtmlSafe.Contains(name)) { var x = all(); if (name.EndsWith("urlencode", StringComparison.OrdinalIgnoreCase) || name.Equals("http_build_query", StringComparison.OrdinalIgnoreCase)) return default; return name.IndexOf("url", StringComparison.OrdinalIgnoreCase) >= 0 ? x.Only(Any) : x.Only(63 & ~Html); }
                 if (name.Equals("basename", StringComparison.OrdinalIgnoreCase)) return all().Only(63 & ~Path);
                 if (name.StartsWith("escapeshell", StringComparison.OrdinalIgnoreCase)) return all().Only(63 & ~Cmd);
                 if (name.Equals("file_get_contents", StringComparison.OrdinalIgnoreCase) && args.Count > 0 && _t[args[0].a].Kind == PhpTok.String && _s.Substring(_t[args[0].a].Start, _t[args[0].a].Length).Contains("php://input")) return new Val(Raw, "php://input", _t[at].Start);
@@ -790,7 +920,8 @@ namespace ArtCore.Notepad.Core
                     if (args.Count > o) { var digits = o == 2 && _t[args[0].a].Kind == PhpTok.String && !Regex.IsMatch(_s.Substring(_t[args[0].a].Start, _t[args[0].a].Length), @"\(\.|\(\[\^|\\S|\\D|\\W"); Let(Key(args[o].a, args[o].b), digits ? default : v[from], false); }
                     return default;
                 }
-                if (Through.Contains(name)) return all();
+                if (name.Equals("array_keys", StringComparison.OrdinalIgnoreCase) && v.Count > 0 && v[0].Keys) return default;
+                if (Through.Contains(name)) { var x = all(); return x.Fixed(x.Keys && KeepKeys.Contains(name)); }
             }
             // a function of the project: as the first pass saw it
             var fn = _known.Get(name);
@@ -802,17 +933,23 @@ namespace ArtCore.Notepad.Core
                     if (m == 0) continue;
                     Sink(s.Key, v[i], args[i].a, args[i].b, m, name + "()");
                 }
-            var r = default(Val);
-            for (int i = 0; i < args.Count && i < Slots - 1; i++)
+            for (int i = 0; i < args.Count && i < Slots - 1; i++) if ((fn.Guards >> (i + 1) & 1) != 0) { var k = Asked(args[i].a, args[i].b); if (k.Length > 0) _v[k] = default; }
+            Val give(ulong returns)
             {
-                ulong m = fn.Returns >> (i + 1) * Bits & 63;
-                if (m == 0) continue;
-                // what was raw may come out escaped: then the function passes "escaped" for "raw"
-                var x = v[i].Only(m & ~Esc);
-                if ((m & Esc) != 0 && (m & Sql) == 0) x += v[i].Only(Sql).Escaped();
-                r += x;
+                var r = default(Val);
+                for (int i = 0; i < args.Count && i < Slots - 1; i++)
+                {
+                    ulong m = returns >> (i + 1) * Bits & 63;
+                    if (m == 0) continue;
+                    // what was raw may come out escaped: then the function passes "escaped" for "raw"
+                    var x = v[i].Only(m & ~Esc);
+                    if ((m & Esc) != 0 && (m & Sql) == 0) x += v[i].Only(Sql).Escaped();
+                    r += x.Fixed(false);
+                }
+                return r;
             }
-            return r;
+            _gave = fn.Parts?.Select(give).ToArray();
+            return give(fn.Returns);
         }
 
         /// <summary>sprintf: what goes into %d is a number; '%s' stands between quotes.</summary>

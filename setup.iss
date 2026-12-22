@@ -2,7 +2,7 @@
 ; Build: run build.bat (dotnet build first, then this script). Expects the program in dist\ArtCoreNotepad\.
 
 #define AppName      "ArtCore Notepad"
-#define AppVersion   "3.7.0"
+#define AppVersion   "3.7.1"
 #define AppPublisher "ArtCore"
 #define AppURL       "https://github.com/Ruf790/artcore-notepad"
 #define AppExe       "ArtCoreNotepad.exe"
