@@ -2007,6 +2007,78 @@ namespace ArtCore.Notepad
             ok("no such program", _infos.Children.Count == 1);
             File.Delete(OwnCommand.FilePath);
             OwnAgain();
+            _infos.Children.Clear();
+
+            // ---------------------------------------------------------- 3.8: translations, unused code, reviewed findings, scratch
+            Directory.CreateDirectory(P("include/languages/english"));
+            Directory.CreateDirectory(P("include/languages/russian"));
+            put("include/languages/english/browse.lang.php", "<?php\n$language['browse'] = array\n(\n\t'title' => 'Torrents',\n\t'forgotten_text' => 'Nobody shows it',\n);\n?>\n");
+            put("include/languages/russian/browse.lang.php", "<?php\n$language['browse'] = array\n(\n\t'title' => 'Раздачи',\n\t'forgotten_text' => 'Никто не показывает',\n);\n?>\n", "windows-1251");
+            put("list.php", "<?php\n$lang->load('browse');\n$id = $_GET['id'];\necho '<h1>' . $lang->browse['title'] . '</h1>';\necho '<p>' . $lang->browse['new_text'] . '</p>';\n$db->query(\"SELECT * FROM torrents WHERE id = $id\");\n");
+            var page = Open(P("list.php"))!;
+            for (int i = 0; i < 60 && page.CheckedVersion != page.Version; i++) await Idle(100);
+            if (page.CheckedVersion != page.Version)
+            {
+                // no php.exe here: only the strings
+                _langs = LangIndex.Read(v, _langs);
+                page.Problems = _langs.Check(TextOf(page));
+                page.CheckedVersion = page.Version;
+                MarkProblems(Sci, page);
+            }
+            ok("a missing translation is a warning", page.Problems.Count(p => p.Fix.Length > 0) == 1 && page.Problems.First(p => p.Fix.Length > 0).Line == 5, string.Join(" | ", page.Problems.Select(p => p.Line + " " + p.Message)));
+            Sci.GoToLine(4);
+            ok("it can be fixed from its line", FixOf()?.Fix == "lang\tbrowse\tnew_text");
+            var tw = new TranslateWindow(this, _langs!, "browse", "new_text") { WindowStartupLocation = WindowStartupLocation.Manual, Left = Left + 380, Top = Top + 300 };
+            tw.Show();
+            await Shot("76-dark-translation");
+            tw.Close();
+            ok("letters that the file cannot hold are refused", !AddStrings("browse", "new_text", new Dictionary<string, string> { ["russian"] = "日本", ["english"] = "x" }) && !File.ReadAllText(P("include/languages/english/browse.lang.php")).Contains("new_text"));
+            _infos.Children.Clear();
+            var ruDoc = Open(P("include/languages/russian/browse.lang.php"))!;
+            Show(page);
+            ok("added to both languages", AddStrings("browse", "new_text", new Dictionary<string, string> { ["russian"] = "Новое", ["english"] = "It's new" }) && Cur == page);
+            var ruText = TextEnc.Get("windows-1251").Decode(File.ReadAllBytes(P("include/languages/russian/browse.lang.php")));
+            ok("the open file keeps its encoding", ruText.Contains("\t'new_text' => 'Новое',\r\n);") && TextOf(ruDoc).Contains("Новое") && !ruDoc.IsDirty, ruText);
+            ok("the other one is written on the disk", File.ReadAllText(P("include/languages/english/browse.lang.php")).Contains("\t'new_text' => 'It\\'s new',\r\n);"));
+            ok("nothing is missing now", LangIndex.Read(v, _langs).Check(TextOf(page)).Count == 0);
+
+            await FindDeadCode();
+            ok("unused: a string and a class method", _ffHits.Any(h => h.Review == "dead:string" && h.Text.Contains("forgotten_text")) && !_ffHits.Any(h => h.Text.Contains("get_torrents") || h.Text.Contains("announce(")), string.Join(" | ", _ffHits.Select(h => h.Review + " " + h.Text)));
+            await Shot("77-dark-unused");
+            await CheckSecurity();
+            int danger = _ffHits.Count;
+            var first = _ffHits.First(h => h.Path.EndsWith("list.php"));
+            ok("the menu of a finding", HitItems(first).Count == 4);
+            Review(first, true);
+            ok("a checked finding leaves the list", _ffHits.Count == danger - 1 && _resTitle.Text.Contains(Loc.T("rev.hidden", 1)), _resTitle.Text);
+            await CheckSecurity();
+            ok("and stays away the next time", _ffHits.Count == danger - 1 && !_ffHits.Any(h => h.Path.EndsWith("list.php")), _ffHits.Count);
+            _resReviewed = true;
+            RefreshHits(0);
+            ok("it can be shown again", _ffHits.Count == danger);
+            Review(_ffHits.First(h => h.Path.EndsWith("list.php")), false);
+            ok("and taken back", Reviewed.Of(v).Count == 0);
+
+            if (File.Exists(PhpScratch.FilePath)) File.Delete(PhpScratch.FilePath);
+            OpenScratch();
+            ok("the scratch is a tab", IsScratch(Cur) && Sci.Text.Contains("global.php"));
+            if (ExeOf("php").Length > 0)
+            {
+                var got = await RunPhp();
+                ok("the scratch runs", got.Contains("1.5 MB"), got);
+                await Shot("78-dark-scratch");
+                Sci.ReplaceAllText("<?php\necho getcwd(), \"\\n\", $_SERVER['REMOTE_ADDR'], \"\\nпривет\\n\";\n\nno_such_function();\n");
+                got = await RunPhp();
+                ok("in the folder of the project, mistakes name the line", got.Contains(v) && got.Contains("127.0.0.1") && got.Contains("привет") && got.Contains(Loc.T("scr.name") + ":4") && !got.Contains("acn-scratch"), got);
+                Show(page);
+                Sci.ReplaceAllText("<?php\n\n$a = strlen('кот');\n");
+                Sci.Select(TextByte("strlen"), TextByte(";"));
+                got = await RunPhp();
+                ok("the value of a selected expression", got.Trim() == "int(6)", got);
+                Sci.Call(M.GotoPos, 0);
+                ok("a page is not run as a whole", await RunPhp() == "");
+            }
+            else SelfTest.Note("no php here: the scratch was not run");
             HideBottom();
             answer = 1;
             foreach (var x in _docs.Except(keep).ToList()) CloseDoc(x);

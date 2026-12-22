@@ -53,13 +53,15 @@ namespace ArtCore.Notepad
                     await Task.WhenAny(UpdateIndex(), Task.Delay(3000));
                     project = _index.Find;
                 }
-                bool vars = S.CheckVars, unused = S.CheckUnused, args = S.CheckArgs;
+                bool vars = S.CheckVars, unused = S.CheckUnused, args = S.CheckArgs, langs = lang.Id == "php" && S.CheckLang && S.Folder.Length > 0 && d.Path.StartsWith(S.Folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) && text.Contains("$lang->");
+                var root = S.Folder;
                 try
                 {
                     found = await Task.Run(() =>
                     {
                         var r = exe.Length > 0 || tool.Length == 0 ? Checks.Run(lang, text, exe) : new List<Problem>();
                         if (functions != null && !r.Any(p => !p.Warning)) r.AddRange(PhpDeep(text, functions, project, vars, unused, args));
+                        if (langs && !r.Any(p => !p.Warning)) { _langs = LangIndex.Read(root, _langs); r.AddRange(_langs.Check(text)); }
                         if (node.Length > 0) r.AddRange(Checks.PageScripts(text, node));
                         return r.OrderBy(p => p.Start).ToList();
                     });
@@ -176,7 +178,9 @@ namespace ArtCore.Notepad
             }
         }
 
-        static string Tip(Doc d, int line) => string.Join("\n", d.Problems.Where(p => p.Line - 1 == line).Select(p => p.Message).Distinct());
+        static string Tip(Doc d, int line) => string.Join("\n", d.Problems.Where(p => p.Line - 1 == line).Select(p => p.Message + (p.Fix.Length > 0 && _fixKeys.Length > 0 ? "  (" + _fixKeys + ")" : "")).Distinct());
+        /// <summary>The keys of "Fix…", for the tips.</summary>
+        static string _fixKeys = "";
 
         bool ProblemTip(EditorView v, int pos)
         {

@@ -1814,7 +1814,7 @@ namespace ArtCore.Notepad.Tests
             // names that are put together in the code
             foreach (var k in new[] { "problems", "output", "terminal", "results", "db", "log" }) A.True(Loc.Both("bot." + k).Length == 2, k);
             foreach (var k in new[] { "terminal", "results", "db", "log" }) A.True(Loc.Both("bot.none." + k).Length == 2, k);
-            foreach (var k in new[] { "cursors", "piece", "own", "hover", "peek", "changes", "search", "layout", "zen", "tabs", "editors", "panel", "status", "settings", "guides" }) A.True(Loc.Both("news." + k).Length == 2 && Loc.Both("news." + k + "Text").Length == 2, k);
+            foreach (var k in new[] { "scratch", "dead", "strings", "review", "cursors", "piece", "own", "hover", "peek", "changes", "search", "layout", "zen", "tabs", "editors", "panel", "status", "settings", "guides" }) A.True(Loc.Both("news." + k).Length == 2 && Loc.Both("news." + k + "Text").Length == 2, k);
             foreach (var k in new[] { "welcome", "settings" }) A.True(Loc.Both("page." + k).Length == 2, k);
             var first = Guide.All[0];
             first.Mark(s, first.Steps[1], true);
@@ -1918,6 +1918,87 @@ namespace ArtCore.Notepad.Tests
             places["file"] = "";
             A.True(c.Fill(places, out no) == null && no == "{file}");
             A.True(OwnCommand.SafeForBatch(@"D:\site\a b.php") && !OwnCommand.SafeForBatch("a & calc") && !OwnCommand.SafeForBatch("%PATH%"));
+        }
+
+        // ------------------------------------------------------------------ 3.8
+
+        static string Project38()
+        {
+            var d = Path.Combine(_tmp, "p38");
+            if (Directory.Exists(d)) Directory.Delete(d, true);
+            void put(string n, string t) { var f = Path.Combine(d, n); Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, t); }
+            put("include/languages/english/browse.lang.php", "<?php\n$language['browse'] = array\n(\n\t'title' => 'Title',\n\t'old'   => 'Old one',\n\t'state_on' => 'On'   // the last\n);\n?>");
+            put("include/languages/russian/browse.lang.php", "<?php\r\n$language['browse'] = [\r\n    'title' => 'Заголовок', 'x' => ['title2' => 1],\r\n    'old' => 'Старое',\r\n    'state_on' => 'Вкл',\r\n    'only' => 'Только тут',\r\n];\r\n");
+            put("include/lib.php", "<?php\nfunction used($a) { return $a; }\nfunction dead($a) { return dead($a - 1); }\nfunction by_name() {}\nfunction update_stats() {}\nclass A { public function go() {} public function never() {} public function __get($x) {} }\nclass B extends A { public function hook() {} }\n");
+            put("include/forgotten.php", "<?php // nobody asks for it\n");
+            put("page.php", "<?php\nrequire 'include/lib.php';\n$lang->load('browse');\necho used(1), $lang->browse['title'], $lang->browse['state_' . $s];\narray_map('by_name', []); $f = 'update_' . $x; $a = new A(); $a->go();\n// dead() only in a comment, forgotten\n");
+            put("index.php", "<a href=\"page.php\">x</a>");
+            return d;
+        }
+
+        [Test] static void MissingTranslations()
+        {
+            var d = Project38();
+            var ix = LangIndex.Read(d);
+            A.Eq("english,russian", string.Join(",", ix.Languages.OrderBy(x => x)));
+            string at(string php) => string.Join(" ", ix.Check("<?php\n" + php).Select(p => p.Line + ":" + p.Fix.Replace("\t", ".")));
+            A.Eq("", at("echo $lang->browse['title'] . \"{$lang->browse['old']}\";"));
+            A.Eq("2:lang.browse.only 3:lang.browse.new", at("echo $lang->browse['only'];\necho \"a {$lang->browse['new']}\";"));
+            A.Eq("", at("echo $lang->browse['no'] ?? 'x', isset($lang->browse['no']), $lang->other['no'], $lang->browse[$k]; $lang->browse['no'] = 1; // $lang->browse['no']"));
+            A.Eq("2:lang.browse.title2", at("echo $lang->browse['title2'];"), "a key inside of another array is not one of the group");
+            A.True(ix.Check("<?php echo $lang->browse['only'];")[0].Message.Contains("english"));
+            // the new line looks like the one before it
+            var en = File.ReadAllText(Path.Combine(d, "include/languages/english/browse.lang.php"));
+            A.Eq(en.Replace("'On'   // the last\n", "'On',   // the last\n\t'new' => 'It\\'s \\\\ new',\n"), LangIndex.Add(en, "browse", "new", "It's \\ new", "\n"));
+            var ru = File.ReadAllText(Path.Combine(d, "include/languages/russian/browse.lang.php"));
+            var two = LangIndex.Add(ru, "browse", "new", "Новое", "\r\n")!;
+            A.Eq(ru.Replace("'Только тут',\r\n", "'Только тут',\r\n    'new' => 'Новое',\r\n"), two);
+            A.Eq(null, LangIndex.Add(ru, "other", "new", "x", "\n"));
+            foreach (var s in new[] { "<?php $l['g'] = [];", "<?php $l['g'] = array('a' => 1);", "<?php $l['g'] = array('a' => array(1, 2)); $l['h'] = ['b' => 2,];" })
+                A.True(LangIndex.Groups(LangIndex.Add(s, "g", "new", "x", "\n")!)["g"].ContainsKey("new"), s);
+            // what has not changed is not read again
+            var again = LangIndex.Read(d, ix);
+            A.True(ReferenceEquals(again.FileOf("english", "browse"), ix.FileOf("english", "browse")));
+        }
+
+        [Test] static void UnusedCode()
+        {
+            var d = Project38();
+            var texts = Directory.GetFiles(d, "*.php", SearchOption.AllDirectories).ToDictionary(f => f, File.ReadAllText);
+            var l = DeadCode.Find(d, texts, LangIndex.Read(d));
+            // the fullest language is looked at for the strings
+            A.Eq("file forgotten.php|function dead|method never", string.Join("|", l.Where(x => x.Kind != "string").Select(x => x.Kind + " " + x.Name).OrderBy(x => x, StringComparer.Ordinal)));
+            A.Eq(3, l.First(x => x.Name == "dead").Line);
+            var s = string.Join(" ", l.Where(x => x.Kind == "string").Select(x => x.Name));
+            A.True(s.Contains("browse['old']") && !s.Contains("title']") && !s.Contains("state_on"), s);
+        }
+
+        [Test] static void ReviewedFindings()
+        {
+            var h = new FileHit { Path = Path.Combine(_tmp, "p", "A.php"), Line = 5, Text = "$db->query( \"x\" );" };
+            var root = Path.Combine(_tmp, "p");
+            Reviewed.Set(root, Reviewed.Id(root, h, "sec:sql"), true);
+            h.Line = 9; h.Text = "$db->query(  \"x\" );";
+            A.True(Reviewed.Of(root).Contains(Reviewed.Id(root, h, "sec:sql")), "another line number is the same finding");
+            A.True(!Reviewed.Of(root).Contains(Reviewed.Id(root, h, "sec:html")) && Reviewed.Of(_tmp).Count == 0);
+            h.Text = "$db->query(\"y\");";
+            A.True(!Reviewed.Of(root).Contains(Reviewed.Id(root, h, "sec:sql")), "a changed line is a new one");
+            h.Text = "$db->query( \"x\" );";
+            Reviewed.Set(root, Reviewed.Id(root, h, "sec:sql"), false);
+            A.Eq(0, Reviewed.Of(root).Count);
+        }
+
+        [Test] static void ScratchCode()
+        {
+            string code(string s) => PhpScratch.Code(s, out _);
+            A.Eq("<?php echo 1;", code("<?php echo 1;"));
+            A.Eq("<?php\nvar_dump(strlen('a;b')\n);", code(" strlen('a;b') "));
+            A.Eq("<?php\necho 1;", code("echo 1"));
+            A.Eq("<?php\n$a = 1;\n$b = 2;", code("$a = 1;\n$b = 2;"));
+            A.Eq("<?php\nif ($a) { b(); }", code("if ($a) { b(); }"));
+            PhpScratch.Code("$x", out int line);
+            A.Eq(2, line);
+            A.True(PhpScratch.Default.StartsWith("<?php\n// ") && PhpScratch.Default.Contains("\n// require 'global.php';"));
         }
 
         [Test] static void SameVersionEverywhere()

@@ -301,14 +301,14 @@ namespace ArtCore.Notepad
                             int s = Math.Min(h.Start - a, text.Length);
                             int line = 1;
                             for (int i = 0; i < h.Start; i++) if (x.Value[i] == '\n') line++;
-                            lock (all) all.Add(new FileHit { Path = x.Key, Line = line, Text = text, Start = s, Length = Math.Min(h.Length, text.Length - s), Index = h.Start, MatchLength = h.Length, Note = DangerShort(h), Tag = h });
+                            lock (all) all.Add(new FileHit { Path = x.Key, Line = line, Text = text, Start = s, Length = Math.Min(h.Length, text.Length - s), Index = h.Start, MatchLength = h.Length, Note = DangerShort(h), Tag = h, Review = "sec:" + h.Kind });
                         }
                     });
                     return (all, texts.Count);
                 });
                 var order = new List<string> { "sql", "cmd", "code", "include", "object", "quote", "path", "html", "redirect" };
                 var sorted = hits.OrderBy(h => order.IndexOf(((SecurityHit)h.Tag!).Kind)).ThenBy(h => h.Path, StringComparer.OrdinalIgnoreCase).ThenBy(h => h.Line).ToList();
-                var counts = string.Join("  ·  ", sorted.GroupBy(h => ((SecurityHit)h.Tag!).Kind).Select(g => Loc.T("secs." + g.Key) + ": " + g.Count()));
+                var counts = string.Join("  ·  ", sorted.Where(NotReviewed(root)).GroupBy(h => ((SecurityHit)h.Tag!).Kind).Select(g => Loc.T("secs." + g.Key) + ": " + g.Count()));
                 ShowResults(sorted.Count == 0 ? Loc.T("sec.none", files) : Loc.T("sec.found", files) + "  " + counts, sorted, errors);
             }
             catch (OperationCanceledException) { ShowResults(Loc.T("ff.stopped"), new List<FileHit>()); }
@@ -322,7 +322,7 @@ namespace ArtCore.Notepad
             if (!_tools.TryGetValue("php", out var php)) _tools["php"] = php = await Task.Run(() => Checks.Find("php", S.PhpPath));
             if (php.Length == 0) { Info(Loc.T("check.noPhp"), (Loc.T("cmd.settings"), () => ShowSettings("PhpPath"))); return; }
             var stop = _ffStop = new CancellationTokenSource();
-            bool vars = S.CheckVars, unused = S.CheckUnused, args = S.CheckArgs;
+            bool vars = S.CheckVars, unused = S.CheckUnused, args = S.CheckArgs, langs = S.CheckLang;
             var functions = Php;
             var ix = new ProjectIndex();
             var root = S.Folder;
@@ -335,6 +335,7 @@ namespace ArtCore.Notepad
                 var files = await Task.Run(() => new FolderSearch { Root = root, Masks = "*.php;*.inc;*.phtml" }.EnumerateFiles(stop.Token).ToList());
                 total = files.Count;
                 if (args) await Task.Run(() => ix.Update(root, stop.Token));
+                var strings = langs ? await Task.Run(() => LangIndex.Read(root, _langs)) : new LangIndex();
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
                 timer.Tick += (s, e) => _resTitle.Text = Loc.T("chk.running", done, total);
                 timer.Start();
@@ -349,7 +350,7 @@ namespace ArtCore.Notepad
                             {
                                 var t = TextFile.Detect(data).Decode(data);
                                 var p = Checks.Run(Languages.Get("php"), t, php);
-                                if (!p.Any(x => !x.Warning)) p.AddRange(PhpDeep(t, functions, ix.Find, vars, unused, args));
+                                if (!p.Any(x => !x.Warning)) { p.AddRange(PhpDeep(t, functions, ix.Find, vars, unused, args)); p.AddRange(strings.Check(t)); }
                                 lock (hits) foreach (var x in p) hits.Add(new FileHit { Path = f, Line = x.Line, Text = (x.Warning ? "" : "✕ ") + x.Message.Replace("\n", "  ·  "), Index = x.Start, MatchLength = x.Length });
                             }
                         }

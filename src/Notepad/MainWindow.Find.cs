@@ -573,9 +573,11 @@ namespace ArtCore.Notepad
 
         void ShowResults(string title, List<FileHit> hits, List<string>? errors = null)
         {
+            _resAll = hits; _resHead = title; _resReviewed = false;
+            hits = Unreviewed(out var hidden);
             _ffHits = hits;
             HitLine.Root = S.Folder;
-            _resTitle.Text = title;
+            _resTitle.Text = title + hidden;
             _resTitle.ToolTip = errors != null && errors.Count > 0 ? string.Join("\n", errors.Take(30)) : null;
             _resList.ItemsSource = hits;
             _resOpen = true;

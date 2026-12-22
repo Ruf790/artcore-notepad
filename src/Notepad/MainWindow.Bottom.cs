@@ -89,6 +89,7 @@ namespace ArtCore.Notepad
             _resList.SelectionChanged += (s, e) => { if (_resList.IsMouseOver && Mouse.LeftButton == MouseButtonState.Pressed) OpenHit(_resList.SelectedItem as FileHit, false); };
             _resList.MouseDoubleClick += (s, e) => OpenHit(_resList.SelectedItem as FileHit, true);
             _resList.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter) { OpenHit(_resList.SelectedItem as FileHit, true); e.Handled = true; } };
+            _resList.PreviewMouseRightButtonUp += (s, e) => { if (ItemsControl.ContainerFromElement(_resList, (DependencyObject)e.OriginalSource) is ListBoxItem i && i.DataContext is FileHit h) { _resList.SelectedItem = h; HitMenu(h); e.Handled = true; } };
             _resHost = new DockPanel();
             _resHost.Children.Add(_resTitle.DockTo(Dock.Top));
             _resHost.Children.Add(_resList);
@@ -201,7 +202,7 @@ namespace ArtCore.Notepad
             }
             else if (_bottom == "db" && _dbOpen) _botTools.Children.Add(Ui.IconButton(Fa.TrashCan, Loc.T("bot.clear"), () => { if (!KeepChanges()) return; _dbOpen = false; _gridData = null; _gridTable = ""; _gridRows.Clear(); _grid.ItemsSource = null; ShowBottom("db"); }, 12, 28, 26));
             else if (_bottom == "log" && _logOpen) _botTools.Children.Add(Ui.IconButton(Fa.Stop, Loc.T("bot.logStop"), () => { StopLog(); ShowBottom("log"); }, 12, 28, 26));
-            else if (_bottom == "results" && _resOpen) _botTools.Children.Add(Ui.IconButton(Fa.TrashCan, Loc.T("bot.clear"), () => { _resOpen = false; _ffHits = new List<FileHit>(); _resList.ItemsSource = null; ShowBottom("results"); }, 12, 28, 26));
+            else if (_bottom == "results" && _resOpen) _botTools.Children.Add(Ui.IconButton(Fa.TrashCan, Loc.T("bot.clear"), () => { _resOpen = false; _ffHits = _resAll = new List<FileHit>(); _resList.ItemsSource = null; ShowBottom("results"); }, 12, 28, 26));
             else if (_bottom == "output") _botTools.Children.Add(Ui.IconButton(Fa.TrashCan, Loc.T("bot.clear"), () => { _out.Clear(); _output.Text = ""; }, 12, 28, 26));
         }
 

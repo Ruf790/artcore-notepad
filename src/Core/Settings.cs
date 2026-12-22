@@ -61,7 +61,7 @@ namespace ArtCore.Notepad.Core
 
         /// <summary>Server id / database whose names the hints show: the one opened last in the panel.</summary>
         public string NamesDb = "";
-        public bool CheckVars = true, CheckUnused = true, CheckArgs = true, SqlNames = true, PhpTips = true, CssColors = true;
+        public bool CheckVars = true, CheckUnused = true, CheckArgs = true, CheckLang = true, SqlNames = true, PhpTips = true, CssColors = true;
         public string Server = "";
 
         /// <summary>The shell of a new terminal: powershell, pwsh, cmd, bash.</summary>

@@ -164,6 +164,8 @@ namespace ArtCore.Notepad.Core
         public string Site = "", Shown = "";
         /// <summary>What is to be said about the line, shown before it.</summary>
         public string Note = "";
+        /// <summary>A finding that can be marked as looked at: its kind; "" = an ordinary result.</summary>
+        public string Review = "";
         public object? Tag;
     }
 
