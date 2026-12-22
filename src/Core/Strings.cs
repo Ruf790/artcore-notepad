@@ -1237,14 +1237,14 @@ namespace ArtCore.Notepad.Core
             Add("cmd.scratch", "Черновик PHP", "PHP scratch");
             Add("cmd.phpRun", "Выполнить код PHP", "Run PHP code");
             Add("cmd.quickFix", "Исправить…", "Fix…");
-            Add("set.checkLang", "Отмечать языковые строки $lang, которых нет в файлах перевода", "Mark $lang strings that are missing in the language files");
-            Add("lang.nowhere", "Строки «{0}» нет в группе {1} ни в одном языке", "There is no string \"{0}\" in the group {1} in any language");
-            Add("lang.without", "Строки «{0}» группы {1} нет в языке: {2}", "The string \"{0}\" of the group {1} is missing in: {2}");
+            Add("set.checkLang", "Отмечать строки перевода, которых нет в языковых файлах", "Mark translations that are missing in the language files");
+            Add("lang.nowhere", "Такой строки перевода нет ни в одном языке: {0}", "This string is missing in every language: {0}");
+            Add("lang.without", "Строки {0} нет в языке: {1}", "The string {0} is missing in: {1}");
             Add("fix.none", "На этой строке нечего исправлять одной кнопкой", "Nothing on this line can be fixed in one step");
             Add("fix.lang", "Новая строка перевода", "New translation");
             Add("fix.add", "Добавить", "Add");
             Add("fix.added", "Строка «{0}» добавлена: {1}", "The string \"{0}\" was added: {1}");
-            Add("fix.noFile", "Для языка {0} нет файла с группой {1}", "There is no file with the group {1} for the language {0}");
+            Add("fix.noFile", "Для языка {0} не нашлось файла, куда добавить {1}", "There is no file of the language {0} to add {1} to");
             Add("fix.encoding", "В кодировке файла {0} нет таких букв. Ничего не изменено.", "The encoding of {0} has no such letters. Nothing was changed.");
             Add("fix.lossy", "Файл {0} не читается без потерь. Ничего не изменено.", "The file {0} cannot be read without losses. Nothing was changed.");
             Add("dead.running", "Ищу, что нигде не используется…", "Looking for what is used nowhere…");
@@ -1267,7 +1267,7 @@ namespace ArtCore.Notepad.Core
             Add("rev.open", "Открыть это место", "Open this place");
             Add("rev.copy", "Копировать строку", "Copy the line");
             Add("scr.name", "Черновик", "Scratch");
-            Add("scr.text", "Черновик PHP: Ctrl+Enter выполняет его, выделенное выполняется отдельно.\nРаботает в папке проекта. Строка ниже подключит сайт: базу, функции, настройки.\nОсторожно: запросы к базе здесь настоящие.", "PHP scratch: Ctrl+Enter runs it, a selection is run on its own.\nIt works in the folder of the project. The line below brings in the site: database, functions, settings.\nCareful: queries to the database are real here.");
+            Add("scr.text", "Черновик PHP: Ctrl+Enter выполняет его, выделенное выполняется отдельно.\nРаботает в папке проекта. Чтобы подключить свой сайт, впишите ниже его файл\nс настройками и базой. Осторожно: запросы к базе здесь настоящие.", "PHP scratch: Ctrl+Enter runs it, a selection is run on its own.\nIt works in the folder of the project. To bring in your site, name its file\nwith the settings and the database below. Careful: queries are real here.");
             Add("scr.running", "Выполняется…", "Running…");
             Add("scr.done", "Черновик PHP, {0} мс", "PHP scratch, {0} ms");
             Add("scr.failed", "Черновик PHP, ошибка, {0} мс", "PHP scratch, an error, {0} ms");
@@ -1281,7 +1281,7 @@ namespace ArtCore.Notepad.Core
             Add("news.dead", "Что нигде не используется", "What is used nowhere");
             Add("news.deadText", "Функции, методы, файлы и строки перевода, на которые в проекте никто не ссылается. Программа только показывает их и ничего не удаляет.", "Functions, methods, files and translations that nothing in the project refers to. The program only shows them and deletes nothing.");
             Add("news.strings", "Недостающая строка перевода", "A missing translation");
-            Add("news.stringsText", "$lang->browse['new'] подчёркнуто, если такой строки нет в каком-то языке. Ctrl+. добавит её сразу во все языки.", "$lang->browse['new'] is underlined when a language does not have that string. Ctrl+. adds it to all the languages at once.");
+            Add("news.stringsText", "Строка вроде $lang->title, $lang['title'] или __('page.title') подчёркнута, если её нет в каком-то языке. Ctrl+. добавит её сразу во все языки.", "A string like $lang->title, $lang['title'] or __('page.title') is underlined when a language does not have it. Ctrl+. adds it to all the languages at once.");
             Add("news.review", "Скрыть проверенное", "Hide what is checked");
             Add("news.reviewText", "Правая кнопка на находке: «Проверено, всё в порядке». Она исчезнет из списка и вернётся, только если строка изменится.", "Right-click a finding: Checked, all is well. It leaves the list and comes back only when the line changes.");
         }

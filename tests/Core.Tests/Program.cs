@@ -1660,7 +1660,7 @@ namespace ArtCore.Notepad.Tests
             for (int i = 0; i < 40; i++) pieces[i] = (byte)(i * 7);
             // the keys of info are not in order: a writer that sorts again would change the hash
             var info = Cat(B("d5:filesld6:lengthi1000e4:pathl3:cd15:a.mp3eed6:lengthi24e4:pathl8:info.nfoeee4:name12:Альбом12:piece lengthi16384e6:pieces40:"), pieces, B("7:privatei1e6:source3:ACGe"));
-            var file = Cat(B("d8:announce29:http://artcore-gangsta.eu/a/x13:announce-listll29:http://artcore-gangsta.eu/a/xel21:udp://backup.org:6969ee7:comment5:hello10:created by8:qBittorr13:creation datei1700000000e4:info"), info, B("e"));
+            var file = Cat(B("d8:announce29:http://tracker-of.example/a/x13:announce-listll29:http://tracker-of.example/a/xel21:udp://backup.org:6969ee7:comment5:hello10:created by8:qBittorr13:creation datei1700000000e4:info"), info, B("e"));
             var t = TorrentFile.Load(file);
             string sha1(byte[] b) { using (var h = System.Security.Cryptography.SHA1.Create()) return string.Concat(h.ComputeHash(b).Select(x => x.ToString("x2"))); }
             var hash = sha1(info);
@@ -1677,14 +1677,14 @@ namespace ArtCore.Notepad.Tests
             // nothing changed: the same bytes
             A.True(t.Save().SequenceEqual(file), "the same file");
             // a new announce, a tier more, a web seed, no comment: info stays byte for byte
-            t.Announce = "https://artcore-gangsta.eu/announce.php?passkey=abc";
-            t.AnnounceList = TorrentFile.Tiers("https://artcore-gangsta.eu/announce.php?passkey=abc\r\n\r\nudp://one:1\nudp://two:2\n\n\n");
+            t.Announce = "https://tracker-of.example/announce.php?passkey=abc";
+            t.AnnounceList = TorrentFile.Tiers("https://tracker-of.example/announce.php?passkey=abc\r\n\r\nudp://one:1\nudp://two:2\n\n\n");
             t.UrlList = new List<string> { "https://seed/x" };
             t.Comment = "";
             var saved = t.Save();
             var again = TorrentFile.Load(saved);
             A.Eq(hash, again.InfoHash);
-            A.Eq("https://artcore-gangsta.eu/announce.php?passkey=abc", again.Announce);
+            A.Eq("https://tracker-of.example/announce.php?passkey=abc", again.Announce);
             A.Eq("udp://one:1,udp://two:2", string.Join(",", again.AnnounceList[1]));
             A.Eq("https://seed/x", string.Join(",", again.UrlList));
             A.Eq("", again.Comment);
@@ -1961,6 +1961,41 @@ namespace ArtCore.Notepad.Tests
             A.True(ReferenceEquals(again.FileOf("english", "browse"), ix.FileOf("english", "browse")));
         }
 
+        /// <summary>The other ways to keep translations: MyBB, phpBB / CodeIgniter, Laravel.</summary>
+        [Test] static void TranslationsOfOtherSites()
+        {
+            string site(string name, params (string file, string text)[] files)
+            {
+                var d = Path.Combine(_tmp, name);
+                if (Directory.Exists(d)) Directory.Delete(d, true);
+                foreach (var x in files) { var f = Path.Combine(d, x.file); Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, x.text); }
+                return d;
+            }
+            string at(LangIndex ix, string php) => string.Join(" ", ix.Check("<?php\n" + php).Select(p => p.Line + ":" + p.Fix.Replace("\t", " ").Substring(5)));
+
+            var mybb = LangIndex.Read(site("mybb", ("inc/languages/english/global.lang.php", "<?php\n$l['a'] = \"A\";\n$l['b'] = 'B {1}';\n"), ("inc/languages/english/member.lang.php", "<?php\n$l['login'] = 'Log in';\n"), ("inc/languages/german/global.lang.php", "<?php\n$l['a'] = 'A';\n"), ("inc/languages/german/member.lang.php", "<?php\n$l['login'] = 'Los';\n")));
+            A.Eq("2:$l b 2:$l no", at(mybb, "echo $lang->a, $lang->b, \"{$lang->no}\", $lang->load('member'), $lang->language, $lang->sprintf($lang->a, 1), $l['row']; $lang->set = 1;"));
+            A.Eq("global.lang.php", mybb.FileOf("german", "$l", "b")!.Relative);
+            A.Eq("member.lang.php", mybb.FileOf("english", "$l", "no", "<?php $lang->load('member');")!.Relative);
+            A.Eq("<?php\n$l['login'] = 'Los';\n$l['no'] = 'Nein';\n", LangIndex.Add("<?php\n$l['login'] = 'Los';\n", "$l", "no", "Nein", "\n"));
+            A.Eq("<?php $l['x'] = 'a';\n$l['no'] = 'b'; ?>", LangIndex.Add("<?php $l['x'] = 'a'; ?>", "$l", "no", "b", "\n"));
+
+            var ci = LangIndex.Read(site("ci", ("language/english/page_lang.php", "<?php\n$lang['title'] = 'Title';\n$row['x'] = 1;\n"), ("language/french/page_lang.php", "<?php\n$lang['title'] = 'Titre';\n")));
+            A.Eq("2:$lang nope", at(ci, "echo $lang['title'], $lang['nope'], $row['zzz'], $lang['q'] ?? '', $lang['deep']['er']; $lang['w'] = 1;"));
+
+            var l5 = LangIndex.Read(site("l5", ("lang/en/page.php", "<?php\n\nreturn [\n    'title' => 'Title',\n    'form' => [\n        'send' => 'Send',\n    ],\n];\n"), ("lang/de/page.php", "<?php\n\nreturn [\n    'title' => 'Titel',\n    'form' => [\n        'send' => 'Senden',\n    ],\n];\n")));
+            A.Eq("2:@page form.no 2:@page no", at(l5, "echo __('page.title'), trans('page.form.send'), __('page.form'), __('page.form.no'), __('page.no', ['a' => 1]), __('other.x'), __('Plain text'); // __('page.never')"));
+            A.Eq(1, l5.Check("<p>{{ __('page.nix') }}</p>").Count, "a template");
+            var de = "<?php\n\nreturn [\n    'title' => 'Titel',\n    'form' => [\n        'send' => 'Senden',\n    ],\n];\n";
+            A.Eq(de.Replace("    ],\n];", "    ],\n    'no' => 'Nein',\n];"), LangIndex.Add(de, "@page", "no", "Nein", "\n"));
+            A.Eq(de.Replace("'Senden',\n", "'Senden',\n        'no' => 'Nein',\n"), LangIndex.Add(de, "@page", "form.no", "Nein", "\n"));
+            A.Eq(de.Replace("    ],\n];", "    ],\n    'new' => ['a' => 'b'],\n];"), LangIndex.Add(de, "@page", "new.a", "b", "\n"));
+            A.Eq(null, LangIndex.Add(de, "@page", "title.x", "b", "\n"));
+            A.Eq("$lang->a $lang['a'] __('p.a') $lang->g['a']", string.Join(" ", new[] { "$l", "$lang", "@p", "g" }.Select(g => LangIndex.Show(g, "a"))));
+            // a site without translations is left alone
+            A.Eq(0, LangIndex.Read(site("none", ("a.php", "<?php echo $lang->x;"))).Check("<?php echo $lang->x['a'];").Count);
+        }
+
         [Test] static void UnusedCode()
         {
             var d = Project38();
@@ -1998,7 +2033,7 @@ namespace ArtCore.Notepad.Tests
             A.Eq("<?php\nif ($a) { b(); }", code("if ($a) { b(); }"));
             PhpScratch.Code("$x", out int line);
             A.Eq(2, line);
-            A.True(PhpScratch.Default.StartsWith("<?php\n// ") && PhpScratch.Default.Contains("\n// require 'global.php';"));
+            A.True(PhpScratch.Default.StartsWith("<?php\n// ") && PhpScratch.Default.Contains("\n// require 'config.php';"));
         }
 
         [Test] static void SameVersionEverywhere()
