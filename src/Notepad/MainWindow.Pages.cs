@@ -404,6 +404,7 @@ namespace ArtCore.Notepad
 
         static readonly (string id, string icon, string command)[] NewThings =
         {
+            ("scratch", Fa.Code, "scratch"), ("dead", Fa.TrashCan, "deadCode"), ("strings", Fa.Language, ""), ("review", Fa.Check, "secCheck"),
             ("cursors", Fa.Pen, ""), ("piece", Fa.CodeBranch, ""), ("own", Fa.PuzzlePiece, "ownCommands"),
             ("hover", Fa.CircleInfo, ""), ("peek", Fa.Eye, ""), ("changes", Fa.CodeBranch, "nextChange"),
             ("search", Fa.MagnifyingGlass, "quickOpen"), ("layout", Fa.TableColumns, "layout"), ("zen", Fa.Expand, "zen"), ("tabs", Fa.Thumbtack, ""), ("editors", Fa.ListUl, "side"),

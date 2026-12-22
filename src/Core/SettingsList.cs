@@ -93,6 +93,7 @@ namespace ArtCore.Notepad.Core
             check("set.checkVars", "CheckVars", true);
             check("set.checkUnused", "CheckUnused", true);
             check("set.checkArgs", "CheckArgs", true);
+            check("set.checkLang", "CheckLang", true);
             add("set.php", "PhpPath", SettingKind.Special, true, "set.phpNote");
             add("set.node", "NodePath", SettingKind.Special, true, "set.nodeNote");
 

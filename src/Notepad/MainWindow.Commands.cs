@@ -157,7 +157,7 @@ namespace ArtCore.Notepad
             ed("sha256", "", "", () => Hash("SHA-256", TextTools.Sha256));
             Add("compare", Fa.CodeCompare, "Ctrl+Alt+C", () => OpenMenu(MenuOf(CompareItems()), _tabTools, PlacementMode.Bottom));
             Add("project", Fa.FolderTree, "Ctrl+Alt+O", () => ShowPalette(">" + Loc.T("menu.projects") + ": "));
-            ed("sqlRun", Fa.Play, "Ctrl+Enter", () => { var _ = SqlKey(false); });
+            ed("sqlRun", Fa.Play, "Ctrl+Enter", () => { if (IsScratch(Cur)) { var a = RunPhp(); } else { var _ = SqlKey(false); } });
             ed("sqlAll", "", "Ctrl+Shift+Enter", () => { var _ = SqlKey(true); });
             ed("sqlExplain", Fa.Stopwatch, "Ctrl+Alt+E", () => { var _ = Explain(); });
             Add("dbBackup", Fa.Download, "", Backup);
@@ -170,6 +170,10 @@ namespace ArtCore.Notepad
             Add("ssh", Fa.Server, "", () => SshTerminal());
             Add("log", Fa.TriangleExclamation, "", LogPanel);
             Add("logPick", "", "", () => { if (Sites.Count > 0) OpenMenu(MenuOf(new object[] { Item(Loc.T("log.open"), Fa.FolderOpen, PickLog), Item(Loc.T("log.server"), Fa.Server, PickServerLog) }), _tabTools, PlacementMode.Bottom); else PickLog(); });
+            Add("deadCode", Fa.TrashCan, "", () => { var _ = FindDeadCode(); });
+            Add("scratch", Fa.Code, "Ctrl+Alt+N", OpenScratch);
+            ed("phpRun", Fa.Play, "Ctrl+Alt+Enter", () => { var _ = RunPhp(); });
+            ed("quickFix", Fa.WandMagicSparkles, "Ctrl+.", () => { if (!FixHere()) Say(Loc.T("fix.none")); });
             Add("langCheck", Fa.Language, "", LangCheck);
             Add("regex", Fa.Asterisk, "Ctrl+Alt+R", () => { var s = Sci.HasSelection && Sci.SelEnd - Sci.SelStart < 20000 ? Sci.Selected : ""; bool rx = s.Length > 0 && s.Length < 300 && !s.Contains("\n"); new RegexWindow(this, rx ? s.Trim('\'', '"') : "", rx || s.Length == 0 ? TextOf(Cur!).Substring(0, Math.Min(4000, TextOf(Cur!).Length)) : s, PhpPath_()).Show(); });
             Add("spell", Fa.SpellCheck, "", () => { S.Spell = !S.Spell; CheckSpelling(Cur!); }, check: () => S.Spell);
@@ -222,6 +226,7 @@ namespace ArtCore.Notepad
             Add("update", Fa.Download, "", () => { var _ = CheckUpdate(false); });
             Add("about", Fa.CircleInfo, "", () => new AboutWindow(this).ShowDialog());
             AddOwn();
+            _fixKeys = KeysOf("quickFix");
         }
 
         string PhpPath_() { if (!_tools.TryGetValue("php", out var p)) _tools["php"] = p = Checks.Find("php", S.PhpPath); return p; }
@@ -361,16 +366,17 @@ namespace ArtCore.Notepad
             {
                 Sub("menu.lines", Fa.ArrowDownAZ, () => List("sortAsc sortDesc sortNum reverse - unique removeEmpty trimEnd trimBoth - tabsToSpaces spacesToTabs")),
                 Sub("menu.case", Fa.Font, () => List("upper lower title invert")),
+                Cmd("quickFix"),
                 Sub("menu.cursors", Fa.Pen, () => List("addNext addAll cursorUp cursorDown cursorEnds")),
             }).Concat(List("comment blockComment - complete date color")).Concat(new object[] { Sub("menu.snippets", Fa.PuzzlePiece, SnippetItems) }).Concat(List("- rename format")));
             yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("quickOpen palette quickFunction quickText - find findNext findPrev replace findFiles markText - definition peek hover usages back - goto brace braceSelect - nextError prevError - nextChange prevChange - mark markNext markPrev markClear"));
             yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap phpTint sticky bracketColors blame gitMarks spell - side panel problems output terminal split preview").Concat(new object[] { new Separator(), Sub("lay.title", Fa.TableColumns, LayoutItems) }).Concat(List("classic full zen - zoomIn zoomOut zoom0 - foldAll unfoldAll - welcome")).Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
             yield return Sub("menu.language", Fa.Code, LanguageItems);
-            yield return Sub("menu.run", Fa.Play, () => List("run runStop log logPick - debug debugStop - stepOver stepInto stepOut - breakpoint -").Concat(new object[] { Cmd("terminal"), SubOf(Loc.T("term.new"), ShellItems) }));
+            yield return Sub("menu.run", Fa.Play, () => List("scratch phpRun - run runStop log logPick - debug debugStop - stepOver stepInto stepOut - breakpoint -").Concat(new object[] { Cmd("terminal"), SubOf(Loc.T("term.new"), ShellItems) }));
             yield return Sub("menu.server", Fa.Server, () => List("deploy ssh logPick http - sqlRun sqlAll sqlExplain - dbBackup dbLoad"));
             yield return Sub("menu.ai", Fa.WandMagicSparkles, () => List("aiComplete aiAsk aiAuto"));
-            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems) }.Concat(List("checkFolder secCheck langCheck regex http manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
+            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems) }.Concat(List("checkFolder secCheck deadCode langCheck regex http manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
             yield return Sub("menu.own", Fa.PuzzlePiece, OwnItems);
             yield return Sub("menu.macro", Fa.Play, MacroItems);
         }
@@ -463,6 +469,7 @@ namespace ArtCore.Notepad
             UseView(v);
             var l = new List<object>();
             l.AddRange(SpellItems());
+            if (FixOf() != null) { l.Add(Cmd("quickFix")); l.Add(new Separator()); }
             var word = Sci.HasSelection ? Sci.Selected : "";
             l.AddRange(List("undo redo - cut copy paste selectAll -"));
             if (word.Length > 0 && word.Length < 200 && !word.Contains("\n"))
@@ -474,6 +481,7 @@ namespace ArtCore.Notepad
             if (word.Length == 0 && Cur!.Lang.Id == "php" || Cur!.Lang.Id == "js") { l.AddRange(List("definition peek usages rename")); if (Cur.Lang.Id == "php") l.Add(Cmd("manual")); l.Add(new Separator()); }
             if (Cur.Lang.Id == "sql" || Sci.HasSelection && Cur.Lang.Id == "php" && _db != null) { l.Add(Cmd("sqlRun")); l.Add(Cmd("sqlExplain")); }
             else if (Cur.Lang.Id == "php" && SqlExplain.FromPhp(TextOf(Cur), Utf8Map.ToChar(TextOf(Cur), Sci.Caret)).Length > 0) l.Add(Cmd("sqlExplain"));
+            if (Cur.Lang.Id == "php" && (Sci.HasSelection || IsScratch(Cur))) l.Add(Cmd("phpRun"));
             if (ColorHere() != null) l.Add(Cmd("color"));
             if (Cur.Lang.Id == "php" && Cur.Path.Length > 0) l.Add(Cmd("breakpoint"));
             if (S.AiUrl.Length > 0) l.Add(Cmd("aiAsk"));

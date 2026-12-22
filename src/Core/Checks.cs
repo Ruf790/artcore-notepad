@@ -17,6 +17,8 @@ namespace ArtCore.Notepad.Core
         public int Start, Length;
         public string Message = "";
         public bool Warning;
+        /// <summary>What can be done about it, "" = only by hand.</summary>
+        public string Fix = "";
     }
 
     /// <summary>Looks for mistakes. PHP and JavaScript are asked from php.exe and node.exe: they only read the text, nothing is run.</summary>
