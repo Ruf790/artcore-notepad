@@ -116,6 +116,7 @@ namespace ArtCore.Notepad
             }
             var l = SqlComplete.Offer(spot, db);
             SqlOffered = l;
+            if (l.Count > 0 && db != null) StepDone("dbNames");
             if (l.Count == 0)
             {
                 if (s.Int(M.AutoCActive) != 0) s.Call(M.AutoCCancel);

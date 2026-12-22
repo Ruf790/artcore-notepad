@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -31,8 +32,22 @@ namespace ArtCore.Notepad.Core
         };
 
         string Key(GuideStep s) => Id + ":" + s.Id;
-        public bool Done(Settings o, GuideStep s) => o.GuideSteps.Contains(Key(s));
-        public int Count(Settings o) => Steps.Count(s => Done(o, s));
+        /// <summary>Steps that the program can see for itself: a database, a folder, a server is there or it is not. Nobody ticks them.</summary>
+        public static readonly HashSet<string> Facts = new HashSet<string> { "dbAdd", "folder", "serverAdd", "phpExe" };
+        /// <summary>Steps that count when the work was really done, not when the button was pressed.</summary>
+        public static readonly HashSet<string> Results = new HashSet<string> { "dbNames", "dbRun", "dbExplain", "dbBackup" };
+
+        /// <param name="fact">Id of a step → what is so now.</param>
+        public bool Done(Settings o, GuideStep s, Func<string, bool>? fact = null) => fact != null && Facts.Contains(s.Id) ? fact(s.Id) : o.GuideSteps.Contains(Key(s));
+        public int Count(Settings o, Func<string, bool>? fact = null) => Steps.Count(s => Done(o, s, fact));
+
+        /// <summary>Something was used: its steps are done. True = there was one that was not yet.</summary>
+        public static bool Used(Settings o, Func<GuideStep, bool> which)
+        {
+            bool any = false;
+            foreach (var g in All) foreach (var s in g.Steps) if (!Facts.Contains(s.Id) && which(s) && !g.Done(o, s)) { g.Mark(o, s, true); any = true; }
+            return any;
+        }
 
         public void Mark(Settings o, GuideStep s, bool done)
         {

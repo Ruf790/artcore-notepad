@@ -150,11 +150,13 @@ namespace ArtCore.Notepad
         DbLink? _db;
         readonly HashSet<string> _dbWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        void SaveDbs() { try { DbSite.Save(DbSites); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Info(ex.Message); } }
+        void SaveDbs() { try { DbSite.Save(DbSites); RefreshPages(); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Info(ex.Message); } }
 
         DbLink DbOf(DbSite s)
         {
             if (!_dbs.TryGetValue(s.Id, out var l)) _dbs[s.Id] = l = new DbLink(this, s);
+            // a connection without a database of its own goes on with the one that was used last
+            if (l.Database.Length == 0 && S.NamesDb.StartsWith(s.Id + "/", StringComparison.Ordinal)) l.Database = S.NamesDb.Substring(s.Id.Length + 1);
             return l;
         }
 
@@ -240,6 +242,10 @@ namespace ArtCore.Notepad
         {
             var r = (await n.Link.Query("SHOW DATABASES", 5000))[0];
             _db ??= n.Link;
+            var own = Enumerable.Range(0, r.Rows.Count).Select(k => Cell(r, k, 0)).Where(x => !SystemDbs.Contains(x)).ToList();
+            // the only database that is not one of the server itself: that is the one
+            if (_db == n.Link && n.Link.Database.Length == 0 && own.Count == 1) await UseDb(n.Link, own[0]);
+            DbStatusText();
             i.Items.Clear();
             var sys = new[] { "information_schema", "performance_schema", "mysql", "sys" };
             foreach (var x in Enumerable.Range(0, r.Rows.Count).Select(k => Cell(r, k, 0)).OrderBy(x => sys.Contains(x)).ThenBy(x => x, StringComparer.OrdinalIgnoreCase))
@@ -650,6 +656,7 @@ namespace ArtCore.Notepad
             catch (IOException ex) { _stMsg.Text = ""; Info((parts.Count > 1 ? Loc.T("db.part", done.Count + 1, parts.Count) + " " : "") + ex.Message); }
             finally { wait.Stop(); if (bar[0] != null) _infos.Children.Remove(bar[0]!); }
             if (done.Count == 0) return;
+            StepDone("dbRun");
             _gridLink = l;
             _gridTable = _gridDb = "";
             _gridKey = new List<string>();

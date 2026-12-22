@@ -104,6 +104,7 @@ namespace ArtCore.Notepad
                 _stMsg.Text = "";
                 var w = new ExplainWindow(this, r, () => { var _ = RunSql(l, "EXPLAIN " + r.Sql); });
                 w.Show();
+                StepDone("dbExplain");
                 return w;
             }
             catch (IOException ex) { _stMsg.Text = ""; Info(Loc.T("ex.failed", l.Database, ex.Message)); return null; }

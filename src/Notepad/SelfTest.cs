@@ -1475,6 +1475,15 @@ namespace ArtCore.Notepad
                 _schemas.Clear();
                 SqlOffered = new List<string>();
                 Complete(true);
+                // the server is opened in the panel again: the database that was used is still the one
+                _dbs.Remove(site.Id);
+                var opened = DbOf(site);
+                ok("the database that was used last", opened.Database == "acn_v32" && DbTitle() == "acn_v32 @ Трекер", opened.Database + " | " + DbTitle());
+                opened.Dispose();
+                _dbs.Remove(site.Id);
+                if (used != null) _dbs[site.Id] = used;
+                var guide = Guide.All.First(x => x.Id == "mysql");
+                ok("the steps are ticked by what was done", GuideFact("dbAdd").Length > 0 && guide.Done(S, guide.Steps[1]) && guide.Done(S, guide.Steps[2]), string.Join(" ", S.GuideSteps));
                 ok("the names without an open database", S.NamesDb == site.Id + "/acn_v32" && await Wait(() => SqlOffered.Contains("category"), 8000), S.NamesDb + " " + string.Join(",", SqlOffered));
                 Sci.Call(M.AutoCCancel);
                 _db = used;
@@ -1766,6 +1775,14 @@ namespace ArtCore.Notepad
             w.Go("first");
             ok("a walkthrough", w.At == "first" && g.Count(S) == 2);
             await Shot("65-light-guide");
+            w.Go("mysql");
+            ok("a step that is a fact", GuideFact("folder") == S.Folder && (GuideFact("dbAdd").Length > 0) == (DbSites.Count > 0));
+            bool none = DbSites.Count == 0;
+            if (none) DbSites.Add(new DbSite { Id = "guide", Name = "root@localhost", Database = "site" });
+            w.Refresh();
+            ok("the database is there: the step is done", GuideFact("dbAdd").Length > 0 && Guide.All.First(x => x.Id == "mysql").Count(S, x => GuideFact(x).Length > 0) > 0);
+            await Shot("79-light-guide-database");
+            if (none) DbSites.Clear();
             w.Go("news");
             await Shot("66-light-news");
             SetTheme("dark");

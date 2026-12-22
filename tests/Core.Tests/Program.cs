@@ -1823,6 +1823,14 @@ namespace ArtCore.Notepad.Tests
             A.Eq((1, true, false), (first.Count(back), first.Done(back, first.Steps[1]), first.Done(back, first.Steps[0])), "kept");
             first.Mark(back, first.Steps[1], false);
             A.Eq(0, first.Count(back));
+            // what the program sees for itself does not depend on a tick
+            var my = Guide.All.First(g => g.Id == "mysql");
+            foreach (var f in Guide.Facts.Concat(Guide.Results)) A.True(Guide.All.Any(g => g.Steps.Any(x => x.Id == f)), f);
+            A.True(my.Done(back, my.Steps[0], x => x == "dbAdd") && !my.Done(back, my.Steps[0], x => false));
+            my.Mark(back, my.Steps[0], true);
+            A.True(!my.Done(back, my.Steps[0], x => false), "ticked by hand, but there is no database");
+            A.True(Guide.Used(back, x => x.Id == "dbRun") && !Guide.Used(back, x => x.Id == "dbRun") && !Guide.Used(back, x => x.Id == "dbAdd"));
+            A.Eq(2, my.Count(back, x => true));
         }
 
         // ------------------------------------------------------------------ 3.6
