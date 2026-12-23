@@ -80,7 +80,9 @@ namespace ArtCore.Notepad
         public const int GetRangePointer = 2643;
         public const int GetSelText = 2161;
         public const int GetSelectionEnd = 2145;
+        public const int GetSelectionNAnchorVirtualSpace = 2583;
         public const int GetSelectionNCaret = 2577;
+        public const int GetSelectionNCaretVirtualSpace = 2581;
         public const int GetSelectionNEnd = 2587;
         public const int GetSelectionNStart = 2585;
         public const int GetSelectionStart = 2143;
@@ -187,6 +189,8 @@ namespace ArtCore.Notepad
         public const int SetMultipleSelection = 2563;
         public const int SetProperty = 4004;
         public const int SetReadOnly = 2171;
+        public const int SetRectangularSelectionAnchor = 2590;
+        public const int SetRectangularSelectionCaret = 2588;
         public const int SetSavePoint = 2014;
         public const int SetScrollWidth = 2274;
         public const int SetScrollWidthTracking = 2516;
@@ -399,7 +403,9 @@ namespace ArtCore.Notepad
         public const string Copy = "\uf0c5";
         public const string Database = "\uf1c0";
         public const string Desktop = "\uf390";
+        public const string DollarSign = "\u0024";
         public const string Download = "\uf019";
+        public const string EllipsisVertical = "\uf142";
         public const string Expand = "\uf065";
         public const string Eye = "\uf06e";
         public const string File = "\uf15b";

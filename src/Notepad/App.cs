@@ -54,6 +54,7 @@ namespace ArtCore.Notepad
             bool self = args.Remove("--selftest");
             bool quick = args.Remove("--starttest");
             SelfTest.OnlyWindow = args.Remove("--part35");
+            SelfTest.Only39 = args.Remove("--part39");
             string? shots = null;
             int si = args.IndexOf("--screenshot");
             if (si >= 0 && si + 1 < args.Count) { shots = args[si + 1]; args.RemoveRange(si, 2); }

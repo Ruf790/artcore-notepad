@@ -58,6 +58,12 @@ namespace ArtCore.Notepad.Core
         public bool CheckErrors = true;
         /// <summary>Paths chosen by hand; "" = the program looks for them.</summary>
         public string PhpPath = "", NodePath = "";
+        /// <summary>The version of PHP that the code was last checked for.</summary>
+        public string PhpTarget = "8.5";
+        /// <summary>.editorconfig of the project counts for its files.</summary>
+        public bool EditorConfig = true;
+        /// <summary>What was copied here is kept until the program is closed.</summary>
+        public bool ClipHistory = true;
 
         /// <summary>Server id / database whose names the hints show: the one opened last in the panel.</summary>
         public string NamesDb = "";
@@ -104,6 +110,8 @@ namespace ArtCore.Notepad.Core
         public string FindAlphaMode = "focus";
         public int FindAlpha = 190;
         public string FindDir = "";
+        /// <summary>The two folders compared last.</summary>
+        public List<string> LastFolders = new List<string>();
 
         static readonly FieldInfo[] Fields = typeof(Settings).GetFields(BindingFlags.Public | BindingFlags.Instance);
 

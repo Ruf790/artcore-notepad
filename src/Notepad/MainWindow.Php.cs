@@ -95,6 +95,7 @@ namespace ArtCore.Notepad
         {
             var s = Sci;
             int pos = s.Caret;
+            if (MayStyle(Cur!) && ScriptSignature()) return;
             if (!S.PhpTips || Cur!.Lang.Id != "php" || !InPhp(s, pos)) { CloseTip(); return; }
             int from = Math.Max(0, pos - 6000);
             var text = s.Range(from, pos);
@@ -104,7 +105,7 @@ namespace ArtCore.Notepad
             if (!c.Value.method && Php.Get(c.Value.name) is string f) list.Add(f);
             else
             {
-                list.AddRange(ProjectIndex.Scan(s.Length < 1 << 20 ? TextOf(Cur) : "", "x.php").Where(d => Same(d.Name, c.Value.name) && d.Kind == "function").Concat(_index.Find(c.Value.name).Where(d => d.Kind == "function" && d.Signature.Length > 0))
+                list.AddRange(ProjectIndex.Scan(s.Length < 1 << 20 ? TextOf(Cur) : "", "x.php").Where(d => !d.Js && Same(d.Name, c.Value.name) && d.Kind == "function").Concat(_index.Find(c.Value.name).Where(d => d.Kind == "function" && d.Signature.Length > 0))
                               .Where(d => c.Value.method == d.Class.Length > 0).Select(d => d.Title));
                 if (c.Value.method) list.AddRange(Php.Methods(c.Value.name));
                 // when the class is known, only its method
@@ -114,18 +115,8 @@ namespace ArtCore.Notepad
                 list = list.Distinct().Take(4).ToList();
             }
             if (list.Count == 0) { CloseTip(); return; }
-            var sig = Wrap(string.Join("\n", list));
             int at = from + Encoding.UTF8.GetByteCount(text.Substring(0, Math.Max(0, Math.Min(text.Length, c.Value.open))));
-            s.Str(M.CallTipShow, at, sig);
-            _tip = true;
-            if (list.Count > 1) return;
-            var p = PhpFunctions.ParamRanges(sig);
-            if (p.Count == 0) return;
-            var r = p[Math.Min(c.Value.arg, p.Count - 1)];
-            if (c.Value.arg >= p.Count && !sig.Substring(r.start, r.len).Contains("...")) return;
-            var inner = sig.Substring(r.start, r.len);
-            int a = Encoding.UTF8.GetByteCount(sig.Substring(0, r.start + inner.Length - inner.TrimStart().Length));
-            s.Call(M.CallTipSetHlt, a, a + Encoding.UTF8.GetByteCount(inner.Trim()));
+            ShowSignature(string.Join("\n", list), at, list.Count > 1 ? -1 : c.Value.arg);
         }
 
         void CloseTip() { if (_tip) { _tip = false; Sci.Call(M.CallTipCancel); } }
@@ -193,7 +184,8 @@ namespace ArtCore.Notepad
                     return;
                 }
             }
-            var own = ProjectIndex.Scan(Sci.Length < 4 << 20 ? TextOf(d) : "", d.Lang.Id == "js" ? "x.js" : "x.php").Where(x => Same(x.Name, w)).Select(x => { x.Path = ""; return x; }).ToList();
+            if (MayStyle(d) && await GoToScript()) return;
+            var own = ProjectIndex.Scan(Sci.Length < 4 << 20 ? TextOf(d) : "", "x.php").Where(x => !x.Js && Same(x.Name, w)).Select(x => { x.Path = ""; return x; }).ToList();
             Say(Loc.T("goto.looking"));
             await UpdateIndex();
             _stMsg.Text = "";
@@ -235,6 +227,7 @@ namespace ArtCore.Notepad
         {
             var w = WordHere();
             if (w.Length == 0) { Say(Loc.T("goto.noWord")); return; }
+            if (ScriptUsages()) return;
             bool folder = S.Folder.Length > 0;
             FindInFiles(w, !folder, true);
         }

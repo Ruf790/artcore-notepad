@@ -224,7 +224,7 @@ namespace ArtCore.Notepad.Core
         /// <param name="align">Numbers of one width: spaces before the short ones.</param>
         public static List<string> Make(string first, int step, int count, bool align = false)
         {
-            var m = Regex.Match(first, @"^(.*?)(-?\d+|[A-Za-z](?![A-Za-z]))(\D*)$", RegexOptions.Singleline);
+            var m = Regex.Match(first, @"^(.*?)((?:(?<![^\s(\[,;:=])-)?\d+|[A-Za-z](?![A-Za-z]))(\D*)$", RegexOptions.Singleline);
             if (!m.Success) throw new FormatException(Loc.T("num.bad"));
             string a = m.Groups[1].Value, n = m.Groups[2].Value, b = m.Groups[3].Value;
             var r = new List<string>();
@@ -261,6 +261,7 @@ namespace ArtCore.Notepad.Core
         int _have;
         public const int Width = 16;
         public long Length { get; }
+        public string Name => _f.Name;
         public int Rows => (int)Math.Min(int.MaxValue, (Length + Width - 1) / Width);
         public HexFile(string path) { _f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); Length = _f.Length; }
         public void Dispose() => _f.Dispose();

@@ -11,9 +11,9 @@ msgs = dict(re.findall(r"^(?:fun|get|set) \S+ (\w+)=(\d+)\(", iface, re.M))
 vals = dict(re.findall(r"^val (\w+)=(\S+)", iface, re.M))
 vals.update(("SCN_" + n.upper(), v) for n, v in re.findall(r"^evt void (\w+)=(\d+)", iface, re.M))
 glyphs = {}
-for sel, code_ in re.findall(r"((?:\.fa-[\w-]+::?before,?\s*)+)\{\s*content:\s*\"\\([0-9a-f]+)\"", css) + re.findall(r"((?:\.fa-[\w-]+,?\s*)+)\{\s*--fa:\s*\"\\([0-9a-f]+)\"", css):
+for sel, code_ in re.findall(r"((?:\.fa-[\w-]+::?before,?\s*)+)\{\s*content:\s*\"\\([0-9a-f]+)\"", css) + re.findall(r"((?:\.fa-[\w-]+,?\s*)+)\{\s*--fa:\s*\"\\([0-9a-f]+|[^\w])\"", css):
     for n in re.findall(r"\.fa-([\w-]+)", sel):
-        glyphs[re.sub(r"-(\w)", lambda m: m[1].upper(), n[0].upper() + n[1:])] = code_
+        glyphs[re.sub(r"-(\w)", lambda m: m[1].upper(), n[0].upper() + n[1:])] = code_ if code_.isalnum() else "%x" % ord(code_)
 bad = []
 def block(cls, names, table, fmt):
     r = []

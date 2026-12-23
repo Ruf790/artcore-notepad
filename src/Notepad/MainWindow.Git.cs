@@ -71,6 +71,7 @@ namespace ArtCore.Notepad
         TextBox _gitMessage = null!;
         FrameworkElement _gitPanel = null!;
         StackPanel _gitForm = null!;
+        readonly StackPanel _gitState = new StackPanel { Visibility = Visibility.Collapsed };
         readonly HashSet<string> _gitOff = new HashSet<string>();
 
         UIElement BuildGit()
@@ -78,6 +79,10 @@ namespace ArtCore.Notepad
             var p = new DockPanel();
             var top = new DockPanel { Margin = new Thickness(10, 0, 6, 4) };
             void tool(string icon, string key, Action a) => top.Children.Add(Ui.IconButton(icon, Loc.T(key), a, 12, 28, 26).DockTo(Dock.Right));
+            Button more = null!;
+            more = Ui.IconButton(Fa.EllipsisVertical, Loc.T("menu.more"), () => GitMore(more), 12, 24, 26);
+            top.Children.Add(more.DockTo(Dock.Right));
+            tool(Fa.ClockRotateLeft, "cmd.gitLog", ShowGitLog);
             tool(Fa.Upload, "git.push", () => { var _ = GitNet("push"); });
             tool(Fa.Download, "git.pull", () => { var _ = GitNet("pull"); });
             var bi = Ui.Icon(Fa.CodeBranch, "muted", 12);
@@ -89,6 +94,8 @@ namespace ArtCore.Notepad
             _gitBranch.MouseLeftButtonUp += (s, e) => Branches();
             top.Children.Add(_gitBranch);
             p.Children.Add(top.DockTo(Dock.Top));
+            _gitState.Margin = new Thickness(12, 4, 10, 6);
+            p.Children.Add(_gitState.DockTo(Dock.Top));
             _gitForm = new StackPanel { Margin = new Thickness(10, 4, 10, 10) };
             _gitMessage = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 66, VerticalContentAlignment = VerticalAlignment.Top, Padding = new Thickness(6, 5, 6, 5), ToolTip = Loc.T("git.message"), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             _gitMessage.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Control) != 0) { e.Handled = true; var _ = Commit(); } };
@@ -109,7 +116,7 @@ namespace ArtCore.Notepad
             return p;
         }
 
-        static T? Up<T>(DependencyObject? d) where T : DependencyObject
+        internal static T? Up<T>(DependencyObject? d) where T : DependencyObject
         {
             while (d != null && !(d is T)) d = d is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
             return d as T;
@@ -130,7 +137,7 @@ namespace ArtCore.Notepad
             _repo = GitDir.Length > 0 ? RepoOf(GitDir) : "";
             var no = Git.Exe.Length == 0 ? "git.noGit" : _repo.Length == 0 ? "git.noRepo" : "";
             _gitForm.Visibility = no.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
-            if (no.Length > 0) { _gitNote.Text = Loc.T(no); _gitNote.Visibility = Visibility.Visible; _gitBranch.Text = ""; _gitList.Items.Clear(); _git = new GitStatus(); GitStatusText(); return; }
+            if (no.Length > 0) { _gitNote.Text = Loc.T(no); _gitNote.Visibility = Visibility.Visible; _gitBranch.Text = ""; _gitList.Items.Clear(); _git = new GitStatus(); GitStatusText(); _gitState.Visibility = Visibility.Collapsed; return; }
             var a = await Git.Run(_repo, "", "status", "--porcelain=v1", "-b", "-z", "--untracked-files=all");
             // a commit, a pull, another branch: the authors of the lines are asked for again
             _noRepo.Clear();
@@ -140,6 +147,8 @@ namespace ArtCore.Notepad
             _git = GitStatus.Parse(a.Out);
             _gitBranch.Text = _git.Branch + (_git.Ahead > 0 ? "  ↑" + _git.Ahead : "") + (_git.Behind > 0 ? "  ↓" + _git.Behind : "");
             GitStatusText();
+            await LoadRemotes();
+            ShowBusy();
             _gitNote.Text = Loc.T("git.clean");
             _gitNote.Visibility = _git.Files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             _gitList.Items.Clear();
@@ -205,13 +214,16 @@ namespace ArtCore.Notepad
             }
             var files = _git.Files.Where(f => !_gitOff.Contains(f.Path)).SelectMany(f => f.From.Length > 0 ? new[] { f.Path, f.From } : new[] { f.Path }).ToList();
             if (files.Count == 0) { Say(Loc.T("git.noFiles")); return; }
+            var open = Unsolved().Where(files.Contains).ToList();
+            if (open.Count > 0) { Info(Loc.T("git.unsolved", string.Join(", ", open.Take(5)))); return; }
             var list = string.Join("\0", files);
             var file = Path.Combine(Path.GetTempPath(), "acn-commit-" + Guid.NewGuid().ToString("N") + ".txt");
             try
             {
                 File.WriteAllText(file, msg, new UTF8Encoding(false));
                 var a = await Git.Run(_repo, list, "--literal-pathspecs", "add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul");
-                if (a.Code == 0) a = await Git.Run(_repo, list, "--literal-pathspecs", "commit", "-F", file, "--pathspec-from-file=-", "--pathspec-file-nul");
+                // a merge is committed as a whole: git takes no list of files for it
+                if (a.Code == 0) a = BusyNow().Length > 0 ? await Git.Run(_repo, "", "commit", "-F", file) : await Git.Run(_repo, list, "--literal-pathspecs", "commit", "-F", file, "--pathspec-from-file=-", "--pathspec-file-nul");
                 if (a.Code != 0) { Info(Loc.T("git.failed", a.Text)); return; }
                 _gitMessage.Text = "";
                 Info(Loc.T("git.done", msg.Split('\n')[0].Trim()), (Loc.T("git.push"), () => { var _ = GitNet("push"); }));

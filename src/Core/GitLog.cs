@@ -61,27 +61,19 @@ namespace ArtCore.Notepad.Core
                 // the other columns that waited for this commit end here
                 for (int i = 0; i < wait.Count; i++) if (wait[i]?.id == c.Id) wait[i] = null;
                 var to = new List<(int lane, int color)>();
+                int moved = -1;
                 for (int p = 0; p < c.Parents.Length; p++)
                 {
                     int at = wait.FindIndex(w => w?.id == c.Parents[p]);
-                    if (at < 0) { at = p == 0 ? me : free(); wait[at] = (c.Parents[p], p == 0 ? c.Color : colors++); }
+                    // the first parent stays in the column of its child: the other column bends to it
+                    if (p == 0 && at > me) { moved = at; wait[at] = null; wait[me] = (c.Parents[p], c.Color); at = me; }
+                    else if (at < 0) { at = p == 0 ? me : free(); wait[at] = (c.Parents[p], p == 0 ? c.Color : colors++); }
                     to.Add((at, p == 0 && at != me ? c.Color : wait[at]!.Value.color));
                 }
-                for (int i = 0; i < before.Count; i++) if (before[i] != null && before[i]!.Value.id != c.Id) c.Lines.Add((i, i, before[i]!.Value.color));
+                for (int i = 0; i < before.Count; i++) if (before[i] != null && before[i]!.Value.id != c.Id) c.Lines.Add((i, i == moved ? me : i, before[i]!.Value.color));
                 foreach (var x in to) c.Lines.Add((me, x.lane, x.color));
                 while (wait.Count > 0 && wait[wait.Count - 1] == null) wait.RemoveAt(wait.Count - 1);
                 c.Width = Math.Max(before.Count, Math.Max(wait.Count, me + 1));
-            }
-            // a branch that ends in a commit bends into its dot in the row above it
-            for (int i = 0; i + 1 < all.Count; i++)
-            {
-                var next = all[i + 1];
-                var here = all[i];
-                for (int k = 0; k < here.Lines.Count; k++)
-                {
-                    var l = here.Lines[k];
-                    if (l.to != next.Lane && !next.Lines.Any(n => n.from == l.to && n.to == l.to) && !(next.Lines.Any(n => n.from == l.to))) here.Lines[k] = (l.from, next.Lane, l.color);
-                }
             }
         }
 

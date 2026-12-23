@@ -173,6 +173,16 @@ namespace ArtCore.Notepad
             Add("deadCode", Fa.TrashCan, "", () => { var _ = FindDeadCode(); });
             Add("scratch", Fa.Code, "Ctrl+Alt+N", OpenScratch);
             ed("phpRun", Fa.Play, "Ctrl+Alt+Enter", () => { var _ = RunPhp(); });
+            Add("extractFunction", Fa.Code, "Ctrl+Alt+M", () => { var _ = Extract(true); }, editor: true);
+            Add("extractVariable", Fa.DollarSign, "Ctrl+Alt+V", () => { var _ = Extract(false); }, editor: true);
+            Add("phpDoc", Fa.Comment, "Ctrl+Alt+J", MakeDoc, editor: true);
+            Add("phpVersion", Fa.ListCheck, "", AskVersion);
+            Add("cssUnused", Fa.Palette, "", () => { var _ = UnusedStyles(); });
+            Add("gitLog", Fa.ClockRotateLeft, "Ctrl+Shift+H", ShowGitLog);
+            ed("numbersIn", Fa.ListOl, "Alt+C", Numbers);
+            ed("clipHistory", Fa.Paste, "Ctrl+Shift+V", ClipMenu);
+            Add("hex", Fa.Hashtag, "", HexHere);
+            Add("folders", Fa.FolderTree, "", () => CompareFolders());
             ed("quickFix", Fa.WandMagicSparkles, "Ctrl+.", () => { if (!FixHere()) Say(Loc.T("fix.none")); });
             Add("langCheck", Fa.Language, "", LangCheck);
             Add("regex", Fa.Asterisk, "Ctrl+Alt+R", () => { var s = Sci.HasSelection && Sci.SelEnd - Sci.SelStart < 20000 ? Sci.Selected : ""; bool rx = s.Length > 0 && s.Length < 300 && !s.Contains("\n"); new RegexWindow(this, rx ? s.Trim('\'', '"') : "", rx || s.Length == 0 ? TextOf(Cur!).Substring(0, Math.Min(4000, TextOf(Cur!).Length)) : s, PhpPath_()).Show(); });
@@ -326,7 +336,7 @@ namespace ArtCore.Notepad
 
         // ------------------------------------------------------------------ menus
 
-        static MenuItem Item(string title, string icon, Action run, string? keys = null, bool on = true, bool check = false)
+        internal static MenuItem Item(string title, string icon, Action run, string? keys = null, bool on = true, bool check = false)
         {
             var i = new MenuItem { Header = Plain(title), InputGestureText = keys ?? "", IsEnabled = on, IsChecked = check };
             if (icon.Length > 0) i.Icon = Ui.Icon(icon, "muted", 13);
@@ -362,13 +372,15 @@ namespace ArtCore.Notepad
         IEnumerable<MenuItem> MainMenu()
         {
             yield return Sub("menu.file", Fa.File, () => List("new open openFolder quickOpen").Concat(new object[] { Sub("menu.recent", Fa.ClockRotateLeft, Recent), Sub("menu.projects", Fa.FolderTree, ProjectItems) }).Concat(List("- save saveAs saveAll reload - print exportHtml - close closeAll reopen - exit")));
-            yield return Sub("menu.edit", Fa.Pen, () => List("undo redo - cut copy paste delete selectAll - duplicate deleteLine lineUp lineDown join -").Concat(new object[]
+            yield return Sub("menu.edit", Fa.Pen, () => List("undo redo - cut copy paste clipHistory delete selectAll - duplicate deleteLine lineUp lineDown join -").Concat(new object[]
             {
                 Sub("menu.lines", Fa.ArrowDownAZ, () => List("sortAsc sortDesc sortNum reverse - unique removeEmpty trimEnd trimBoth - tabsToSpaces spacesToTabs")),
                 Sub("menu.case", Fa.Font, () => List("upper lower title invert")),
+                Cmd("numbersIn"),
                 Cmd("quickFix"),
+                Sub("menu.php", Fa.Code, () => List("extractFunction extractVariable phpDoc rename")),
                 Sub("menu.cursors", Fa.Pen, () => List("addNext addAll cursorUp cursorDown cursorEnds")),
-            }).Concat(List("comment blockComment - complete date color")).Concat(new object[] { Sub("menu.snippets", Fa.PuzzlePiece, SnippetItems) }).Concat(List("- rename format")));
+            }).Concat(List("comment blockComment - complete date color")).Concat(new object[] { Sub("menu.snippets", Fa.PuzzlePiece, SnippetItems) }).Concat(List("- format")));
             yield return Sub("menu.search", Fa.MagnifyingGlass, () => List("quickOpen palette quickFunction quickText - find findNext findPrev replace findFiles markText - definition peek hover usages back - goto brace braceSelect - nextError prevError - nextChange prevChange - mark markNext markPrev markClear"));
             yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap phpTint sticky bracketColors blame gitMarks spell - side panel problems output terminal split preview").Concat(new object[] { new Separator(), Sub("lay.title", Fa.TableColumns, LayoutItems) }).Concat(List("classic full zen - zoomIn zoomOut zoom0 - foldAll unfoldAll - welcome")).Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
@@ -376,7 +388,7 @@ namespace ArtCore.Notepad
             yield return Sub("menu.run", Fa.Play, () => List("scratch phpRun - run runStop log logPick - debug debugStop - stepOver stepInto stepOut - breakpoint -").Concat(new object[] { Cmd("terminal"), SubOf(Loc.T("term.new"), ShellItems) }));
             yield return Sub("menu.server", Fa.Server, () => List("deploy ssh logPick http - sqlRun sqlAll sqlExplain - dbBackup dbLoad"));
             yield return Sub("menu.ai", Fa.WandMagicSparkles, () => List("aiComplete aiAsk aiAuto"));
-            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems) }.Concat(List("checkFolder secCheck deadCode langCheck regex http manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
+            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems), Cmd("folders"), Cmd("gitLog") }.Concat(List("- checkFolder secCheck deadCode cssUnused langCheck")).Concat(new object[] { Sub("cmd.phpVersion", Fa.ListCheck, VersionItems) }).Concat(List("- regex http hex manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
             yield return Sub("menu.own", Fa.PuzzlePiece, OwnItems);
             yield return Sub("menu.macro", Fa.Play, MacroItems);
         }
@@ -478,7 +490,10 @@ namespace ArtCore.Notepad
                 if (S.Folder.Length > 0) l.Add(Item(Loc.T("ctx.findFolder"), Fa.FolderTree, () => FindInFiles(word, openTabs: false)));
                 l.Add(new Separator());
             }
-            if (word.Length == 0 && Cur!.Lang.Id == "php" || Cur!.Lang.Id == "js") { l.AddRange(List("definition peek usages rename")); if (Cur.Lang.Id == "php") l.Add(Cmd("manual")); l.Add(new Separator()); }
+            if (word.Length > 0 && Cur!.Lang.Id == "php") { l.AddRange(List("extractFunction extractVariable -")); }
+            if (word.Length == 0 && Cur!.Lang.Id == "php") l.Add(Cmd("phpDoc"));
+            if (word.Length == 0 && Cur!.Lang.Id != "php" && !JsCode.IsJs(Cur.Lang.Id) && MayStyle(Cur)) { l.AddRange(List("definition usages -")); }
+            if (word.Length == 0 && Cur!.Lang.Id == "php" || JsCode.IsJs(Cur!.Lang.Id)) { l.AddRange(List("definition peek usages rename")); if (Cur.Lang.Id == "php") l.Add(Cmd("manual")); l.Add(new Separator()); }
             if (Cur.Lang.Id == "sql" || Sci.HasSelection && Cur.Lang.Id == "php" && _db != null) { l.Add(Cmd("sqlRun")); l.Add(Cmd("sqlExplain")); }
             else if (Cur.Lang.Id == "php" && SqlExplain.FromPhp(TextOf(Cur), Utf8Map.ToChar(TextOf(Cur), Sci.Caret)).Length > 0) l.Add(Cmd("sqlExplain"));
             if (Cur.Lang.Id == "php" && (Sci.HasSelection || IsScratch(Cur))) l.Add(Cmd("phpRun"));

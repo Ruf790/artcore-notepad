@@ -2289,7 +2289,7 @@ namespace ArtCore.Notepad.Tests
             A.True(l[0].Head && !l[1].Head && l[0].Parents.Length == 2 && l[0].Subject == "s d" && l[0].Body == "body");
             A.Eq("0>0 0>1", string.Join(" ", l[0].Lines.Select(x => x.from + ">" + x.to)));
             A.Eq("0>0 1>1", string.Join(" ", l[1].Lines.OrderBy(x => x.from).Select(x => x.from + ">" + x.to)));
-            A.True(l[2].Lines.Any(x => x.from == 1 && x.to == 0) && l[3].Lines.Count == 0, string.Join(" ", l[2].Lines));
+            A.True(l[2].Lines.Any(x => x.from == 1 && x.to == 0) && l[2].Lines.Any(x => x.from == 0 && x.to == 0) && l[3].Lines.Count == 0, string.Join(" ", l[2].Lines));
             A.True(l[1].Color != l[0].Color && l[2].Color == l[0].Color);
             A.True(l[1].Fits("side") && l[1].Fits("s Я") && !l[1].Fits("zzz"));
             A.Eq("A new.txt|D old.txt|R b.txt a.txt|M x.txt", string.Join("|", LogCommit.Files("A\0new.txt\0D\0old.txt\0R100\0a.txt\0b.txt\0M\0x.txt\0").Select(f => (f.State + " " + f.Path + " " + f.From).Trim())));
@@ -2332,7 +2332,8 @@ namespace ArtCore.Notepad.Tests
             string n(string f, int s, int c, bool al = false) => string.Join(" ", Numbering.Make(f, s, c, al));
             A.Eq("1 2 3", n("1", 1, 3));
             A.Eq("08 09 10", n("08", 1, 3));
-            A.Eq("id-9) id-11)", n("id-9)", 2, 2).Replace("id--", "id-").Replace("7)", "11)"));
+            A.Eq("id-9) id-11)", n("id-9)", 2, 2));
+            A.Eq("(-1) (0) (1)", n("(-1)", 1, 3));
             A.Eq(" 9. 10.", n("9.", 1, 2, true));
             A.Eq("y z aa", n("y", 1, 3));
             A.Eq("5 0 -5", n("5", -5, 3));

@@ -103,7 +103,7 @@ namespace ArtCore.Notepad
             StateChanged += (s, e) => OnState();
             // a window that starts maximized gets no StateChanged: its edges would lie outside the screen
             Loaded += (s, e) => OnState();
-            Activated += (s, e) => { if (_ready) Dispatcher.BeginInvoke(new Action(() => { if (_editorFocus) _view.FocusEditor(); CheckDisk(); if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); } else ChangesAgain(); })); };
+            Activated += (s, e) => { if (_ready) Dispatcher.BeginInvoke(new Action(() => { ClipChanged(); if (_editorFocus) _view.FocusEditor(); CheckDisk(); if (S.SidePanel && S.SideView == "git") { var _ = LoadGit(); } else ChangesAgain(); })); };
             Closing += OnClosing;
             PreviewGotKeyboardFocus += (s, e) => { if (e.NewFocus is TextBox || e.NewFocus is ListBox || e.NewFocus is TreeView || e.NewFocus is TreeViewItem || e.NewFocus is ListBoxItem) _editorFocus = false; };
             PreviewDragOver += OnDragOver;
@@ -231,6 +231,7 @@ namespace ArtCore.Notepad
                     handled = true;
                 }
             }
+            else if (msg == 0x031D /* WM_CLIPBOARDUPDATE */) Dispatcher.BeginInvoke(new Action(ClipChanged));
             else if (msg == Native.WM_SETTINGCHANGE && S.Theme == "system" && l != IntPtr.Zero && Marshal.PtrToStringUni(l) == "ImmersiveColorSet")
                 Dispatcher.BeginInvoke(new Action(ApplyTheme), DispatcherPriority.Background);
             return IntPtr.Zero;
@@ -285,6 +286,7 @@ namespace ArtCore.Notepad
             _map.MiniWheel = w => Native.SendMessage(_view.Sci.Handle, Native.WM_MOUSEWHEEL, w, IntPtr.Zero);
             _ed2.Visibility = Visibility.Collapsed;
             _ready = true;
+            WatchClipboard();
             ShowMap();
             LoadSnippets();
             RestoreSession();
