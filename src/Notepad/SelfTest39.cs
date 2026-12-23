@@ -224,6 +224,9 @@ namespace ArtCore.Notepad
             await Merge("other");
             ok("a conflict: what to do, and the message is there", _gitBusy == "MERGE_HEAD" && _gitState.IsVisible && _git.Files.Any(f => f.State == 'U') && _gitMessage.Text.Contains("other"), _gitBusy + _gitMessage.Text);
             await Shot("86-dark-git-conflict");
+            ApplyLanguage();
+            await Idle(600);
+            ok("still there after the window was built again", _gitState.Children.Count == 2, _gitState.Children.Count);
             _infos.Children.Clear();
             await Commit();
             ok("no commit with conflict marks", BusyNow().Length > 0 && _infos.Children.Count == 1, _infos.Children.Count);

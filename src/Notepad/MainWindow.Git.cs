@@ -71,7 +71,7 @@ namespace ArtCore.Notepad
         TextBox _gitMessage = null!;
         FrameworkElement _gitPanel = null!;
         StackPanel _gitForm = null!;
-        readonly StackPanel _gitState = new StackPanel { Visibility = Visibility.Collapsed };
+        StackPanel _gitState = null!;
         readonly HashSet<string> _gitOff = new HashSet<string>();
 
         UIElement BuildGit()
@@ -94,7 +94,7 @@ namespace ArtCore.Notepad
             _gitBranch.MouseLeftButtonUp += (s, e) => Branches();
             top.Children.Add(_gitBranch);
             p.Children.Add(top.DockTo(Dock.Top));
-            _gitState.Margin = new Thickness(12, 4, 10, 6);
+            _gitState = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(12, 4, 10, 6) };
             p.Children.Add(_gitState.DockTo(Dock.Top));
             _gitForm = new StackPanel { Margin = new Thickness(10, 4, 10, 10) };
             _gitMessage = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 66, VerticalContentAlignment = VerticalAlignment.Top, Padding = new Thickness(6, 5, 6, 5), ToolTip = Loc.T("git.message"), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
