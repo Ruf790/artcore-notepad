@@ -28,24 +28,50 @@ namespace ArtCore.Notepad.Core
         static string Expected((int min, int max) w) =>
             w.max < 0 ? Loc.T("check.argsAtLeast", w.min) : w.min == w.max ? w.min.ToString() : Loc.T("check.argsRange", w.min, w.max);
 
+        public sealed class Call
+        {
+            public PhpToken At;
+            /// <summary>The number of the token "(".</summary>
+            public int Open;
+            public string Show = "";
+            /// <summary>All the places where it is declared in the project; null = a function of PHP itself.</summary>
+            public List<Definition>? Definitions;
+            public string Builtin = "";
+        }
+
         /// <summary>project(name) = the functions of the project with this name, null = no project.</summary>
         public static List<Problem> Check(string text, PhpFunctions php, Func<string, List<Definition>>? project)
         {
             var t = PhpLexer.Cut(text);
+            // one answer from all the places the name is declared, or none
+            (int min, int max)? agree(List<Definition> all)
+            {
+                if (all.Count == 0 || all.Any(d => d.AnyArgs)) return null;
+                var w = all.Select(d => Takes(d.Signature)).Distinct().ToList();
+                return w.Count == 1 ? w[0] : null;
+            }
+            var r = new List<Problem>();
+            foreach (var c in Calls(text, t, php, project))
+            {
+                var want = c.Definitions != null ? agree(c.Definitions) : Takes(c.Builtin);
+                if (want == null) continue;
+                var got = Count(t, c.Open);
+                if (got == null) continue;
+                if (got < want.Value.min || want.Value.max >= 0 && got > want.Value.max)
+                    r.Add(Checks.At(text, c.At.Start, c.At.Length, Loc.T("check.args", c.Show, got.Value, Expected(want.Value)), true));
+            }
+            return r.Take(200).ToList();
+        }
+
+        /// <summary>The calls whose function is known for certain.</summary>
+        public static List<Call> Calls(string text, List<PhpToken> t, PhpFunctions php, Func<string, List<Definition>>? project)
+        {
             var own = ProjectIndex.Scan(text, "x.php");
             List<Definition> defs(string name)
             {
                 var l = own.Where(d => d.Kind == "function" && string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
                 if (project != null) l.AddRange(project(name).Where(d => d.Kind == "function" && !own.Any(o => o.Line == d.Line && o.Class == d.Class && string.Equals(o.Name, d.Name, StringComparison.OrdinalIgnoreCase))));
                 return l;
-            }
-            // one answer from all the places the name is declared, or none
-            (int min, int max)? agree(IEnumerable<Definition> l)
-            {
-                var all = l.ToList();
-                if (all.Count == 0 || all.Any(d => d.AnyArgs)) return null;
-                var w = all.Select(d => Takes(d.Signature)).Distinct().ToList();
-                return w.Count == 1 ? w[0] : null;
             }
             // a class name that means exactly one class of the project, not of PHP itself
             bool single(string c)
@@ -55,7 +81,7 @@ namespace ArtCore.Notepad.Core
                 if (project != null) l.AddRange(project(c).Where(d => d.Kind != "function" && d.Kind != "const" && !own.Any(o => o.Line == d.Line && string.Equals(o.Name, d.Name, StringComparison.OrdinalIgnoreCase))));
                 return l.Count == 1;
             }
-            var r = new List<Problem>();
+            var r = new List<Call>();
             var classes = new Stack<(string name, int depth)>();
             string cls = "";
             int depth = 0;
@@ -79,14 +105,15 @@ namespace ArtCore.Notepad.Core
                 if (!t[i + 1].Is("(")) continue;
                 var prev = i > 0 ? t[i - 1] : default;
                 string name = k.Text.TrimStart('\\');
-                (int min, int max)? want = null;
+                List<Definition>? want = null;
+                var builtin = "";
                 if (prev.Kind == PhpTok.Name && (prev.Word("function") || prev.Word("fn") || prev.Word("use") || prev.Word("const"))) continue;
                 if (prev.Is("&") && i > 1 && t[i - 2].Word("function")) continue;
                 if (prev.Is("->") || prev.Is("?->"))
                 {
                     // $this->name(): a method of this class
                     if (i < 2 || t[i - 2].Kind != PhpTok.Var || t[i - 2].Text != "$this" || cls.Length == 0) continue;
-                    want = agree(defs(name).Where(d => string.Equals(d.Class, cls, StringComparison.OrdinalIgnoreCase)));
+                    want = defs(name).Where(d => string.Equals(d.Class, cls, StringComparison.OrdinalIgnoreCase)).ToList();
                     name = "$this->" + name;
                 }
                 else if (prev.Is("::"))
@@ -94,30 +121,27 @@ namespace ArtCore.Notepad.Core
                     if (i < 2 || t[i - 2].Kind != PhpTok.Name || t[i - 2].Word("parent")) continue;
                     var c = t[i - 2].Word("self") || t[i - 2].Word("static") ? cls : t[i - 2].Text.TrimStart('\\').Split('\\').Last();
                     if (c.Length == 0 || !single(c)) continue;
-                    want = agree(defs(name).Where(d => string.Equals(d.Class, c, StringComparison.OrdinalIgnoreCase)));
+                    want = defs(name).Where(d => string.Equals(d.Class, c, StringComparison.OrdinalIgnoreCase)).ToList();
                     name = t[i - 2].Text + "::" + name;
                 }
                 else if (prev.Word("new"))
                 {
                     var c = name.Split('\\').Last();
                     if (!single(c)) continue;
-                    want = agree(defs("__construct").Where(d => string.Equals(d.Class, c, StringComparison.OrdinalIgnoreCase)));
+                    want = defs("__construct").Where(d => string.Equals(d.Class, c, StringComparison.OrdinalIgnoreCase)).ToList();
                     name = "new " + name;
                 }
                 else
                 {
                     if (NotCalls.Contains(name) || prev.Is("$")) continue;
                     var p = defs(name.Split('\\').Last()).Where(d => d.Class.Length == 0).ToList();
-                    if (p.Count > 0) want = agree(p);
-                    else { var sig = php.Get(name); if (sig != null) want = Takes(sig); }
+                    if (p.Count > 0) want = p;
+                    else builtin = php.Get(name) ?? "";
                 }
-                if (want == null) continue;
-                var got = Count(t, i + 1);
-                if (got == null) continue;
-                if (got < want.Value.min || want.Value.max >= 0 && got > want.Value.max)
-                    r.Add(Checks.At(text, k.Start, k.Length, Loc.T("check.args", name, got.Value, Expected(want.Value)), true));
+                if (want == null ? builtin.Length == 0 : want.Count == 0) continue;
+                r.Add(new Call { At = k, Open = i + 1, Show = name, Definitions = want, Builtin = builtin });
             }
-            return r.Take(200).ToList();
+            return r;
         }
 
         /// <summary>The arguments between the "(" at open and its ")"; null = cannot tell (…$spread, name: value, no end).</summary>

@@ -6,7 +6,6 @@ namespace ArtCore.Notepad
         public const int AddSelection = 2573;
         public const int AddText = 2001;
         public const int Allocate = 2446;
-        public const int AnnotationClearAll = 2547;
         public const int AnnotationGetLines = 2546;
         public const int AnnotationSetStyle = 2542;
         public const int AnnotationSetText = 2540;
@@ -35,6 +34,7 @@ namespace ArtCore.Notepad
         public const int CallTipSetPosition = 2213;
         public const int CallTipShow = 2200;
         public const int CallTipUseStyle = 2212;
+        public const int CanUndo = 2174;
         public const int Clear = 2180;
         public const int ClearAll = 2004;
         public const int ClearCmdKey = 2071;
@@ -70,6 +70,7 @@ namespace ArtCore.Notepad
         public const int GetFoldExpanded = 2230;
         public const int GetFoldLevel = 2223;
         public const int GetFoldParent = 2225;
+        public const int GetLastChild = 2224;
         public const int GetLength = 2006;
         public const int GetLineCount = 2154;
         public const int GetLineEndPosition = 2136;
@@ -120,7 +121,10 @@ namespace ArtCore.Notepad
         public const int MarkerDelete = 2044;
         public const int MarkerDeleteAll = 2045;
         public const int MarkerGet = 2046;
+        public const int MarkerHandleFromLine = 2732;
+        public const int MarkerLineFromHandle = 2017;
         public const int MarkerNext = 2047;
+        public const int MarkerNumberFromLine = 2733;
         public const int MarkerPrevious = 2048;
         public const int MarkerSetBack = 2042;
         public const int MarkerSetFore = 2041;
@@ -337,6 +341,7 @@ namespace ArtCore.Notepad
         public const int SC_MARK_BOXMINUSCONNECTED = 15;
         public const int SC_MARK_BOXPLUS = 12;
         public const int SC_MARK_BOXPLUSCONNECTED = 13;
+        public const int SC_MARK_CHARACTER = 10000;
         public const int SC_MARK_CIRCLE = 0;
         public const int SC_MARK_EMPTY = 5;
         public const int SC_MARK_FULLRECT = 26;
@@ -349,6 +354,8 @@ namespace ArtCore.Notepad
         public const int SC_MOD_INSERTTEXT = unchecked((int)0x1);
         public const int SC_MULTIPASTE_EACH = 1;
         public const int SC_ORDER_PERFORMSORT = 1;
+        public const int SC_PERFORMED_REDO = unchecked((int)0x40);
+        public const int SC_PERFORMED_UNDO = unchecked((int)0x20);
         public const int SC_TECHNOLOGY_DIRECTWRITE = 1;
         public const int SC_UPDATE_CONTENT = unchecked((int)0x1);
         public const int SC_UPDATE_H_SCROLL = unchecked((int)0x8);
@@ -393,12 +400,14 @@ namespace ArtCore.Notepad
         public const string CircleInfo = "\uf05a";
         public const string CircleQuestion = "\uf059";
         public const string CircleXmark = "\uf057";
+        public const string Clock = "\uf017";
         public const string ClockRotateLeft = "\uf1da";
         public const string Clone = "\uf24d";
         public const string CloudArrowUp = "\uf0ee";
         public const string Code = "\uf121";
         public const string CodeBranch = "\uf126";
         public const string CodeCompare = "\ue13a";
+        public const string CodeMerge = "\uf387";
         public const string Comment = "\uf075";
         public const string Copy = "\uf0c5";
         public const string Database = "\uf1c0";
@@ -482,6 +491,7 @@ namespace ArtCore.Notepad
     static class FaB
     {
         public const string Css3Alt = "\uf38b";
+        public const string Github = "\uf09b";
         public const string Html5 = "\uf13b";
         public const string Java = "\uf4e4";
         public const string Js = "\uf3b8";

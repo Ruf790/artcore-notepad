@@ -35,7 +35,7 @@ namespace ArtCore.Notepad
         /// <summary>Only the part for the window (--part35): a quick look while working on it.</summary>
         public static bool OnlyWindow;
         /// <summary>Only the part for 3.9 (--part39).</summary>
-        public static bool Only39;
+        public static bool Only39, Only40;
 
         public static async void Run(MainWindow w, string? shots, bool quick)
         {
@@ -130,6 +130,8 @@ namespace ArtCore.Notepad
         public async Task TestAll(string? shots)
         {
             _shots = shots;
+            // the older parts count lines on the screen: the hints of 4.0 have a part of their own
+            S.Lens = S.ParamHints = false;
             SetTheme("dark");
             var t = new Action<string, bool, object?>(SelfTest.Check);
             void ok(string n, bool c, object? d = null) => t(n, c, d);
@@ -166,6 +168,7 @@ namespace ArtCore.Notepad
             SetFolder(dir);
             await Idle();
             if (SelfTest.Only39) { Open(P("browse.php")); await Test39(dir); return; }
+            if (SelfTest.Only40) { Open(P("browse.php")); await Test40(dir); return; }
             if (SelfTest.OnlyWindow) { Open(P("browse.php")); await TestCode(dir); if (Environment.GetEnvironmentVariable("ACN_CODE") == null) await TestWindow(dir); return; }
             ok("folder tree", _tree.Items.Count == 1 && ((TreeViewItem)_tree.Items[0]).Items.Count == 13, ((TreeViewItem)_tree.Items[0]).Items.Count);
             foreach (var k in Items((TreeViewItem)_tree.Items[0]).Take(4)) if (k.Tag is string q && (q.EndsWith("include") || q.EndsWith("templates"))) k.IsExpanded = true;
@@ -600,6 +603,7 @@ namespace ArtCore.Notepad
             await TestWindow(dir);
             await TestCode(dir);
             await Test39(dir);
+            await Test40(dir);
             d = _docs.First(x => x.Name == "browse.php");
 
             // ---------------------------------------------------------- in files
@@ -893,7 +897,7 @@ namespace ArtCore.Notepad
                 else
                 {
                     ToggleBreak(pg, 5);
-                    ok("a breakpoint", AllBreaks().Count == 1 && AllBreaks()[0].line == 6);
+                    ok("a breakpoint", AllBreaks().Count == 1 && AllBreaks()[0].Line == 6);
                     S.Watches.Clear();
                     S.Watches.Add("count($rows)");
                     await StartDebug("page");

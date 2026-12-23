@@ -81,7 +81,13 @@ namespace ArtCore.Notepad
             _scratch.Call(M.SetSavePoint);
             _scratch.Call(M.SetChangeHistory, d.Huge ? 0 : C.SC_CHANGE_HISTORY_ENABLED | C.SC_CHANGE_HISTORY_MARKERS);
             foreach (var m in d.Marks) _scratch.Call(M.MarkerAdd, m, EditorStyle.MarkBookmark);
-            foreach (var m in d.Breaks) _scratch.Call(M.MarkerAdd, m, EditorStyle.MarkBreak);
+            d.NoteOf.Clear();
+            for (int i = 0; i < d.Breaks.Count; i++)
+            {
+                int h = _scratch.Int(M.MarkerAdd, d.Breaks[i], EditorStyle.MarkBreak);
+                if (h >= 0 && i < d.BreakNotes.Count && d.BreakNotes[i].Length > 0) d.NoteOf[h] = d.BreakNotes[i];
+            }
+            PaintNotes(d, _scratch);
             d.Version++;
             d.SavedVersion = forced ? -1 : d.Version;
             d.BackupVersion = forced && d.Backup.Length > 0 ? d.Version : -1;
@@ -175,6 +181,7 @@ namespace ArtCore.Notepad
             for (int l = v.Sci.Int(M.ContractedFoldNext, 0); l >= 0 && d.Folds.Count < 2000; l = v.Sci.Int(M.ContractedFoldNext, l + 1)) d.Folds.Add(l);
             d.Marks = MarksOf(v.Sci);
             d.Breaks = MarksOf(v.Sci, EditorStyle.MarkBreak);
+            d.BreakNotes = d.Breaks.Select(l => NoteAt(d, v.Sci, l)).ToList();
         }
 
         static List<int> MarksOf(SciWindow s, int mark = EditorStyle.MarkBookmark)
@@ -586,6 +593,8 @@ namespace ArtCore.Notepad
             Say(Loc.T("save.done", d.Name));
             _noRepo.Remove(path);
             _indexedAt = DateTime.MinValue;
+            _hintsRoot = "";
+            _hintsTimer.Start();
             if (Same(path, Snippets.FilePath)) LoadSnippets();
             if (Same(path, OwnCommand.FilePath)) OwnAgain();
             if (d.Remote != null) { var _ = SendRemote(d); }
@@ -710,7 +719,7 @@ namespace ArtCore.Notepad
         SessionTab ToSession(Doc d) => new SessionTab
         {
             Path = d.Path, Remote = d.Remote?.ToString() ?? "", Title = d.Title, Language = d.LangChosen || d.Path.Length == 0 ? d.Lang.Id : "", Encoding = d.Encoding.Id, Eol = d.Eol.ToString(), Backup = d.Backup,
-            Caret = d.Caret, Anchor = d.Anchor, FirstLine = d.FirstLine, Pinned = d.Pinned, Preview = d.Preview, Stamp = d.Stamp, Folds = d.Folds.ToList(), Marks = d.Marks.ToList(), Breaks = d.Breaks.ToList(),
+            Caret = d.Caret, Anchor = d.Anchor, FirstLine = d.FirstLine, Pinned = d.Pinned, Preview = d.Preview, Stamp = d.Stamp, Folds = d.Folds.ToList(), Marks = d.Marks.ToList(), Breaks = d.Breaks.ToList(), BreakNotes = d.BreakNotes.ToList(),
         };
 
         /// <summary>Writes the texts that are not on the disk yet and the list of tabs. Throws when the disk refuses (only when closing).</summary>
@@ -761,7 +770,7 @@ namespace ArtCore.Notepad
                 var d = new Doc
                 {
                     Path = t.Path, Remote = t.Remote.Length > 0 ? RemoteFile.Parse(t.Remote) : null, Title = t.Title, Encoding = TextEnc.Get(t.Encoding), Eol = Enum.TryParse<Eol>(t.Eol, out var e) ? e : Eol.CrLf, Backup = backup ? t.Backup : "",
-                    Caret = t.Caret, Anchor = t.Anchor, FirstLine = t.FirstLine, Folds = t.Folds, Picture = !backup && Ui.IsPicture(t.Path) ? t.Path : "", ReadOnly = !backup && Ui.IsPicture(t.Path), Marks = t.Marks, Breaks = t.Breaks, Pinned = t.Pinned, Preview = t.Preview, Stamp = t.Stamp, ForcedDirty = backup,
+                    Caret = t.Caret, Anchor = t.Anchor, FirstLine = t.FirstLine, Folds = t.Folds, Picture = !backup && Ui.IsPicture(t.Path) ? t.Path : "", ReadOnly = !backup && Ui.IsPicture(t.Path), Marks = t.Marks, Breaks = t.Breaks, BreakNotes = t.BreakNotes, Pinned = t.Pinned, Preview = t.Preview, Stamp = t.Stamp, ForcedDirty = backup,
                     TabSize = S.TabSize, UseTabs = S.UseTabs, LangChosen = t.Language.Length > 0 && t.Path.Length > 0,
                 };
                 d.Lang = t.Language.Length > 0 ? Languages.Get(t.Language) : Languages.Detect(t.Path);
@@ -899,7 +908,7 @@ namespace ArtCore.Notepad
             catch (Exception ex) when (ex is System.Net.WebException || ex is IOException || ex is UnauthorizedAccessException) { Info(Loc.T("update.failed", ex.Message)); }
         }
 
-        void Shell(string what)
+        internal void Shell(string what)
         {
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(what) { UseShellExecute = true }); }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException) { Info(ex.Message); }

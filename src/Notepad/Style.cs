@@ -8,10 +8,12 @@ namespace ArtCore.Notepad
     /// <summary>Colours, margins and behaviour of a Scintilla window: everything that belongs to the window, and what belongs to the document.</summary>
     static class EditorStyle
     {
-        public const int MarkBookmark = 1, MarkView = 2, MarkError = 3, MarkWarning = 4, MarkBreak = 5, MarkStop = 6, MarkStopBack = 7, MarkOurs = 8, MarkTheirs = 9, MarkAdded = 10, MarkChanged = 11, MarkGone = 12;
+        public const int MarkBookmark = 1, MarkView = 2, MarkError = 3, MarkWarning = 4, MarkBreak = 5, MarkStop = 6, MarkStopBack = 7, MarkOurs = 8, MarkTheirs = 9, MarkAdded = 10, MarkChanged = 11, MarkGone = 12, MarkBreakIf = 13, MarkBreakLog = 14;
         public const int IndWord = 8, IndFind = 9, IndError = 10, IndWarning = 11, IndColor = 12, IndBracket = 13 /* and 14, 15 */, IndSpell = 16, IndFound = 17;
         /// <summary>The grey text after a line; no lexer uses this number.</summary>
         public const int StyleNote = 240;
+        /// <summary>The same on the ground that PHP code has.</summary>
+        public const int StyleHint = 241;
         public const int MarginLines = 0, MarginMarks = 1, MarginChanges = 2, MarginFold = 3;
 
         /// <summary>Called once for a new window.</summary>
@@ -50,7 +52,7 @@ namespace ArtCore.Notepad
                 s.Call(M.SetMarginLeft, 0, 4);
                 s.Call(M.MarkerDefine, MarkView, C.SC_MARK_BACKGROUND);
                 s.Call(M.MarkerDefine, MarkError, C.SC_MARK_EMPTY);
-                foreach (var m in new[] { MarkWarning, MarkBreak, MarkStop, MarkStopBack, MarkOurs, MarkTheirs, MarkAdded, MarkChanged, MarkGone }) s.Call(M.MarkerDefine, m, C.SC_MARK_EMPTY);
+                foreach (var m in new[] { MarkWarning, MarkBreak, MarkStop, MarkStopBack, MarkOurs, MarkTheirs, MarkAdded, MarkChanged, MarkGone, MarkBreakIf, MarkBreakLog }) s.Call(M.MarkerDefine, m, C.SC_MARK_EMPTY);
                 for (int i = 0; i < 4; i++) s.Call(M.IndicSetStyle, IndBracket + i, C.INDIC_HIDDEN);
                 s.Call(M.IndicSetStyle, IndError, C.INDIC_FULLBOX);
                 s.Call(M.IndicSetStyle, IndWarning, C.INDIC_HIDDEN);
@@ -60,7 +62,7 @@ namespace ArtCore.Notepad
             }
             s.Call(M.SetMarginTypeN, MarginLines, C.SC_MARGIN_NUMBER);
             s.Call(M.SetMarginTypeN, MarginMarks, C.SC_MARGIN_SYMBOL);
-            s.Call(M.SetMarginMaskN, MarginMarks, 1 << MarkBookmark | 1 << MarkError | 1 << MarkWarning | 1 << MarkBreak | 1 << MarkStop);
+            s.Call(M.SetMarginMaskN, MarginMarks, 1 << MarkBookmark | 1 << MarkError | 1 << MarkWarning | 1 << MarkBreak | 1 << MarkStop | 1 << MarkBreakIf | 1 << MarkBreakLog);
             s.Call(M.SetMarginSensitiveN, MarginMarks, 1);
             s.Call(M.SetMarginTypeN, MarginChanges, C.SC_MARGIN_SYMBOL);
             s.Call(M.SetMarginMaskN, MarginChanges, 0xF << C.SC_MARKNUM_HISTORY_REVERTED_TO_ORIGIN);
@@ -74,6 +76,8 @@ namespace ArtCore.Notepad
             s.Call(M.MarkerDefine, MarkError, C.SC_MARK_CIRCLE);
             s.Call(M.MarkerDefine, MarkWarning, C.SC_MARK_CIRCLE);
             s.Call(M.MarkerDefine, MarkBreak, C.SC_MARK_ROUNDRECT);
+            s.Call(M.MarkerDefine, MarkBreakIf, C.SC_MARK_CHARACTER + '?');
+            s.Call(M.MarkerDefine, MarkBreakLog, C.SC_MARK_CHARACTER + '!');
             s.Call(M.MarkerDefine, MarkStop, C.SC_MARK_SHORTARROW);
             s.Call(M.MarkerDefine, MarkStopBack, C.SC_MARK_BACKGROUND);
             s.Call(M.MarkerDefine, MarkOurs, C.SC_MARK_BACKGROUND);
@@ -212,6 +216,7 @@ namespace ArtCore.Notepad
             }
             s.Call(M.MarkerSetFore, MarkBreak, SciWindow.Bgr(0xe51400));
             s.Call(M.MarkerSetBack, MarkBreak, SciWindow.Bgr(0xe51400));
+            foreach (var m in new[] { MarkBreakIf, MarkBreakLog }) { s.Call(M.MarkerSetFore, m, 0xFFFFFF); s.Call(M.MarkerSetBack, m, SciWindow.Bgr(0xe51400)); }
             s.Call(M.MarkerSetFore, MarkStop, SciWindow.Bgr(0xe0a800));
             s.Call(M.MarkerSetBack, MarkStop, SciWindow.Bgr(0xffcc00));
             s.Call(M.MarkerSetBack, MarkStopBack, SciWindow.Bgr(t.Dark ? 0x4b4a1d : 0xfff3b0));
@@ -221,6 +226,9 @@ namespace ArtCore.Notepad
             foreach (var b in new[] { (0, "number"), (1, "function"), (2, "keyword") }) s.Call(M.IndicSetFore, IndBracket + b.Item1, c(b.Item2));
             s.Call(M.StyleSetFore, StyleNote, c("muted"));
             s.Call(M.StyleSetItalic, StyleNote, 1);
+            s.Call(M.StyleSetFore, StyleHint, c("muted"));
+            s.Call(M.StyleSetItalic, StyleHint, 1);
+            s.Call(M.StyleSetBack, StyleHint, s.Int(M.StyleGetBack, lang.Lexer == "hypertext" ? 118 : C.STYLE_DEFAULT));
             s.Str(M.StyleSetFont, C.STYLE_CALLTIP, "Segoe UI");
             s.Call(M.StyleSetSize, C.STYLE_CALLTIP, 10);
             s.Call(M.StyleSetFore, C.STYLE_CALLTIP, c("text"));

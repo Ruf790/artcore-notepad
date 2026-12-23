@@ -75,6 +75,8 @@ namespace ArtCore.Notepad.Core
             check("cmd.bracketColors", "BracketColors");
             check("cmd.blame", "Blame", true);
             check("cmd.gitMarks", "GitMarks", true, "set.gitMarksNote");
+            check("set.lens", "Lens", true, "set.lensNote");
+            check("set.paramHints", "ParamHints", true, "set.paramHintsNote");
 
             head("set.typing");
             check("set.complete", "AutoComplete", true);
@@ -84,6 +86,7 @@ namespace ArtCore.Notepad.Core
             check("cmd.spell", "Spell", true);
             check("set.emmet", "Emmet");
             check("set.brackets", "AutoBrackets");
+            check("set.tags", "CloseTags");
             check("set.indent", "AutoIndent");
             check("set.word", "HighlightWord");
             check("set.findWindow", "FindWindow");

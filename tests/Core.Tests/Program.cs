@@ -732,10 +732,12 @@ namespace ArtCore.Notepad.Tests
             string next() => got.TryTake(out var s, 15000) ? s : "(nothing)";
             using (var d = new PhpDebugger(19003))
             {
-                d.Breakpoints = () => new List<(string, int)> { (f, 5) };
+                d.Breakpoints = () => new List<DebugBreak> { new DebugBreak { Path = f, Line = 5 }, new DebugBreak { Path = f, Line = 3, Log = "{$name}: {count($list)}, {$list}" }, new DebugBreak { Path = f, Line = 7, Condition = "$total == 100" } };
+                d.Logged = (b, t) => got.Add(b.Line + " " + t);
                 d.Stopped = (p, l, e) => got.Add(Path.GetFileName(p) + ":" + l + (e.Length > 0 ? " " + e : ""));
                 d.Finished = () => got.Add("finished");
                 var run = System.Threading.Tasks.Task.Run(() => Checks.Ask(php, "-d xdebug.mode=debug -d xdebug.start_with_request=yes -d xdebug.client_host=127.0.0.1 -d xdebug.client_port=19003 \"" + f + "\"", ""));
+                A.Eq("3 Имя \"x\": 3, array(3) {0: 1, 1: 2, 2: 3}", next());                // written on the way, not stopped
                 A.Eq("a b.php:5", next());
                 var st = d.Stack().Result;
                 A.Eq("sum:5 {main}:9", string.Join(" ", st.Select(x => x.Where + ":" + x.Line)));
@@ -749,7 +751,8 @@ namespace ArtCore.Notepad.Tests
                 A.Eq("a b.php:5", next());                  // the next turn of the loop
                 A.Eq("2", d.Eval("$x").Result.value!.Show);
                 d.RemoveBreakpoint(f, 5).Wait();
-                d.AddBreakpoint(f, 7).Wait();
+                d.RemoveBreakpoint(f, 7).Wait();
+                d.AddBreakpoint(new DebugBreak { Path = f, Line = 7, Condition = "$total == 6 && $name != ''" }).Wait();
                 d.Go("run").Wait();
                 A.Eq("a b.php:7", next());
                 A.Eq("6", d.Variables(0, 0).Result.First(x => x.Name == "$total").Show);
@@ -2325,6 +2328,156 @@ namespace ArtCore.Notepad.Tests
             A.Eq("a\nb\n", c.Apply("a  \r\nb"));
             A.True(EditorConfig.For(Path.Combine(d, "a.md")).Trim == false && EditorConfig.For(Path.Combine(d, "a.md")).Size == 2);
             A.True(EditorConfig.For(Path.Combine(_tmp, "ec", "x.txt")).Tabs == true && EditorConfig.For(Path.Combine(_tmp, "x.txt")).Empty);
+        }
+
+        [Test] static void TagsOfAPage()
+        {
+            string close(string t) { int p = t.IndexOf('|'); return HtmlTags.Close(t.Remove(p, 1), p); }
+            string end(string t) { int p = t.IndexOf('|'); return HtmlTags.End(t.Remove(p, 1), p); }
+            string pair(string t) { int p = t.IndexOf('|'); t = t.Remove(p, 1); var r = HtmlTags.Partner(t, p); return r == null ? "" : t.Substring(r.Value.at, r.Value.length) + "@" + r.Value.at + " " + t.Substring(r.Value.other, r.Value.length) + "@" + r.Value.other; }
+            A.Eq("</div>", close("<div>|"));
+            A.Eq("</div>", close("<div><div>|</div>"));
+            A.Eq("", close("<div>|</div>"));
+            A.Eq("", close("<div class='a'><p>x</p>|</div>"));
+            A.Eq("", close("<br>|"));
+            A.Eq("", close("<img src='a>b'>|"));
+            A.Eq("", close("<x-card/>|"));
+            A.Eq("</a>", close("<a href=\"<?= $a > 1 ? 'x' : \"y\" ?>\">|"));
+            A.Eq("", close("<?php if ($a <b>|1) ?>"));
+            A.Eq("", close("<!-- <div>| -->"));
+            A.Eq("", close("if (a <b && c>|d)</b>"));
+            A.Eq("div>", end("<div><p>текст</|"));
+            A.Eq("b>", end("<div><b>x</|</div>"));
+            A.Eq("", end("<div></div></|"));
+            A.Eq("div@1 div@19", pair("<d|iv><div>x</div></div>"));
+            A.Eq("div@19 div@1", pair("<div><div>x</div></d|iv>"));
+            A.Eq("", pair("<div>a|</div>"));
+            A.Eq("ul@1 ul@16", pair("<ul|><li>a<li>b</ul>"));
+            A.Eq("a@1 a@31", pair("<a|><!-- </a> --><?= '</a>' ?></a>"));
+            A.Eq("div@1 div@36", pair("<d|iv><script>if (a<div) '</p>'</script></div>".Replace("'</p>'", "x")));
+            A.Eq("", HtmlTags.Close("<Br>", 4));
+            A.Eq("</Br>", HtmlTags.Close("<Br>", 4, true));
+        }
+
+        [Test] static void PlacesOfUse()
+        {
+            var t = "<?php\nfunction load($a) {}\nclass Shop extends Base { function add(int $n, ?Item $i): Shop { return $this->load($n); } }\n// load(1) add\nload(1); load(2);\n$s = new Shop; $s->add(1, null); Shop::add(2);\narray_map('load', $x); usort($l, [$s, 'add']); $x['load'] = 1; echo 'load';\n#[Load(1)] f(load: 1);\n";
+            var c = PhpUses.Count(t);
+            int n(string k) => c.TryGetValue(k, out var x) ? x : 0;
+            A.Eq(3, n("f:load"));
+            A.Eq(3, n("m:add"));
+            A.Eq(1, n("m:load"));
+            A.Eq(3, n("c:shop"));
+            A.Eq(1, n("c:item"));
+            A.Eq(1, n("c:base"));
+            foreach (var u in PhpUses.Scan(t)) A.Eq(u.Key.Substring(2), t.Substring(u.Start, u.Length).ToLowerInvariant());
+            A.Eq("m:add", PhpUses.KeyOf(new Definition { Kind = "function", Class = "Shop", Name = "Add" }));
+
+            // of the whole project, the open text as it is now
+            var dir = Path.Combine(_tmp, "uses");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "a.php"), t);
+            File.WriteAllText(Path.Combine(dir, "b.php"), "<?php load(5);");
+            var ix = new ProjectIndex();
+            ix.Update(dir, CancellationToken.None);
+            A.Eq(4, ix.Uses("f:load", "", new Dictionary<string, int>()));
+            A.Eq(6, ix.Uses("f:load", Path.Combine(dir, "b.php"), PhpUses.Count("<?php load(1); load(2); load(3);")));
+        }
+
+        [Test] static void NamesOfValues()
+        {
+            var php = Php;
+            string h(string t) => string.Join(" / ", PhpHints.Find("<?php\nfunction rows($db, int $category, $page = 1, ...$more) {}\nfunction one($x) {}\n" + t, php, null).Select(x => x.Key + " " + x.Value));
+            A.Eq("3 category: 3  ·  page: 1", h("rows($db, 3, 1);"));
+            A.Eq("3 db: null  ·  category: -2  ·  page: []", h("rows(null, -2, []);"));
+            A.Eq("", h("rows($db, $category, page: 1); one(5); rows(...$a);"));
+            A.Eq("", h("rows($db, $c, $d, 1, 2);"));
+            A.Eq("4 category: 'очень длинный те…", h("rows($db,\n 'очень длинный текст запроса', $p);"));
+        }
+
+        [Test] static void BreakNotes()
+        {
+            string p(string s) => string.Join("|", DebugBreak.Pieces(s).Select(x => (x.code ? "=" : "") + x.text));
+            A.Eq("id |=$id|, имя |=$u['a}b']|!", p("id {$id}, имя {$u['a}b']}!"));
+            A.Eq("=$user->name", p(" $user->name "));
+            A.Eq("просто {} текст {", p("просто {} текст {"));
+            A.Eq("=array_map(function($x) { return $x; }, $a)", p("{array_map(function($x) { return $x; }, $a)}"));
+            A.Eq("$a и $b", p("$a и $b"));
+            var b = new DebugBreak { Note = "?$id == 5" };
+            A.Eq("$id == 5", b.Condition);
+            b.Note = "!x {$x}";
+            A.Eq("x {$x}", b.Log);
+            A.Eq("!x {$x}", b.Note);
+        }
+
+        [Test] static void EditsOfTheModel()
+        {
+            A.Eq("    if ($a) {\r\n        b();\r\n    }\r\n", AiClient.EditText("Конечно:\n```php\nif ($a) {\n    b();\n}\n```\n", "    b();\r\n"));
+            A.Eq("    b(1);", AiClient.EditText("<code>\n    b(1);\n</code>", "    b();"));
+            A.Eq("/**\n * ```x```\n */\nf();\n", AiClient.EditText("/**\n * ```x```\n */\nf();", "f();\n"));
+            A.Eq("", AiClient.EditText("```\n\n```", "f();"));
+        }
+
+        [Test] static void PullRequests()
+        {
+            string r(string s) => GitHubApi.Repo(s) is var x && x != null ? x.Value.owner + "/" + x.Value.name : "";
+            A.Eq("Ruf790/artcore-notepad", r("https://github.com/Ruf790/artcore-notepad.git"));
+            A.Eq("Ruf790/a.b", r("git@github.com:Ruf790/a.b"));
+            A.Eq("a/b", r("https://user:key@github.com/a/b/"));
+            A.Eq("", r("https://gitlab.com/a/b.git"));
+            A.Eq("", r("https://github.com.evil.com/a/b"));
+            A.Eq("gho_x", GitHubApi.TokenOf("protocol=https\nhost=github.com\nusername=u\npassword=gho_x\r\n"));
+            var l = new System.Net.HttpListener();
+            l.Prefixes.Add("http://127.0.0.1:18890/");
+            l.Start();
+            string put = "", auth = "";
+            new Thread(() =>
+            {
+                try
+                {
+                    while (true)
+                    {
+                        var c = l.GetContext();
+                        var u = c.Request.Url!.PathAndQuery;
+                        auth = c.Request.Headers["Authorization"] ?? "";
+                        string t = "{\"message\":\"Not Found\"}";
+                        if (c.Request.HttpMethod == "PUT") { put = u + new StreamReader(c.Request.InputStream).ReadToEnd(); if (!put.Contains("abc")) { c.Response.StatusCode = 409; t = "{\"message\":\"Head branch was modified\"}"; } else t = "{\"merged\":true}"; }
+                        else if (u.Contains("/pulls?state=open")) t = "[{\"number\":7,\"title\":\"Скидки\",\"user\":{\"login\":\"ruf\"},\"head\":{\"ref\":\"sale\",\"sha\":\"abc\",\"repo\":{\"full_name\":\"o/n\"}},\"base\":{\"ref\":\"main\",\"sha\":\"def\"},\"body\":null,\"state\":\"open\",\"draft\":false,\"merged_at\":null,\"updated_at\":\"2026-12-23T10:00:00Z\"}]";
+                        else if (u.Contains("/files")) t = "[{\"filename\":\"a b.php\",\"status\":\"renamed\",\"previous_filename\":\"c.php\",\"additions\":2,\"deletions\":1}]";
+                        else if (u.Contains("/check-runs")) t = "{\"check_runs\":[{\"name\":\"tests\",\"status\":\"completed\",\"conclusion\":\"success\"},{\"name\":\"windows\",\"status\":\"in_progress\",\"conclusion\":null}]}";
+                        else if (u.Contains("/status")) t = "{\"statuses\":[{\"context\":\"ci\",\"state\":\"failure\"}]}";
+                        else if (u.Contains("/contents/a%20b.php?ref=abc")) t = "<?php // текст\n";
+                        else c.Response.StatusCode = 404;
+                        var b = Encoding.UTF8.GetBytes(t);
+                        c.Response.OutputStream.Write(b, 0, b.Length);
+                        c.Response.Close();
+                    }
+                }
+                catch (Exception) { }
+            }) { IsBackground = true }.Start();
+            var was = GitHubApi.Server;
+            GitHubApi.Server = "http://127.0.0.1:18890";
+            try
+            {
+                var g = new GitHubApi { Owner = "o", Name = "n", Token = "key" };
+                var p = g.Pulls(false).Single();
+                A.Eq("7 Скидки ruf sale main", p.Number + " " + p.Title + " " + p.Author + " " + p.Head + " " + p.Base);
+                A.Eq("Bearer key", auth);
+                A.True(!p.Merged && p.Mergeable == null && p.Body == "");
+                var f = g.Files(7).Single();
+                A.Eq("R a b.php c.php +2 -1", f.State + " " + f.Path + " " + f.From + " +" + f.Added + " -" + f.Removed);
+                var k = g.Checks("abc");
+                A.Eq("bad ci, run windows, ok tests", string.Join(", ", k.Select(x => x.State + " " + x.Name)));
+                A.Eq("bad", GitHubApi.Together(k));
+                A.Eq("run", GitHubApi.Together(k.Skip(1)));
+                A.Eq("<?php // текст\n", g.Text("a b.php", "abc"));
+                A.Eq("", g.Text("нет.php", "abc"));
+                g.Merge(7, "abc", "squash");
+                A.True(put.StartsWith("/repos/o/n/pulls/7/merge") && put.Contains("squash"), put);
+                try { g.Merge(7, "old", "merge"); A.True(false); } catch (IOException ex) { A.Eq("Head branch was modified", ex.Message); }
+                try { g.Pull(9); A.True(false); } catch (IOException ex) { A.Eq(Loc.T("gh.notFound"), ex.Message); }
+            }
+            finally { GitHubApi.Server = was; l.Stop(); }
         }
 
         [Test] static void NumbersAndBytes()

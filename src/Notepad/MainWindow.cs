@@ -240,6 +240,11 @@ namespace ArtCore.Notepad
         /// <summary>Shortcuts work wherever the focus is; the other keys go to Scintilla past WPF, which would take Tab and the arrows for itself.</summary>
         void OnMessage(ref MSG m, ref bool handled)
         {
+            if (!handled && _ready && m.message == Native.WM_LBUTTONDOWN && (m.hwnd == _ed1.Sci.Handle || m.hwnd == _ed2.Sci.Handle))
+            {
+                if (LensClick(m.hwnd == _ed1.Sci.Handle ? _ed1 : _ed2, (short)((long)m.lParam & 0xFFFF), (short)((long)m.lParam >> 16 & 0xFFFF))) handled = true;
+                return;
+            }
             if (handled || !_ready || m.message < Native.WM_KEYDOWN || m.message > 0x109) return;
             if (Native.GetAncestor(m.hwnd, 2) != Hwnd) return;
             if (_term?.HasFocus == true && (m.message == Native.WM_KEYDOWN || m.message == Native.WM_SYSKEYDOWN) && !ForWindow((int)(long)m.wParam, Mods())) return;
@@ -287,6 +292,7 @@ namespace ArtCore.Notepad
             _ed2.Visibility = Visibility.Collapsed;
             _ready = true;
             WatchClipboard();
+            _hintsTimer.Tick += (s, e) => { _hintsTimer.Stop(); ShowHints(); };
             ShowMap();
             LoadSnippets();
             RestoreSession();

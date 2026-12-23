@@ -93,7 +93,7 @@ namespace ArtCore.Notepad
             if (d.Lang.Id != "php" || d.Path.Length == 0) { Say(Loc.T("dbg.onlyPhp")); return; }
             bool on = With(d, s =>
             {
-                if ((s.Int(M.MarkerGet, line) & 1 << EditorStyle.MarkBreak) != 0) { s.Call(M.MarkerDelete, line, EditorStyle.MarkBreak); return false; }
+                if ((s.Int(M.MarkerGet, line) & 1 << EditorStyle.MarkBreak) != 0) { d.NoteOf.Remove(BreakHandle(s, line)); s.Call(M.MarkerDelete, line, EditorStyle.MarkBreak); PaintNotes(d, s); return false; }
                 s.Call(M.MarkerAdd, line, EditorStyle.MarkBreak);
                 return true;
             });
@@ -102,11 +102,93 @@ namespace ArtCore.Notepad
             ShowBreaks();
         }
 
+        /// <summary>The marker of the breakpoint in this line, -1 = none.</summary>
+        static int BreakHandle(SciWindow s, int line)
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                int h = s.Int(M.MarkerHandleFromLine, line, i);
+                if (h < 0) return -1;
+                if (s.Int(M.MarkerNumberFromLine, line, i) == EditorStyle.MarkBreak) return h;
+            }
+            return -1;
+        }
+
+        static string NoteAt(Doc d, SciWindow s, int line) => d.NoteOf.Count > 0 && d.NoteOf.TryGetValue(BreakHandle(s, line), out var n) ? n : "";
+
+        /// <summary>"?" in the red mark: only when a condition is true; "!": it writes and goes on.</summary>
+        static void PaintNotes(Doc d, SciWindow s)
+        {
+            s.Call(M.MarkerDeleteAll, EditorStyle.MarkBreakIf);
+            s.Call(M.MarkerDeleteAll, EditorStyle.MarkBreakLog);
+            foreach (var x in d.NoteOf.ToList())
+            {
+                int l = s.Int(M.MarkerLineFromHandle, x.Key);
+                if (l < 0) d.NoteOf.Remove(x.Key); else s.Call(M.MarkerAdd, l, x.Value.StartsWith("!") ? EditorStyle.MarkBreakLog : EditorStyle.MarkBreakIf);
+            }
+        }
+
+        /// <summary>note = "?condition", "!text" or "" for a plain one; the breakpoint is set when there is none yet.</summary>
+        internal void SetBreak(Doc d, int line, string note)
+        {
+            if (d.Lang.Id != "php" || d.Path.Length == 0) { Say(Loc.T("dbg.onlyPhp")); return; }
+            With(d, s =>
+            {
+                int h = BreakHandle(s, line);
+                if (h < 0) h = s.Int(M.MarkerAdd, line, EditorStyle.MarkBreak);
+                if (note.Length > 1) d.NoteOf[h] = note; else d.NoteOf.Remove(h);
+                PaintNotes(d, s);
+            });
+            _backupTimer.Start();
+            if (_dbg != null && _dbg.Active) { var _ = Quiet(Again(_dbg, new DebugBreak { Path = PhpPath(d), Line = line + 1, Note = note })); }
+            ShowBreaks();
+        }
+
+        static async Task Again(PhpDebugger g, DebugBreak b) { await g.RemoveBreakpoint(b.Path, b.Line); await g.AddBreakpoint(b); }
+
+        List<object> BreakItems(Doc d, int line)
+        {
+            var (has, note) = With(d, s => (BreakHandle(s, line) >= 0, NoteAt(d, s, line)));
+            void ask(string sign, string key)
+            {
+                var was = note.StartsWith(sign) ? note.Substring(1) : "";
+                var t = AutoName != null ? AutoName(key) : InputWindow.Ask(this, Loc.T(key), was);
+                if (t != null) SetBreak(d, line, sign + t);
+            }
+            var l = new List<object>
+            {
+                Item(Loc.T(has ? "dbg.remove" : "dbg.set"), Fa.Circle, () => ToggleBreak(d, line), _cmd["breakpoint"].Keys),
+                new Separator(),
+                Item(Loc.T("dbg.if"), Fa.CircleQuestion, () => ask("?", "dbg.ifAsk"), null, true, note.StartsWith("?")),
+                Item(Loc.T("dbg.log"), Fa.Pen, () => ask("!", "dbg.logAsk"), null, true, note.StartsWith("!")),
+            };
+            if (note.Length > 0) l.Add(Item(Loc.T("dbg.plain"), Fa.RotateLeft, () => SetBreak(d, line, "")));
+            return l;
+        }
+
+        /// <summary>The right button beside the text: what to do with the breakpoint of this line.</summary>
+        bool BreakMenu(EditorView v)
+        {
+            var d = v.Doc;
+            if (d == null || d.Lang.Id != "php" || d.Path.Length == 0) return false;
+            Native.GetCursorPos(out var p);
+            if (!Native.GetWindowRect(v.Sci.Handle, out var r)) return false;
+            int x = p.X - r.Left, y = p.Y - r.Top;
+            if (x < 0 || y < 0 || p.Y > r.Bottom || x > v.Sci.Int(M.GetMarginWidthN, EditorStyle.MarginLines) + v.Sci.Int(M.GetMarginWidthN, EditorStyle.MarginMarks)) return false;
+            int line = v.Sci.LineOf(v.Sci.Int(M.PositionFromPoint, x, y));
+            var m = MenuOf(BreakItems(d, line));
+            m.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+            m.IsOpen = true;
+            return true;
+        }
+
         static async Task Quiet(Task t) { try { await t; } catch (IOException) { } }
 
         List<int> BreaksOf(Doc d) => d.Loaded ? With(d, s => MarksOf(s, EditorStyle.MarkBreak)) : d.Breaks;
 
-        List<(string path, int line)> AllBreaks() => _docs.Where(d => d.Path.Length > 0 && d.Lang.Id == "php").SelectMany(d => BreaksOf(d).Select(l => (PhpPath(d), l + 1))).ToList();
+        string NoteOfBreak(Doc d, int line) => d.Loaded ? With(d, s => NoteAt(d, s, line)) : d.Breaks.IndexOf(line) is var i && i >= 0 && i < d.BreakNotes.Count ? d.BreakNotes[i] : "";
+
+        List<DebugBreak> AllBreaks() => _docs.Where(d => d.Path.Length > 0 && d.Lang.Id == "php").SelectMany(d => BreaksOf(d).Select(l => new DebugBreak { Path = PhpPath(d), Line = l + 1, Note = NoteOfBreak(d, l) })).ToList();
 
         // ------------------------------------------------------------------ the debugger
 
@@ -208,7 +290,16 @@ namespace ArtCore.Notepad
             if (_dbgBreaks == null || S.SideView != "debug") return;
             _dbgBreaks.Items.Clear();
             foreach (var d in _docs.Where(d => d.Lang.Id == "php"))
-                foreach (var l in BreaksOf(d)) _dbgBreaks.Items.Add(new ListBoxItem { Content = Ui.Label(d.Name + ":" + (l + 1)), Tag = (d, l), ToolTip = d.Path });
+                foreach (var l in BreaksOf(d)) 
+                {
+                    var row = new DockPanel();
+                    row.Children.Add(Ui.Label(d.Name + ":" + (l + 1)).DockTo(Dock.Left));
+                    var note = NoteOfBreak(d, l);
+                    if (note.Length > 0) { var t = Ui.Label((note[0] == '?' ? Loc.T("dbg.when") : Loc.T("dbg.writes")) + " " + note.Substring(1), "muted", 11.5); t.Margin = new Thickness(8, 0, 0, 0); row.Children.Add(t); }
+                    var i = new ListBoxItem { Content = row, Tag = (d, l), ToolTip = d.Path + (note.Length > 0 ? "\n" + note.Substring(1) : "") };
+                    i.MouseRightButtonUp += (s, e) => { e.Handled = true; if (_docs.Contains(d)) OpenMenu(MenuOf(BreakItems(d, l)), i, System.Windows.Controls.Primitives.PlacementMode.MousePoint); };
+                    _dbgBreaks.Items.Add(i);
+                }
             if (_dbgBreaks.Items.Count == 0) { var t = Ui.Label(Loc.T("dbg.noBreaks"), "muted", 12); t.TextWrapping = TextWrapping.Wrap; _dbgBreaks.Items.Add(new ListBoxItem { Content = t, IsHitTestVisible = false }); }
         }
 
@@ -240,7 +331,8 @@ namespace ArtCore.Notepad
             }
             _dbg = g;
             g.StopOnErrors = S.DebugErrors;
-            g.Breakpoints = () => (List<(string, int)>)Dispatcher.Invoke(new Func<List<(string, int)>>(AllBreaks));
+            g.Breakpoints = () => (List<DebugBreak>)Dispatcher.Invoke(new Func<List<DebugBreak>>(AllBreaks));
+            g.Logged = (b, t) => Dispatcher.BeginInvoke(new Action(() => { if (_dbg != g) return; Out(Path.GetFileName(b.Path) + ":" + b.Line + "  " + t); if (_results.Visibility != Visibility.Visible || _bottom != "output" && _bottom != "terminal") ShowBottom("output"); }));
             void ui(Action a) => Dispatcher.BeginInvoke(new Action(() => { if (_dbg == g) a(); }));
             g.Started = f => ui(ShowDebug);
             g.Stopped = (f, l, e) => ui(() => OnStopped(f, l, e));

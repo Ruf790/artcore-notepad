@@ -120,6 +120,45 @@ namespace ArtCore.Notepad.Core
             return Regex.IsMatch(s, @"^\s*<think>") || s.Length < 8 && "<think>".StartsWith(s.TrimStart()) ? "" : s;
         }
 
+        const string EditRules = "You change code in an editor. You get a piece of a file and what to do with it. Answer only with the whole changed piece that takes its place: no explanations, no Markdown fences. Keep the indentation, the style and everything that is not asked for. Comments and texts stay in their language.";
+
+        /// <summary>The piece of code changed as it was asked. around = what stands before and after it, only to look at.</summary>
+        public string Edit(string code, string wish, string language, string name, string before, string after, Action<string>? piece, CancellationToken ct)
+        {
+            if (before.Length > 3000) before = "…" + before.Substring(before.Length - 3000);
+            if (after.Length > 1500) after = after.Substring(0, 1500) + "…";
+            var t = Chat(EditRules, "File: " + name + " (" + language + ")\n" + (before.Trim().Length > 0 ? "<before>\n" + before + "\n</before>\n" : "") + (after.Trim().Length > 0 ? "<after>\n" + after + "\n</after>\n" : "") + "<code>\n" + code + "\n</code>\n\nTask: " + wish, Math.Max(1500, code.Length / 2 + 1500), 0.2, piece, ct, 600000);
+            return EditText(t, code);
+        }
+
+        /// <summary>Takes away what models add in spite of the rules, brings back the indentation and the end of the piece.</summary>
+        public static string EditText(string t, string code)
+        {
+            // a fence around everything; one inside of a comment stays
+            var f = Regex.Match(t, @"^[^\n]*?```[\w+#-]*[ \t]*\r?\n([\s\S]*?)\r?\n?```\s*$|```[\w+#-]*[ \t]*\r?\n([\s\S]*?)\r?\n```");
+            if (f.Success) t = f.Groups[1].Success ? f.Groups[1].Value : f.Groups[2].Value;
+            t = Regex.Replace(t, @"^\s*<code>[ \t]*\r?\n?|\r?\n?[ \t]*</code>\s*$", "").Replace("\r", "").Trim('\n');
+            if (t.Trim().Length == 0) return "";
+            string lead(string s) { var first = s.Split('\n').FirstOrDefault(x => x.Trim().Length > 0) ?? ""; return first.Substring(0, first.Length - first.TrimStart(' ', '\t').Length); }
+            string want = lead(code.Replace("\r", "")), got = lead(t);
+            // moved to the left as a whole
+            if (want.Length > got.Length && want.StartsWith(got, StringComparison.Ordinal)) t = string.Join("\n", t.Split('\n').Select(l => l.Trim().Length == 0 ? l : want.Substring(got.Length) + l));
+            var nl = code.Contains("\r\n") ? "\r\n" : code.Contains("\n") || !code.Contains("\r") ? "\n" : "\r";
+            var end = Regex.Match(code, @"[\r\n]*$").Value;
+            return t.Replace("\n", nl) + end;
+        }
+
+        const string CommitRules = "You write commit messages. You get the changes and the last messages of the project. Answer only with the message: the first line says what was done in at most 70 letters, without a full stop. Only when the changes need it, an empty line and a few short points after it. No Markdown, no quotes. Write in the language of the last messages.";
+
+        public string CommitMessage(string diff, IEnumerable<string> last, string language, CancellationToken ct)
+        {
+            if (diff.Length > 14000) diff = diff.Substring(0, 14000) + "\n…";
+            var l = last.ToList();
+            var t = Chat(CommitRules, (l.Count > 0 ? "Last messages:\n" + string.Join("\n", l) : "There are no messages yet, write in " + language + ".") + "\n\nChanges:\n" + diff, 300, 0.2, null, ct, 120000);
+            t = Regex.Replace(t, @"^\s*```\w*\s*|\s*```\s*$", "").Trim().Trim('"', '`').Trim();
+            return t;
+        }
+
         const string CompleteRules = "You complete code in an editor. You get the code before the cursor and the code after it. Answer only with the text to insert at the cursor: no explanations, no Markdown, do not repeat the code that is already there. Usually one line or a few. If nothing fits, answer with nothing.";
 
         /// <summary>What could stand at the cursor.</summary>
