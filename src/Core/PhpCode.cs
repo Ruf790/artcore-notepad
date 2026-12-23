@@ -434,6 +434,8 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
         public string Name = "", Kind = "", Signature = "", Class = "", Path = "";
         /// <summary>A function that takes what it is given itself: func_get_args().</summary>
         public bool AnyArgs;
+        /// <summary>Of JavaScript: a function of PHP with the same name is something else.</summary>
+        public bool Js;
         /// <summary>From 1.</summary>
         public int Line;
         public string Title => (Class.Length > 0 && Kind == "function" ? Class + "::" : "") + (Signature.Length > 0 ? Signature : Name);
@@ -442,7 +444,7 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
     /// <summary>Where the functions, classes and constants of the folder are declared. Only changed files are read again.</summary>
     public sealed class ProjectIndex
     {
-        readonly Dictionary<string, (long stamp, List<Definition> defs, PhpFileTypes types)> _files = new Dictionary<string, (long, List<Definition>, PhpFileTypes)>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, (long stamp, List<Definition> defs, PhpFileTypes types, List<CssName> css)> _files = new Dictionary<string, (long, List<Definition>, PhpFileTypes, List<CssName>)>(StringComparer.OrdinalIgnoreCase);
         public string Root = "";
         Dictionary<string, List<Definition>> _byName = new Dictionary<string, List<Definition>>(StringComparer.OrdinalIgnoreCase);
         public int Files => _files.Count;
@@ -453,7 +455,7 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
             {
                 if (!string.Equals(root, Root, StringComparison.OrdinalIgnoreCase)) { _files.Clear(); Root = root; }
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var f in new FolderSearch { Root = root, Masks = "*.php;*.inc;*.phtml;*.js" }.EnumerateFiles(ct))
+                foreach (var f in new FolderSearch { Root = root, Masks = "*.php;*.inc;*.phtml;*.js;*.mjs;*.jsx;*.ts;*.tsx;*.vue;*.html;*.htm;*.tpl;*.css;*.scss;*.less" }.EnumerateFiles(ct))
                 {
                     if (seen.Count >= 20000) break;
                     seen.Add(f);
@@ -462,10 +464,11 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                         var i = new FileInfo(f);
                         long stamp = i.LastWriteTimeUtc.Ticks ^ i.Length;
                         if (_files.TryGetValue(f, out var old) && old.stamp == stamp) continue;
-                        if (i.Length > 2 << 20 || f.EndsWith(".min.js", StringComparison.OrdinalIgnoreCase)) { _files[f] = (stamp, new List<Definition>(), new PhpFileTypes()); continue; }
+                        if (i.Length > 2 << 20 || f.EndsWith(".min.js", StringComparison.OrdinalIgnoreCase)) { _files[f] = (stamp, new List<Definition>(), new PhpFileTypes(), new List<CssName>()); continue; }
                         var data = TextFile.ReadShared(f);
                         var text = TextFile.Detect(data).Decode(data);
-                        _files[f] = (stamp, Scan(text, f), f.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ? new PhpFileTypes() : PhpTypes.Scan(text, f));
+                        bool php = IsPhp(f);
+                        _files[f] = (stamp, CssCode.IsStyle(f) ? new List<Definition>() : Scan(text, f), php ? PhpTypes.Scan(text, f) : new PhpFileTypes(), CssCode.Scan(text, f));
                     }
                     catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
                 }
@@ -484,6 +487,7 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                 _functionTypes = fn;
                 // $db is a new Database in one place and something else in another: the most frequent one
                 _globals = gl.ToDictionary(x => x.Key, x => x.Value.GroupBy(y => y, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).First().Key, StringComparer.Ordinal);
+                _css = _files.Values.SelectMany(v => v.css).GroupBy(c => c.Name, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.OrderBy(c => c.Foreign).ThenByDescending(c => c.Main).ToList(), StringComparer.Ordinal);
                 _byName = _files.Values.SelectMany(v => v.defs).GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
             }
         }
@@ -500,17 +504,27 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
             Builtin = php.Class,
         };
 
-        public List<Definition> Find(string name) => _byName.TryGetValue(name.TrimStart('\\').Split('\\').Last(), out var l) ? l : new List<Definition>();
-        public IEnumerable<string> Names => _byName.Keys;
+        static bool IsPhp(string f) => Regex.IsMatch(f, @"\.(php\d?|inc|phtml)$", RegexOptions.IgnoreCase);
+        static readonly List<Definition> Nothing = new List<Definition>();
+
+        /// <summary>What PHP declares under this name.</summary>
+        public List<Definition> Find(string name) => _byName.TryGetValue(name.TrimStart('\\').Split('\\').Last(), out var l) ? l.Where(d => !d.Js).ToList() : new List<Definition>();
+        /// <summary>What the scripts declare; the letters are big or small as they are written.</summary>
+        public List<Definition> FindJs(string name) => (_byName.TryGetValue(name, out var l) ? l : Nothing).Where(d => d.Js && d.Name == name).ToList();
+        public IEnumerable<string> Names => _byName.Where(x => x.Value.Any(d => !d.Js)).Select(x => x.Key);
+        public IEnumerable<Definition> Js => _byName.Values.SelectMany(l => l).Where(d => d.Js);
+
+        Dictionary<string, List<CssName>> _css = new Dictionary<string, List<CssName>>(StringComparer.Ordinal);
+        /// <summary>The rules for ".btn" or "#top": the own ones first, the ones only about it before the others.</summary>
+        public List<CssName> FindCss(string name) => _css.TryGetValue(name, out var l) ? l : new List<CssName>();
+        public IEnumerable<string> CssNames => _css.Keys;
+        public IEnumerable<CssName> Css => _css.Values.SelectMany(l => l);
 
         public static List<Definition> Scan(string text, string path)
         {
             var r = new List<Definition>();
-            if (Languages.Detect(path).Id == "js")
-            {
-                foreach (var o in Languages.Outline(Languages.Get("js"), text)) r.Add(new Definition { Name = o.Name, Kind = "function", Line = o.Line, Path = path });
-                return r;
-            }
+            if (JsCode.IsJs(Languages.Detect(path).Id)) return JsCode.Scan(text, path);
+            if (text.IndexOf("<script", StringComparison.OrdinalIgnoreCase) >= 0) r.AddRange(JsCode.Scan(JsCode.CodeOf(text, path, out _), path));
             var t = PhpLexer.Cut(text);
             int line = 1, at = 0;
             int lineOf(int pos) { for (; at < pos; at++) if (text[at] == '\n') line++; return line; }

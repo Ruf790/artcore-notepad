@@ -442,19 +442,19 @@ namespace ArtCore.Notepad.Tests
             File.WriteAllText(Path.Combine(d, "main.js"), "function filterRows(t) {\n}\n");
             var x = new ProjectIndex();
             x.Update(d, CancellationToken.None);
-            string f(string n) => string.Join(";", x.Find(n).Select(y => y.Kind + " " + y.Title + " " + y.Line));
+            string f(string n) => string.Join(";", x.Find(n).Concat(x.FindJs(n)).Select(y => y.Kind + " " + y.Title + " " + y.Line));
             A.Eq("function Torrent::find(int $id, bool $all = false): ?array 8", f("FIND"));
             A.Eq("function helper($a) 14", f("helper"));
             A.Eq("class Torrent 5", f("\\App\\Torrent"));
             A.Eq("const LIMIT 2", f("LIMIT"));
             A.Eq("const DEBUG 3", f("DEBUG"));
             A.Eq("const X 7", f("X"));
-            A.Eq("function filterRows 1", f("filterRows"));
+            A.Eq("function filterRows(t) 1", f("filterRows"));
             A.Eq("", f("no"));
             File.WriteAllText(Path.Combine(d, "main.js"), "function other() {\n}\n//\n");
             File.Delete(Path.Combine(d, "inc", "a.php"));
             x.Update(d, CancellationToken.None);
-            A.Eq("|function other 1|", f("filterRows") + "|" + f("other") + "|" + f("helper"));
+            A.Eq("|function other() 1|", f("filterRows") + "|" + f("other") + "|" + f("helper"));
         }
 
         [Test] static void PageScripts()
@@ -2042,6 +2042,314 @@ namespace ArtCore.Notepad.Tests
             PhpScratch.Code("$x", out int line);
             A.Eq(2, line);
             A.True(PhpScratch.Default.StartsWith("<?php\n// ") && PhpScratch.Default.Contains("\n// require 'config.php';"));
+        }
+
+        // ------------------------------------------------------------------ 3.9: JavaScript and CSS
+
+        [Test] static void ScriptDeclarations()
+        {
+            string scan(string s, string f = "x.js") => string.Join(" | ", JsCode.Scan(s, f).Select(d => d.Line + " " + d.Kind[0] + " " + d.Title));
+            A.Eq("1 f load(a, b = 2) | 2 f save() | 3 f sum(x) | 4 f pow(x, y) | 5 v LIMIT", scan("function load(a, b = 2) {}\nconst save = async function() { let inner = 1; };\nlet sum = x => x;\nvar pow = async (x, y) => x ** y;\nconst LIMIT = 5;\n"));
+            A.Eq("1 c Cart | 3 f Cart::add(id, { n = 1 } = {}) | 4 f Cart::total() | 5 f Cart::on(e) | 6 f Cart::#hid()", scan("class Cart extends Base {\n  constructor(x) { super(x); if (x) { go(); } }\n  async add(id, { n = 1 } = {}) { return `a${ this.total() }b`; }\n  get total() { return 1; }\n  static on = (e) => { };\n  #hid() {}\n}"));
+            A.Eq("1 v api | 2 f api::get(u) | 3 f api::post(u, d) | 4 f api::del(id)", scan("const api = {\n  get(u) { return fetch(u); },\n  post: function (u, d) {},\n  del: id => 1, name: 'x' };"));
+            A.Eq("1 f Menu::open(a) | 2 f highlight() | 3 f run(q)", scan("Menu.prototype.open = function (a) { };\n$.fn.highlight = function() {};\nwindow.run = (q) => 1;"));
+            // a regular expression, a comment and a string are not code
+            A.Eq("4 f real()", scan("// function no1() {}\n/* function no2() {} */ var a = /function no3() {}/.test('function no4() {}'),\n b = x / 2 / function() {};\nfunction real() {}").Replace("2 v a | ", ""));
+            A.Eq("1 f typed(a: string, b?: number) | 2 f arrow(x: T) | 3 c Row", scan("export function typed(a: string, b?: number): Promise<void> {}\nexport const arrow = <T>(x: T): T => x;\ninterface Row { id: number }", "x.ts"));
+            var page = "<?php $x = 1; ?>\n<a onclick=\"openBox(5); return false\" href='#'>openBox</a>\n<script>\nfunction openBox(id) { var u = '<?= $x ?>'; go(<?php echo $x; ?>); } // openBox\n</script>\n<script type=\"text/template\">function none(){}</script>";
+            A.Eq("4 openBox", string.Join(" ", ProjectIndex.Scan(page, "x.php").Where(d => d.Js).Select(d => d.Line + " " + d.Name)));
+            A.Eq(2, JsCode.Uses(page, "x.php", "openBox").Count, "the declaration and onclick");
+            A.Eq("Cart||api|null|Cart", string.Join("|", new[] { ("const c = new Cart(1);\nc.ad", ""), ("foo.length; ad", ""), ("api.po", ""), ("x().po", ""), ("class Cart { add() { if (1) { this.to", "") }.Select(x => JsCode.Before(x.Item1, x.Item1.Length) ?? "null")));
+            A.Eq(("post", "api", 1, 8), JsCode.CallAt("api.post(u(1, 2), {a: 1, b: 2}, ".Substring(0, 18), 18)!.Value);
+            A.Eq(2, JsCode.CallAt("api.post(u, {a: 1, b: 2}, ", 26)!.Value.arg);
+        }
+
+        [Test] static void StyleNames()
+        {
+            var css = "/* .no */\n.btn, .btn-big:hover { color: #fff; background: url(a.png) }\n@media (max-width: 50.5em) {\n  #top .btn > .icon::after { content: '.none' }\n}\n@keyframes a { 50.5% { opacity: .5 } }\n.sm\\:x{}";
+            A.Eq("2 .btn main|2 .btn-big|4 #top|4 .btn|4 .icon|7 .sm:x main", string.Join("|", CssCode.Scan(css, "a.css").Select(x => x.Line + " " + x.Name + (x.Main ? " main" : ""))));
+            var scss = "$c: #fff;\n.card { // .no\n  &-title { a: b }\n  &:hover .in { a: b }\n  .x-#{$i} { a: b }\n}";
+            A.Eq(".card|.card-title|.in", string.Join("|", CssCode.Scan(scss, "a.scss").Select(x => x.Name)));
+            A.Eq("3 .box", string.Join("|", CssCode.Scan("<p>\n<style>\n.box { a: b }\n</style>", "a.php").Select(x => x.Line + " " + x.Name)));
+            string at(string s, string f = "a.php") { int i = s.IndexOf('|'); return CssCode.NameAt(s.Remove(i, 1), i, f); }
+            A.Eq(".b-c", at("<p class=\"a b-|c d\">"));
+            A.Eq(".row", at("<p class=\"a <?= $x > 1 ? 'y' : 'n' ?> r|ow\">"));
+            A.Eq("#top", at("<p class='x' id=\"t|op\">"));
+            A.Eq("", at("<p class='x'>t|op</p>"));
+            A.Eq(".on", at("el.classList.add('x', 'o|n')", "a.js"));
+            A.Eq(".menu", at("$('.m|enu li').hide()", "a.js"));
+            A.Eq("", at("$('.menu l|i').hide()", "a.js"));
+            A.Eq("#a", at("document.getElementById('|a')", "a.js"));
+            A.Eq("", at("foo('|a')", "a.js"));
+            A.Eq(".btn", at(".b|tn { color: red }", "a.css"));
+            A.Eq("", at(".btn { color: #f|ff }", "a.css"));
+            A.Eq(2, CssCode.Uses("<b class=\"on\">on</b><i class='x on'></i><i class='on-x'>", ".on").Count);
+            var names = CssCode.Scan(".used{} .dead{} .state-red{} .js-hook{} .lib{}", "a.css");
+            A.Eq(".dead|.lib", string.Join("|", CssCode.Unused(names, new[] { "<b class=\"used\">", "x = 'state-' + c; q('.js-hook')" }).Select(x => x.Name)));
+            A.Eq(0, CssCode.Unused(CssCode.Scan(".lib{}", "/s/bootstrap.min.css"), new[] { "" }).Count, "a library is left alone");
+        }
+
+        [Test] static void ScriptsAndStylesOfTheProject()
+        {
+            var d = Path.Combine(_tmp, "js39");
+            Directory.CreateDirectory(d);
+            File.WriteAllText(Path.Combine(d, "a.js"), "function render(row) {}\n");
+            File.WriteAllText(Path.Combine(d, "a.php"), "<?php function render($x) {} ?><b class=\"hot\">");
+            File.WriteAllText(Path.Combine(d, "s.css"), "p .hot { a: b }\n.hot { a: b }\n");
+            var ix = new ProjectIndex();
+            ix.Update(d, CancellationToken.None);
+            A.Eq("a.php", Path.GetFileName(ix.Find("render").Single().Path));
+            A.Eq("a.js", Path.GetFileName(ix.FindJs("render").Single().Path));
+            A.Eq(0, ix.FindJs("Render").Count);
+            A.Eq("2 1", string.Join(" ", ix.FindCss(".hot").Select(x => x.Line)));
+        }
+
+        // ------------------------------------------------------------------ 3.9: PHP: a function, a variable, a comment
+
+        static bool Ref39(string name, bool method, int arg) => !method && (name == "preg_match" && arg == 2 || name == "sort" && arg == 0 || name == "bump" && arg == 0);
+
+        static (string s, int a, int b) Marked(string x) { int a = x.IndexOf("⟦"), b = x.IndexOf("⟧") - 1; return (x.Replace("⟦", "").Replace("⟧", ""), a, b); }
+
+        /// <summary>The program must say the same before and after.</summary>
+        static void SameRun(string marked, string expected, bool variable = false)
+        {
+            var (s, a, b) = Marked(marked);
+            var r = variable ? PhpExtract.Variable(s, a, b, "part", "\n") : PhpExtract.Function(s, a, b, "part", "    ", "\n", Ref39);
+            A.True(r.Text.Contains(expected), expected + "\n---\n" + r.Text);
+            A.Eq(variable ? "$part" : "part", r.Text.Substring(r.Start, r.Length));
+            var php = Checks.Find("php", "");
+            if (php.Length == 0) return;
+            string x = Checks.Ask(php, "-d display_errors=1 -d html_errors=0 -d log_errors=0", s), y = Checks.Ask(php, "-d max_execution_time=2 -d display_errors=1 -d html_errors=0 -d log_errors=0", r.Text);
+            string clean(string o) => Regex.Replace(o, @" on line \d+", "");
+            A.True(x.Length > 0 && !x.Contains("Parse error"), "the sample itself: " + x);
+            A.Eq(clean(x), clean(y), r.Text);
+        }
+
+        static string Refused(string marked, bool variable = false)
+        {
+            var (s, a, b) = Marked(marked);
+            return A.Throws<RefactorException>(() => { if (variable) PhpExtract.Variable(s, a, b, "part", "\n"); else PhpExtract.Function(s, a, b, "part", "    ", "\n", Ref39); }).Message;
+        }
+
+        [Test] static void ExtractFunction()
+        {
+            SameRun("<?php\nfunction f(int $a, ?string $s = null) {\n    $b = 2;\n    ⟦$c = $a + $b;\n    $d = $c * 2;⟧\n    echo $c, $d, $s;\n}\nf(1);\n", "[$c, $d] = part($a, $b);");
+            SameRun("<?php\nfunction f(int $a, ?string $s = null) {\n    ⟦echo $a, $s;\n    $t = 1;⟧\n    $t = 5; echo $t;\n}\nf(1);\n", "    part($a, $s);\n    $t = 5;");
+            SameRun("<?php\nfunction f(int $a, string $s = null, $x = []) {\n    ⟦echo $a, $s, count($x);⟧\n}\n@f(1);\n", "function part(int $a, ?string $s, $x) {\n");
+            SameRun("<?php\nfunction f($a) {\n    $a .= 'x';\n    ⟦$n = strlen($a);\n    return $n + 1;⟧\n}\necho f('abc');\n", "    return part($a);\n");
+            SameRun("<?php\nfunction f($l) {\n    $sum = 0;\n    foreach ($l as $k => $v) {\n        ⟦if ($v > 1) {\n            $sum += $v;\n        }⟧\n    }\n    return $sum;\n}\necho f([1, 2, 3]);\n", "        $sum = part($v, $sum);\n");
+            // a value of the round before is used in the next one
+            SameRun("<?php\nfunction f() {\n    for ($i = 0; $i < 4; $i++) {\n        ⟦if ($i % 2 == 0) { $last = $i; }\n        echo $last;⟧\n    }\n}\nf();\n", "$last = part($i, $last ?? null);");
+            SameRun("<?php\nfunction f($s) {\n    ⟦if (preg_match('/(\\d+)/', $s, $m)) {\n        $n = (int)$m[1];\n    } else {\n        $n = 0;\n    }⟧\n    echo $n, count($m);\n}\nf('a12');\n", "] = part($s);");
+            SameRun("<?php\nfunction f(array $l) {\n    ⟦sort($l);\n    foreach ($l as &$x) $x *= 2;\n    unset($x);⟧\n    echo implode(',', $l);\n}\nf([3, 1]);\n", "$l = part($l);");
+            SameRun("<?php\nfunction bump(&$x) { $x++; }\nfunction f(&$a) {\n    ⟦bump($a);⟧\n}\n$z = 1; f($z); echo $z;\n", "    $a = part($a);");
+            SameRun("<?php\nclass A {\n    private $n = 3;\n    /** x */\n    public function f($a) {\n        ⟦$r = $this->n + $a;\n\n        $t = <<<X\n  keep\n  X;\n        echo $t;⟧\n        return $r;\n    }\n    static function g() { ⟦⟧ }\n}\necho (new A)->f(1);\n".Replace(" ⟦⟧ ", " "), "        $r = $this->part($a);\n        return $r;\n    }\n\n    private function part($a) {\n        $r = $this->n + $a;\n\n        $t = <<<X\n  keep\n  X;\n        echo $t;\n\n        return $r;\n    }\n");
+            SameRun("<?php\nclass A {\n    public static function f($a) {\n        ⟦echo $a, self::class;⟧\n    }\n}\nA::f(1);\n", "self::part($a);");
+            SameRun("<?php\n$a = 5;\n⟦$b = $a * 2;\necho $b;⟧\necho $b + 1;\n", "$b = part($a);");
+            SameRun("<?php\n$a = 5;\n⟦$b = $a * 2;⟧\n?>\n<p><?= $b ?></p>\n", "$b = part($a);");
+            SameRun("<?php\nfunction f($n) {\n    $k = 2;\n    $g = function ($x) use ($k) {\n        ⟦$y = $x * $k;\n        echo $y;⟧\n        return $y;\n    };\n    echo $g($n);\n}\nf(4);\n", "        $y = part($x, $k);");
+            SameRun("<?php\nfunction f($n) {\n    $k = 2;\n    ⟦$g = fn($x) => $x * $k;\n    $h = function ($z) use ($n) { if ($z) return $z; return $n; };\n    echo $g($n), $h(0);⟧\n}\nf(4);\n", "    part($k, $n);");
+            SameRun("<?php\nfunction f($a) {\n    if ($a) ⟦echo 'x', $a;⟧\n    else echo 'y';\n}\nf(1); f(0);\n", "if ($a) part($a);");
+            SameRun("<?php\nfunction f($a) {\n    ⟦foreach ($a as $x) { if ($x == 2) continue; if ($x == 4) break; echo $x; }⟧\n}\nf([1,2,3,4,5]);\n", "    part($a);");
+            SameRun("<?php\n$total = 1;\nfunction add() { global $total; ⟦$total += 5;⟧ }\nadd(); echo $total;\n", "$total = part($total);");
+            SameRun("<?php\nfunction f($a) {\n    list($x, $y) = $a;\n    ⟦[$y, $x] = [$x, $y];⟧\n    echo $x, $y;\n}\nf([1,2]);\n", "[$y, $x] = part(");
+
+            A.Eq(Loc.T("ext.statements"), Refused("<?php\nfunction f() { $a = ⟦1 + 2⟧; }"));
+            A.Eq(Loc.T("ext.whole"), Refused("<?php\nfunction f() { ⟦if (1) { echo 1;⟧ } }"));
+            A.Eq(Loc.T("ext.return"), Refused("<?php\nfunction f($a) { ⟦if ($a) { return 1; }\necho 2;⟧ }"));
+            A.Eq(Loc.T("ext.break", "continue"), Refused("<?php\nforeach ([1] as $a) { ⟦if ($a) continue;\necho 2;⟧ }"));
+            A.True(Refused("<?php\nfunction f($a) { ⟦extract($a);⟧ }").Contains("extract()"));
+            A.True(Refused("<?php\nfunction f($a) { ⟦include 'x.php';⟧ }").Contains("include"));
+            A.Eq(Loc.T("ext.exists", "part"), Refused("<?php\nfunction part() {}\n⟦echo 1;⟧"));
+            A.Eq(Loc.T("ext.statements"), Refused("<?php\nif (1) { ⟦if (2) { echo 1; }⟧ else { echo 2; } }"));
+            A.Eq(Loc.T("ext.cannot", "bind_result()"), Refused("<?php\nfunction f($s) { ⟦$s->bind_result($a);⟧ $s->fetch(); echo $a; }").Replace("bind_result", "bind_result"));
+        }
+
+        [Test] static void ExtractVariable()
+        {
+            SameRun("<?php\n$a = [1, 2];\necho ⟦count($a) * 2⟧, 'x';\n", "$part = count($a) * 2;\necho $part, 'x';", true);
+            SameRun("<?php\nfunction f($r) {\n    if (⟦strlen($r['x'])⟧ > 2) {\n        echo 1;\n    }\n}\nf(['x' => 'abc']);\n", "    $part = strlen($r['x']);\n    if ($part > 2) {", true);
+            SameRun("<?php\n$a = 1;\n⟦strlen('x');⟧\necho $a;\n", "$part = strlen('x');\necho", true);
+            SameRun("<?php\nforeach (⟦[1, 2]⟧ as $x) echo $x;\n", "$part = [1, 2];\nforeach ($part as $x)", true);
+            SameRun("<?php\nswitch (1) {\n    case 1:\n        echo ⟦'a' . 'b'⟧;\n}\n", "        $part = 'a' . 'b';\n        echo $part;", true);
+            A.Eq(Loc.T("ext.sometimes"), Refused("<?php\n$a = null;\nif ($a && ⟦$a['x']⟧) echo 1;", true));
+            A.Eq(Loc.T("ext.sometimes"), Refused("<?php\nwhile (⟦next($a)⟧) echo 1;", true));
+            A.Eq(Loc.T("ext.sometimes"), Refused("<?php\nif ($a) echo ⟦f()⟧;", true));
+            A.Eq(Loc.T("ext.sometimes"), Refused("<?php\n$f = fn($x) => ⟦$x + 1⟧;", true));
+            A.Eq(Loc.T("ext.expression"), Refused("<?php\necho $a * ⟦$b + 1⟧;", true));
+            A.Eq(Loc.T("ext.expression"), Refused("<?php\necho $a->⟦b()⟧;", true));
+            A.Eq(Loc.T("ext.target"), Refused("<?php\n⟦$a['x']⟧ = 1;", true));
+            A.Eq(Loc.T("ext.exists", "$part"), Refused("<?php\n$part = 1;\necho ⟦f(1)⟧;", true));
+        }
+
+        [Test] static void DocBlocks()
+        {
+            string doc(string s) { int p = s.IndexOf('|'); return PhpExtract.Doc(s.Remove(p, 1), p, "\n").Text; }
+            A.Eq("<?php\nclass A {\n    /**\n     * \n     *\n     * @param int         $id\n     * @param string|null $name\n     * @param bool        $all\n     * @param mixed       ...$more\n     * @return array|null\n     * @throws RuntimeException\n     */\n    public function find(int $id, ?string $name, $all = false, ...$more)\n    {\n        if (!$id) throw new RuntimeException('x');\n        if ($all) return [];\n        return null;\n    }\n}",
+                 doc("<?php\nclass A {\n    public function f|ind(int $id, ?string $name, $all = false, ...$more)\n    {\n        if (!$id) throw new RuntimeException('x');\n        if ($all) return [];\n        return null;\n    }\n}").Replace("false       $all", "bool        $all"));
+            A.True(doc("<?php\nfunction f() {\n    echo |1;\n}").Contains(" * @return void\n"));
+            A.True(doc("<?php\nfunction f($a) {| return $a > 1; }").Contains(" * @param mixed $a\n * @return mixed\n"));
+            A.True(doc("<?php\nfunction f(): ?int {| return 1; }").Contains(" * @return int|null\n"));
+            A.Eq("<?php\n/**\n * X\n * @param int $a\n * @param string $b\n * @return int\n */\nfunction f(int $a, string $b) {}", doc("<?php\n/**\n * X\n * @param int $a\n * @return int\n */\nfunction |f(int $a, string $b) {}"));
+            A.Eq(Loc.T("doc.full"), A.Throws<RefactorException>(() => doc("<?php\n/**\n * X\n */\nfunction |f() {}")).Message);
+            A.Eq(Loc.T("doc.noFunction"), A.Throws<RefactorException>(() => doc("<?php\n$a |= 1;")).Message);
+        }
+
+        [Test] static void ExtractKeepsTheMeaning()
+        {
+            // random programs: what they print is the same before and after
+            if (Checks.Find("php", "").Length == 0) return;
+            var rnd = new Random(int.TryParse(Environment.GetEnvironmentVariable("ACN_FUZZ"), out var seed) ? seed : 39);
+            int done = 0, no = 0, bad = 0;
+            for (int n = 0; n < (seed > 0 ? 1500 : 160); n++)
+            {
+                string gen(int depth, bool loop)
+                {
+                    string v() => "$" + "abcd"[rnd.Next(4)];
+                    string ex() { switch (rnd.Next(7)) { case 0: return rnd.Next(9).ToString(); case 1: return v() + " + 1"; case 2: return v() + " * " + v(); case 3: return "(" + v() + " > 3 ? " + v() + " : 2)"; case 4: return "$l[" + rnd.Next(3) + "]"; case 5: return "count($l)"; default: return v(); } }
+                    var o = "";
+                    for (int i = 0, m = 1 + rnd.Next(4); i < m; i++)
+                    {
+                        var ind = new string(' ', 4 * depth);
+                        switch (rnd.Next(depth > 3 ? 6 : 11))
+                        {
+                            case 0: case 1: o += ind + v() + " = " + ex() + " % 1000;\n"; break;
+                            case 2: o += ind + v() + " += " + ex() + ";\n"; break;
+                            case 3: o += ind + "echo " + ex() + ", ' ';\n"; break;
+                            case 4: o += ind + "$l[] = " + ex() + ";\n"; break;
+                            case 5: o += ind + (loop && rnd.Next(3) == 0 ? "if (" + ex() + " > 5) " + (rnd.Next(2) == 0 ? "break" : "continue") + ";\n" : "[" + v() + ", $e] = [" + ex() + ", " + ex() + "];\n"); break;
+                            case 6: case 7: o += ind + "if (" + ex() + " > " + rnd.Next(5) + ") {\n" + gen(depth + 1, loop) + ind + "}" + (rnd.Next(2) == 0 ? " else {\n" + gen(depth + 1, loop) + ind + "}" : "") + "\n"; break;
+                            case 8: o += ind + "for ($i" + depth + " = 0; $i" + depth + " < 3; $i" + depth + "++) {\n" + gen(depth + 1, true) + ind + "}\n"; break;
+                            case 9: o += ind + "foreach (array_slice($l, 0, 3) as $k => " + v() + ") {\n" + gen(depth + 1, true) + ind + "}\n"; break;
+                            default: o += ind + "$f = function ($a) use (" + v() + ".x) { $b = $a + 1; return $b; }; echo $f(" + v() + ");\n"; o = o.Replace(".x)", ")"); break;
+                        }
+                    }
+                    return o;
+                }
+                var src = "<?php\nfunction t($a, $b, $c, $d, $l) {\n    $e = 0; $k = 0; $i1 = $i2 = $i3 = $i4 = 0;\n" + gen(1, false) + "    echo \"|\", $a, ' ', $b, ' ', $c, ' ', $d, ' ', $e, ' ', $k, ' ', implode(',', array_slice($l, 0, 20));\n}\nt(1, 2, 3, 4, [5, 6, 7]);\n";
+                src = src.Replace("use ($a)", "use ($c)");
+                var lines = src.Split('\n');
+                int l0 = 3 + rnd.Next(Math.Max(1, lines.Length - 8)), l1 = l0 + rnd.Next(Math.Max(1, lines.Length - 6 - l0));
+                int a = lines.Take(l0).Sum(x => x.Length + 1), b = lines.Take(l1 + 1).Sum(x => x.Length + 1);
+                PhpExtract r;
+                try { r = PhpExtract.Function(src, a, Math.Min(b, src.Length), "part", "    ", "\n", Ref39); } catch (RefactorException) { no++; continue; }
+                var php = Checks.Find("php", "");
+                string x1 = Checks.Ask(php, "-d max_execution_time=2 -d display_errors=1 -d html_errors=0 -d log_errors=0", src), y1 = Checks.Ask(php, "-d max_execution_time=2 -d display_errors=1 -d html_errors=0 -d log_errors=0", r.Text);
+                done++;
+                string c1(string z) => Regex.Replace(z, @" on line \d+", "");
+                if (c1(x1) != c1(y1) && bad++ < 2) Console.WriteLine("DIFF\n" + src + "\n-----\n" + r.Text + "\n" + x1 + "\n" + y1);
+            }
+            Console.WriteLine($"     {done} random programs kept their output, {no} selections refused");
+            A.Eq(0, bad);
+        }
+
+        [Test] static void VersionsOfPhp()
+        {
+            string at(string v, string code, params string[] own) => string.Join("|", PhpVersions.Check("<?php\n" + code, v, n => own.Contains(n)).Select(p => (p.Warning ? "~" : "!") + ("<?php\n" + code).Substring(p.Start, p.Length)));
+            A.Eq("!mysql_query|!each", at("8.0", "mysql_query('x'); while (list($a) = each($b)) {}"));
+            A.Eq("~each|~create_function", at("7.4", "each($b); create_function('', '');"));
+            A.Eq("", at("8.5", "$o->each($b); A::mysql_query(1); function each2() {} // each($x)\n/* mysql_query(1) */ 'mysql_query(1)';"));
+            A.Eq("", at("8.5", "if (!function_exists('utf8_encode')) {} utf8_encode($x); curl_close($c);", "curl_close"));
+            A.Eq("~utf8_encode|~curl_close|~imagedestroy", at("8.5", "utf8_encode($x); curl_close($c); imagedestroy($i);"));
+            A.Eq("~utf8_encode", at("8.4", "utf8_encode($x); curl_close($c); imagedestroy($i);"));
+            A.Eq("!str_contains|!?->|!match|!public", at("7.4", "str_contains($a, 'b'); $a?->b(); $x = match($a) { 1 => 2 }; class A { function __construct(public int $x) {} }"));
+            A.Eq("!enum|!readonly|!...", at("8.0", "enum E { case A; }\nclass B { public readonly int $x; }\n$f = strlen(...); f(...$x);"));
+            A.Eq("", at("8.5", "enum E: string { case A = 'a'; case B = 'b'; }\nclass B { public readonly int $x; function f(?int $a = null, int|null $b = null, $c = null, mixed $d = null) {} }"));
+            A.Eq("~int $a|~B|C $c", at("8.4", "function f(int $a = null, string $b = '', B|C $c = null) {}"));
+            A.Eq("!(real)|!$php_errormsg", at("8.0", "$a = (real)$b; echo $php_errormsg;"));
+            A.Eq("~(integer)|~(boolean)", at("8.5", "$a = (integer)$b; return (boolean) $c; f(integer);"));
+            A.Eq("~${b", at("8.2", "$x = \"a ${b} {$c} $d\"; $y = '${b}';"));
+            A.Eq("!{", at("8.0", "$c = $s{0}; if ($a) { $b = 1; } foreach ($x as $y) { f(); } function() use ($x) { g(); };"));
+            A.Eq("!'/a/e'", at("7.4", "preg_replace('/a/e', 'b', $c); preg_replace('/ae/i', 'b', $c);"));
+            A.Eq("!'magic_quotes_gpc'|~FILTER_SANITIZE_STRING", at("8.1", "ini_set('magic_quotes_gpc', 0); filter_var($x, FILTER_SANITIZE_STRING);"));
+            A.Eq("!Foo", at("8.0", "class Foo { function Foo() {} }"));
+            A.Eq("~fputcsv", at("8.4", "fputcsv($f, $r); fputcsv($f, $r, ',', '\"', ''); fputcsv($f, $r, escape: '');"));
+            A.Eq("!implode|!parse_str", at("8.0", "implode($a, ','); implode(',', $a); parse_str($x); parse_str($x, $y);"));
+            A.True(PhpVersions.Check("<?php strftime('%d');", "8.1", n => false)[0].Message.Contains("date()"));
+            // what the lists say about functions is what the installed PHP says
+            var php = Checks.Find("php", "");
+            if (php.Length == 0) return;
+            var ver = Checks.Ask(php, "", "<?php echo PHP_MAJOR_VERSION, '.', PHP_MINOR_VERSION;").Trim();
+            if (!PhpVersions.All.Contains(ver)) return;
+            var gone = PhpVersions.Removed(ver).ToList();
+            var have = Checks.Ask(php, "", "<?php foreach (" + "['" + string.Join("','", gone) + "']" + " as $f) if (function_exists($f)) echo $f, ' ';").Trim();
+            A.Eq("", have, "removed, but there in " + ver);
+            var here = PhpVersions.Known(ver).ToList();
+            var dep = Checks.Ask(php, "", "<?php foreach (" + "['" + string.Join("','", here) + "']" + " as $f) if (function_exists($f) && !(new ReflectionFunction($f))->isDeprecated()) echo $f, ' ';").Trim();
+            A.Eq("", dep, "deprecated here, but not in " + ver);
+        }
+
+        [Test] static void WholeGitHistory()
+        {
+            // d = a merge of b and c, both from a
+            string c(string id, string par, string refs = "") => "\u0001" + id + "\u0002" + par + "\u0002Я\u0002" + "100\u0002" + refs + "\u0002s " + id + "\u0002body\n";
+            var l = LogCommit.Parse(c("d", "b c", "HEAD -> main, origin/main, origin/HEAD, tag: 1.0") + "\0" + c("c", "a", "side") + "\0" + c("b", "a") + "\0" + c("a", ""));
+            A.Eq("0 1 0 0", string.Join(" ", l.Select(x => x.Lane)));
+            A.Eq("main,origin/main,tag: 1.0", string.Join(",", l[0].Refs));
+            A.True(l[0].Head && !l[1].Head && l[0].Parents.Length == 2 && l[0].Subject == "s d" && l[0].Body == "body");
+            A.Eq("0>0 0>1", string.Join(" ", l[0].Lines.Select(x => x.from + ">" + x.to)));
+            A.Eq("0>0 1>1", string.Join(" ", l[1].Lines.OrderBy(x => x.from).Select(x => x.from + ">" + x.to)));
+            A.True(l[2].Lines.Any(x => x.from == 1 && x.to == 0) && l[3].Lines.Count == 0, string.Join(" ", l[2].Lines));
+            A.True(l[1].Color != l[0].Color && l[2].Color == l[0].Color);
+            A.True(l[1].Fits("side") && l[1].Fits("s Я") && !l[1].Fits("zzz"));
+            A.Eq("A new.txt|D old.txt|R b.txt a.txt|M x.txt", string.Join("|", LogCommit.Files("A\0new.txt\0D\0old.txt\0R100\0a.txt\0b.txt\0M\0x.txt\0").Select(f => (f.State + " " + f.Path + " " + f.From).Trim())));
+            A.Eq("stash@{0} моё|stash@{1} main: abc text", string.Join("|", GitStash.Parse("stash@{0}\u0002" + "5\u0002On main: моё\nstash@{1}\u0002" + "5\u0002WIP on main: abc text\n").Select(x => x.Name + " " + x.Text)));
+        }
+
+        [Test] static void TwoFolders()
+        {
+            string a = Path.Combine(_tmp, "fa"), b = Path.Combine(_tmp, "fb");
+            foreach (var d in new[] { a, b }) { Directory.CreateDirectory(Path.Combine(d, "x")); Directory.CreateDirectory(Path.Combine(d, ".git")); File.WriteAllText(Path.Combine(d, ".git", d == a ? "1" : "2"), ""); }
+            File.WriteAllText(Path.Combine(a, "same.txt"), "1"); File.WriteAllText(Path.Combine(b, "same.txt"), "1");
+            File.WriteAllText(Path.Combine(a, "x", "dif.txt"), "1"); File.WriteAllText(Path.Combine(b, "x", "dif.txt"), "2");
+            File.WriteAllText(Path.Combine(a, "eol.txt"), "1\n2\n3\n"); File.WriteAllText(Path.Combine(b, "eol.txt"), "1\r\n2\r\n3\r\n");
+            File.WriteAllText(Path.Combine(a, "left.txt"), "1"); File.WriteAllText(Path.Combine(b, "x", "right.txt"), "1");
+            var e = new List<string>();
+            A.Eq("e eol.txt|< left.txt|= same.txt|! x/dif.txt|> x/right.txt", string.Join("|", FolderCompare.Run(a, b, e, CancellationToken.None).Select(x => x.State + " " + x.Path)));
+            FolderCompare.Copy(Path.Combine(a, "x", "dif.txt"), Path.Combine(b, "x", "dif.txt"));
+            FolderCompare.Copy(Path.Combine(a, "left.txt"), Path.Combine(b, "new", "left.txt"));
+            A.Eq("1", File.ReadAllText(Path.Combine(b, "x", "dif.txt")));
+            A.Eq(1, FileHistory.List(Path.Combine(b, "x", "dif.txt")).Count, "the old text is kept");
+            A.Eq(0, e.Count);
+        }
+
+        [Test] static void EditorConfigFiles()
+        {
+            A.Eq("111010110", string.Concat(new[] { ("*", "a/b.c"), ("*.php", "x/y.php"), ("*.{js,ts}", "a.ts"), ("*.{js,ts}", "a.css"), ("src/**.js", "src/a/b.js"), ("src/*.js", "src/a/b.js"), ("[Mm]akefile", "x/makefile"), ("a{1..3}.txt", "a2.txt"), ("/top.txt", "x/top.txt") }.Select(x => EditorConfig.Fits(x.Item1, x.Item2) ? "1" : "0")));
+            var d = Path.Combine(_tmp, "ec", "sub", "deep");
+            Directory.CreateDirectory(d);
+            File.WriteAllText(Path.Combine(_tmp, "ec", ".editorconfig"), "[*]\nindent_style = tab\n");
+            File.WriteAllText(Path.Combine(_tmp, "ec", "sub", ".editorconfig"), "# x\nroot = true\n\n[*]\nindent_style = space\nindent_size = 2 ; two\nend_of_line = lf\ninsert_final_newline = true\ntrim_trailing_whitespace = true\n[*.md]\ntrim_trailing_whitespace = false\n[*.php]\nindent_size=4\ncharset = utf-8-bom\n");
+            var c = EditorConfig.For(Path.Combine(d, "a.php"));
+            A.True(c.Tabs == false && c.Size == 4 && c.LineEnd == Eol.Lf && c.Trim == true && c.FinalNewLine == true && c.Charset == "utf-8-bom");
+            A.Eq("a\nb\n", c.Apply("a  \r\nb"));
+            A.True(EditorConfig.For(Path.Combine(d, "a.md")).Trim == false && EditorConfig.For(Path.Combine(d, "a.md")).Size == 2);
+            A.True(EditorConfig.For(Path.Combine(_tmp, "ec", "x.txt")).Tabs == true && EditorConfig.For(Path.Combine(_tmp, "x.txt")).Empty);
+        }
+
+        [Test] static void NumbersAndBytes()
+        {
+            string n(string f, int s, int c, bool al = false) => string.Join(" ", Numbering.Make(f, s, c, al));
+            A.Eq("1 2 3", n("1", 1, 3));
+            A.Eq("08 09 10", n("08", 1, 3));
+            A.Eq("id-9) id-11)", n("id-9)", 2, 2).Replace("id--", "id-").Replace("7)", "11)"));
+            A.Eq(" 9. 10.", n("9.", 1, 2, true));
+            A.Eq("y z aa", n("y", 1, 3));
+            A.Eq("5 0 -5", n("5", -5, 3));
+            A.Throws<FormatException>(() => n("", 1, 2));
+            var f = Path.Combine(_tmp, "b.bin");
+            var data = new byte[70000];
+            data[3] = 65; data[65535] = 0xDE; data[65536] = 0xAD; data[69999] = 1;
+            File.WriteAllBytes(f, data);
+            using (var h = new HexFile(f))
+            {
+                A.Eq(4375, h.Rows);
+                A.Eq(("00000000", "00 00 00 41 00 00 00 00  00 00 00 00 00 00 00 00 ", "···A············"), h.Row(0));
+                A.Eq(65535L, h.Find(HexFile.Pattern("DE AD"), 0, CancellationToken.None));
+                A.Eq(3L, h.Find(HexFile.Pattern("A"), 60000, CancellationToken.None), "round");
+                A.Eq(-1L, h.Find(HexFile.Pattern("нет"), 0, CancellationToken.None));
+            }
+            A.Eq("0xDEAD|face", string.Join("|", HexFile.Pattern("0xDEAD").Length == 2 ? "0xDEAD" : "?", Encoding.UTF8.GetString(HexFile.Pattern("face"))));
         }
 
         [Test] static void SameVersionEverywhere()

@@ -30,7 +30,7 @@ namespace ArtCore.Notepad.Core
         public static bool Good(string name) => Regex.IsMatch(name, @"^[\p{L}_][\p{L}\p{N}_]*$");
 
         static bool Member(List<PhpToken> t, int i) => i > 0 && (t[i - 1].Is("->") || t[i - 1].Is("?->") || t[i - 1].Is("::"));
-        static bool Op(List<PhpToken> t, int i, string s) => i >= 0 && i < t.Count && t[i].Kind == PhpTok.Op && t[i].Text == s;
+        internal static bool Op(List<PhpToken> t, int i, string s) => i >= 0 && i < t.Count && t[i].Kind == PhpTok.Op && t[i].Text == s;
 
         /// <summary>Null = not a name that can be changed.</summary>
         public static PhpName? At(string text, int pos)
@@ -117,7 +117,7 @@ namespace ArtCore.Notepad.Core
         }
 
         /// <summary>Which function a variable belongs to.</summary>
-        sealed class Scopes
+        internal sealed class Scopes
         {
             sealed class Fn { public int From, Body, To; public bool Arrow, Closure; public HashSet<string> Params = new HashSet<string>(), Use = new HashSet<string>(); public int UseFrom = -1, UseTo = -1; }
             readonly List<Fn> _f = new List<Fn>();
@@ -180,7 +180,7 @@ namespace ArtCore.Notepad.Core
                 }
             }
 
-            int Match(int i)
+            public int Match(int i)
             {
                 int d = 0;
                 for (int k = i; k < _t.Count; k++)
@@ -192,6 +192,15 @@ namespace ArtCore.Notepad.Core
                 }
                 return _t.Count;
             }
+
+            /// <summary>The smallest function (arrow functions are a part of what is around them) whose body has this token: where its brackets, its body and its end are; from = -1 for the code of the file.</summary>
+            public (int from, int body, int to, bool closure) Around(int i, bool named = false)
+            {
+                var f = _f.Where(x => !x.Arrow && (!named || !x.Closure) && x.Body < i && i < x.To).OrderBy(x => x.To - x.From).FirstOrDefault();
+                return f == null ? (-1, -1, _t.Count, false) : (f.From, f.Body, f.To, f.Closure);
+            }
+
+            public (int from, int to) ClassAround(int i) => _classes.Where(x => i > x.from && i < x.to).OrderBy(x => x.to - x.from).FirstOrDefault();
 
             public bool InClass(int i)
             {
