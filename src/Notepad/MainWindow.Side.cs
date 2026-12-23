@@ -320,6 +320,8 @@ namespace ArtCore.Notepad
             if (dir) l.Add(Item(Loc.T("tree.findHere"), Fa.MagnifyingGlass, () => { S.Folder = path; LoadTree(); ShowFindFiles(); }));
             if (dir && !root) l.Add(Item(Loc.T("tree.makeRoot"), Fa.FolderTree, () => SetFolder(path)));
             if (root && Directory.GetParent(path) != null) l.Add(Item(Loc.T("tree.up"), Fa.ArrowUp, () => SetFolder(Directory.GetParent(path)!.FullName)));
+            if (dir) l.Add(Item(Loc.T("dirs.with"), Fa.CodeCompare, () => { var f = AskFolder(this, Path.GetDirectoryName(path) ?? path); if (f != null) CompareFolders(path, f); }));
+            else l.Add(Item(Loc.T("cmd.hex"), Fa.Hashtag, () => ShowHex(path)));
             l.Add(Item(Loc.T("tab.copyPath"), Fa.Copy, () => Copy(path)));
             l.Add(Item(Loc.T("tab.explorer"), Fa.FolderOpen, () => ShowInExplorer(path)));
             if (!root)

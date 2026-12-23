@@ -87,6 +87,7 @@ namespace ArtCore.Notepad
                 return;
             }
             if (S.AutoComplete && d.Lang.Id == "php" && (ch == '>' || ch == ':')) { Members(false); return; }
+            if (S.AutoComplete && (ch == '.' || ch == '-') && MayStyle(d)) { ScriptWords(false); return; }
             if (ch == '}' && S.AutoIndent) CloseBlock(s);
             if (S.AutoBrackets && d.Lang.Lexer.Length > 0) Pair(s, (char)ch);
             if (S.AutoComplete && d.Lang.Lexer.Length > 0 && (ch == '_' || ch > 127 || char.IsLetterOrDigit((char)ch))) Complete(false);
@@ -164,6 +165,7 @@ namespace ArtCore.Notepad
             var s = Sci;
             var d = Cur!;
             if (d.Lang.Id == "php" && Members(asked)) return;
+            if (ScriptWords(asked)) return;
             if (S.SqlNames && SqlNames(asked)) return;
             int pos = s.Caret, start = s.Int(M.WordStartPosition, pos, 1);
             var pre = s.Range(start, pos);
@@ -173,7 +175,7 @@ namespace ArtCore.Notepad
                 int st = s.Int(M.GetStyleIndexAt, Math.Max(0, start - 1));
                 if (d.Lang.Styles.TryGetValue(st, out var tok) && tok == Tok.Comment) return;
             }
-            var more = d.Lang.Id == "php" && pre.Length > 2 ? Php.Names.Concat(_index.Names) : d.Lang.Id == "sql" ? _dbWords : Enumerable.Empty<string>();
+            var more = pre.Length > 1 && MayStyle(d) && InScript(s, pos) ? _index.Js.Where(x => x.Class.Length == 0).Select(x => x.Name) : d.Lang.Id == "php" && pre.Length > 2 ? Php.Names.Concat(_index.Names) : d.Lang.Id == "sql" ? _dbWords : Enumerable.Empty<string>();
             var words = d.Words.Concat(KeywordsOf(d.Lang)).Concat(more).Where(w => w.Length > pre.Length && w.StartsWith(pre, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.Ordinal).Take(200).ToList();
             if (words.Count == 0) { if (s.Int(M.AutoCActive) != 0) s.Call(M.AutoCCancel); return; }
             s.Str(M.AutoCShow, Encoding.UTF8.GetByteCount(pre), string.Join(" ", words));

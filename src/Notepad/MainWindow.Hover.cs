@@ -83,27 +83,26 @@ namespace ArtCore.Notepad
         {
             var r = new List<Definition>();
             var d = Cur!;
-            bool js = d.Lang.Id == "js" || d.Lang.Id == "ts";
-            if (d.Lang.Id != "php" && !js || s.Length > 2 << 20) return r;
+            if (!MayStyle(d) || s.Length > 2 << 20 || pos < 0) return r;
+            if (StyleAt(s, pos) is string css && css.Length > 0) return StylesOf(css);
+            if (InScript(s, pos)) return s.Int(M.WordEndPosition, pos, 1) - s.Int(M.WordStartPosition, pos, 1) < 2 ? r : ScriptsAt(s, pos).Take(20).ToList();
+            if (d.Lang.Id != "php") return r;
             int a = s.Int(M.WordStartPosition, pos, 1), b = s.Int(M.WordEndPosition, pos, 1);
             if (b - a < 2) return r;
-            if (!js)
-            {
-                if (!InPhp(s, a + 1)) return r;
-                if (d.Lang.Styles.TryGetValue(s.Int(M.GetStyleIndexAt, a), out var tok) && (tok == Tok.String || tok == Tok.Comment)) return r;
-            }
+            if (!InPhp(s, a + 1)) return r;
+            if (d.Lang.Styles.TryGetValue(s.Int(M.GetStyleIndexAt, a), out var tok) && (tok == Tok.String || tok == Tok.Comment)) return r;
             bool arrow = a > 1 && (s.Range(a - 2, a) == "->" || s.Range(a - 2, a) == "::"), call = s.ByteAt(b) == '(';
             var w = s.Range(a, b).TrimStart('$');
-            if (!js && arrow && MemberAt(s, pos) is PhpMember m)
+            if (arrow && MemberAt(s, pos) is PhpMember m)
             {
                 r.Add(new Definition { Name = m.Name, Class = m.Class, Path = m.Path, Line = m.Line, Kind = m.Path.Length == 0 ? "php" : m.Kind == 'm' ? "function" : m.Kind == 'c' ? "const" : "property", Signature = m.Kind == 'm' ? (m.Path.Length == 0 ? m.Class + "::" : "") + m.Signature : m.Kind == 'c' ? m.Class + "::" + m.Name : (m.Type.Length > 0 ? m.Type + " " : "") + "$" + m.Name });
                 return r;
             }
             if (!arrow && (s.ByteAt(a) == '$' || a > 0 && s.ByteAt(a - 1) == '$')) return r;                   // a variable
-            bool fits(Definition x) => js || (arrow ? x.Class.Length > 0 && (call ? x.Kind == "function" : x.Kind == "const") : call && !Regex.IsMatch(s.Range(Math.Max(0, a - 8), a), @"\bnew\s+\\?$") ? x.Kind == "function" && x.Class.Length == 0 || x.Kind != "function" && x.Kind != "const" || Own(s, a) : x.Kind != "function" && x.Class.Length == 0 || Own(s, a));
-            r.AddRange(ProjectIndex.Scan(TextOf(d), js ? "x.js" : "x.php").Where(x => Same(x.Name, w) && fits(x)).Select(x => { x.Path = d.Path; return x; }));
-            r.AddRange(_index.Find(w).Where(x => !Same(x.Path, d.Path) && fits(x) && x.Path.EndsWith(".js", StringComparison.OrdinalIgnoreCase) == js));
-            if (!js && r.Count == 0)
+            bool fits(Definition x) => !x.Js && (arrow ? x.Class.Length > 0 && (call ? x.Kind == "function" : x.Kind == "const") : call && !Regex.IsMatch(s.Range(Math.Max(0, a - 8), a), @"\bnew\s+\\?$") ? x.Kind == "function" && x.Class.Length == 0 || x.Kind != "function" && x.Kind != "const" || Own(s, a) : x.Kind != "function" && x.Class.Length == 0 || Own(s, a));
+            r.AddRange(ProjectIndex.Scan(TextOf(d), "x.php").Where(x => Same(x.Name, w) && fits(x)).Select(x => { x.Path = d.Path; return x; }));
+            r.AddRange(_index.Find(w).Where(x => !Same(x.Path, d.Path) && fits(x)));
+            if (r.Count == 0)
             {
                 if (arrow) r.AddRange(Php.Methods(w).Take(3).Select(x => new Definition { Name = w, Kind = "php", Signature = x }));
                 else if (call && Php.Get(w) is string f) r.Add(new Definition { Name = w, Kind = "php", Signature = f });
@@ -163,9 +162,10 @@ namespace ArtCore.Notepad
             foreach (var x in all.Take(3))
             {
                 if (p.Children.Count > 0) p.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 9, 0, 9) }.Bg("border"));
-                bool cls = x.Kind != "function" && x.Kind != "php" && x.Kind != "const" && x.Kind != "property";
+                bool cls = x.Kind != "css" && x.Kind != "variable" && x.Kind != "function" && x.Kind != "php" && x.Kind != "const" && x.Kind != "property";
                 p.Children.Add(Code(cls ? x.Kind + " " + x.Name : x.Kind == "function" ? x.Title : x.Signature.Length > 0 ? x.Signature : (x.Class.Length > 0 ? x.Class + "::" : "") + x.Name));
-                var doc = x.Kind != "php" && TextFrom(x.Path) is string text ? PhpDoc.Parse(PhpDoc.Above(text, x.Line)) : new PhpDoc();
+                if (x.Kind == "css") { var rule = Rule(x); if (rule.Length > 0) { var o = Code(rule); o.Margin = new Thickness(0, 6, 0, 0); p.Children.Add(o); } }
+                var doc = x.Kind != "css" && x.Kind != "php" && TextFrom(x.Path) is string text ? PhpDoc.Parse(PhpDoc.Above(text, x.Line)) : new PhpDoc();
                 if (doc.IsDeprecated) { var o = Line(Loc.T("hover.deprecated") + (doc.Deprecated.Length > 0 ? ": " + doc.Deprecated : ""), "error"); o.Margin = new Thickness(0, 6, 0, 0); p.Children.Add(o); }
                 if (doc.Summary.Length > 0) { var o = Line(doc.Summary.Length > 900 ? doc.Summary.Substring(0, 900) + "…" : doc.Summary); o.Margin = new Thickness(0, 6, 0, 0); o.LineHeight = 18; p.Children.Add(o); }
                 void row(string name, string type, string about)
@@ -197,11 +197,26 @@ namespace ArtCore.Notepad
             return new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
         }
 
+        /// <summary>What stands in the brackets of a rule, at most a dozen lines.</summary>
+        string Rule(Definition x)
+        {
+            var t = TextFrom(x.Path);
+            if (t == null) return "";
+            int at = LineStart(t, x.Line), a = t.IndexOf('{', at), b = a < 0 ? -1 : t.IndexOf('}', a);
+            if (b < 0) return "";
+            var l = Regex.Replace(t.Substring(a + 1, Math.Min(b - a - 1, 2000)), @"/\*.*?\*/", "", RegexOptions.Singleline).Split('\n', ';').Select(y => y.Trim()).Where(y => y.Length > 0).Select(y => y.EndsWith("{") ? y : y + ";").ToList();
+            return string.Join("\n", l.Take(12)) + (l.Count > 12 ? "\n…" : "");
+        }
+
         void GoTo(Definition x)
         {
             Remember_Place();
             if (x.Path.Length > 0 && !Same(x.Path, Cur!.Path) && Open(x.Path) == null) return;
             Sci.GoToLine(x.Line - 1);
+            // on the name: Shift+F12 goes on from here
+            var line = Sci.LineText(x.Line - 1);
+            var at = System.Text.RegularExpressions.Regex.Match(line, @"(?<![\w$-])" + System.Text.RegularExpressions.Regex.Escape(x.Name) + @"(?![\w-])");
+            if (at.Success && x.Name.Length > 0) Sci.Call(M.GotoPos, Sci.LineStart(x.Line - 1) + Encoding.UTF8.GetByteCount(line.Substring(0, at.Index)) + (x.Kind == "css" ? 1 : 0));
             _view.FocusEditor();
         }
 

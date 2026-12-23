@@ -450,6 +450,7 @@ namespace ArtCore.Notepad
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is OutOfMemoryException) { Info(Loc.T("open.failed", path, ex.Message)); return null; }
             d.Lang = Languages.Detect(path, text.Substring(0, Math.Min(200, text.Length)));
             GuessIndent(d, text);
+            UseConfig(d, text.Length == 0 && d.Picture.Length == 0);
             // an untouched empty page gives its place to the first opened file, a tab for a look to the next one
             var empty = _docs.Count == 1 && _docs[0].Path.Length == 0 && !_docs[0].IsDirty && _docs[0].Page != "settings" && _started ? _docs[0] : null;
             var last = preview ? _docs.FirstOrDefault(x => x.Preview && !x.IsDirty) : null;
@@ -539,7 +540,10 @@ namespace ArtCore.Notepad
             if (d.Picture.Length > 0) { Say(Loc.T("edit.readonly")); return false; }
             if (!d.Loaded) Materialise(d);
             if (d.ReadOnly && Same(path, d.Path)) { Info(Loc.T("save.readonly", d.Name)); return false; }
-            if (S.TrimOnSave && d.Lang.Id != "markdown" && d.Lang.Id != "diff") With(d, s => s.ReplaceAllText(LineOps.TrimEnd(s.Text)));
+            var project = ConfigOf(d, path);
+            if (S.TrimOnSave && project.Trim == null && d.Lang.Id != "markdown" && d.Lang.Id != "diff") With(d, s => s.ReplaceAllText(LineOps.TrimEnd(s.Text)));
+            ConfigText(d, project);
+            if (project.Charset.Length > 0 && !Same(path, d.Path) && !File.Exists(path)) enc = TextEnc.Get(project.Charset);
             // Scintilla changes the version through a notification; the hidden window has none
             d.TextVersion = -1;
             var text = TextOf(d);

@@ -105,6 +105,8 @@ namespace ArtCore.Notepad.Core
             add("set.newEol", "NewEol", SettingKind.Choice, true);
             add("set.newLang", "NewLanguage", SettingKind.Choice, true);
             check("set.trim", "TrimOnSave", true);
+            check("set.editorconfig", "EditorConfig", true, "set.editorconfigNote");
+            check("set.clips", "ClipHistory", false, "set.clipsNote");
             check("set.session", "KeepSession");
 
             head("set.ai");
