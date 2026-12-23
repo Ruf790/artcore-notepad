@@ -60,7 +60,7 @@ namespace ArtCore.Notepad
             int conflicts = _git.Files.Count(f => f.State == 'U');
             if (a.Code != 0 && conflicts > 0) { S.SidePanel = true; S.SideView = "git"; ShowSide(); Info(Loc.Plural("git.conflicts", conflicts)); return true; }
             if (a.Code != 0) { Info(Loc.T("git.failed", a.Text)); return false; }
-            Info(Loc.T(done) + (a.Out.Contains("Already up to date") ? " " + Loc.T("git.upToDate") : ""));
+            Say(Loc.T(done) + (a.Out.Contains("Already up to date") ? " " + Loc.T("git.upToDate") : ""));
             return true;
         }
 
@@ -87,7 +87,7 @@ namespace ArtCore.Notepad
             var a = ids.Length == 1 ? await Git.Run(_repo, "", "update-ref", "-d", "HEAD") : await Git.Run(_repo, "", "reset", "--soft", "HEAD~1");
             if (a.Code != 0) { Info(Loc.T("git.failed", a.Text)); return false; }
             if (_gitMessage.Text.Trim().Length == 0) _gitMessage.Text = msg;
-            Info(Loc.T("git.undone", msg.Split('\n')[0]));
+            Say(Loc.T("git.undone", msg.Split('\n')[0]));
             await LoadGit();
             return true;
         }
