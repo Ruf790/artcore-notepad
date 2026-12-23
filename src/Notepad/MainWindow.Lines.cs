@@ -157,6 +157,8 @@ namespace ArtCore.Notepad
             UpdateSticky();
             ClearLineNote();
             ShowBlame();
+            _hintsRoot = "";
+            ShowHints();
         }
 
         // ------------------------------------------------------------------ the author of the line
@@ -169,7 +171,7 @@ namespace ArtCore.Notepad
         void ClearLineNote()
         {
             if (_noteLine < 0) return;
-            if (_noteDoc != null && _docs.Contains(_noteDoc) && _noteDoc.Loaded) With(_noteDoc, s => s.Call(M.EOLAnnotationClearAll));
+            if (_noteDoc != null && _docs.Contains(_noteDoc) && _noteDoc.Loaded) With(_noteDoc, s => { s.Call(M.EOLAnnotationClearAll); if (_noteDoc.HintsVersion == _noteDoc.Version) foreach (var x in _noteDoc.Hints) SetHint(s, x.Key, x.Value); });
             _noteLine = -1;
             _noteDoc = null;
         }
@@ -178,6 +180,7 @@ namespace ArtCore.Notepad
         {
             ClearLineNote();
             if (text.Length == 0) return;
+            if (_ghost == null && d.HintsVersion == d.Version && d.Hints.TryGetValue(line, out var hint)) text = "    " + hint + "   ·" + text;
             With(d, s => { s.Str(M.EOLAnnotationSetText, line, text); s.Call(M.EOLAnnotationSetStyle, line, EditorStyle.StyleNote); });
             _noteDoc = d;
             _noteLine = line;
@@ -220,7 +223,7 @@ namespace ArtCore.Notepad
 
         // ------------------------------------------------------------------ the local model
 
-        sealed class Ghost { public Doc Doc = null!; public int Version, Pos, Line; public string Text = ""; }
+        sealed class Ghost { public Doc Doc = null!; public int Version, Pos, Line; public string Text = "", First = ""; }
         Ghost? _ghost;
         CancellationTokenSource? _aiStop;
         readonly DispatcherTimer _aiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
@@ -285,7 +288,8 @@ namespace ArtCore.Notepad
             t = string.Join(TextFile.EolString(d.Eol), LineOps.Split(t));
             var g = new Ghost { Doc = d, Version = version, Pos = pos, Line = Sci.CaretLine, Text = t };
             var lines = LineOps.Split(t);
-            LineNote(d, g.Line, (pos == Sci.LineEnd(g.Line) ? "" : "  ⇥ ") + lines[0].Replace("\t", new string(' ', d.TabSize)));
+            g.First = (pos == Sci.LineEnd(g.Line) ? "" : "  ⇥ ") + lines[0].Replace("\t", new string(' ', d.TabSize));
+            LineNote(d, g.Line, g.First);
             if (lines.Count > 1)
             {
                 Sci.Str(M.AnnotationSetText, g.Line, string.Join("\n", lines.Skip(1)).Replace("\t", new string(' ', d.TabSize)));
@@ -300,7 +304,7 @@ namespace ArtCore.Notepad
             var g = _ghost;
             if (g == null) return false;
             _ghost = null;
-            if (_docs.Contains(g.Doc) && g.Doc.Loaded) With(g.Doc, s => s.Call(M.AnnotationClearAll));
+            FreeUnder(g.Doc, g.Line);
             ClearLineNote();
             return true;
         }

@@ -47,6 +47,14 @@ namespace ArtCore.Notepad.Core
 
         public bool AutoComplete = true;
         public bool AutoBrackets = true;
+        /// <summary>A tag closes itself, its other end is renamed with it.</summary>
+        public bool CloseTags = true;
+        /// <summary>"7 places" over a function; the names of the parameters behind a call.</summary>
+        public bool Lens = true, ParamHints = true;
+        /// <summary>What the model was asked to do the last time.</summary>
+        public string AiWish = "";
+        /// <summary>Encrypted by Windows; "" = the key that git uses.</summary>
+        public string GitHubKey = "";
         public bool AutoIndent = true;
         public bool HighlightWord = true;
         public bool TrimOnSave;
@@ -243,6 +251,7 @@ namespace ArtCore.Notepad.Core
         public int Caret, Anchor, FirstLine;
         public bool Pinned, Preview;
         public List<int> Folds = new List<int>(), Marks = new List<int>(), Breaks = new List<int>();
+        public List<string> BreakNotes = new List<string>();
         /// <summary>When the text was taken from the disk (ticks): the file may have changed since.</summary>
         public long Stamp;
     }
@@ -262,7 +271,7 @@ namespace ArtCore.Notepad.Core
                 {
                     ["path"] = t.Path, ["remote"] = t.Remote, ["title"] = t.Title, ["language"] = t.Language, ["encoding"] = t.Encoding, ["eol"] = t.Eol, ["backup"] = t.Backup,
                     ["caret"] = t.Caret, ["anchor"] = t.Anchor, ["firstLine"] = t.FirstLine, ["pinned"] = t.Pinned, ["preview"] = t.Preview, ["stamp"] = t.Stamp.ToString(),
-                    ["folds"] = t.Folds, ["marks"] = t.Marks, ["breaks"] = t.Breaks,
+                    ["folds"] = t.Folds, ["marks"] = t.Marks, ["breaks"] = t.Breaks, ["breakNotes"] = t.BreakNotes,
                 });
             return Json.Write(new JObj { ["active"] = Active, ["tabs"] = tabs });
         }
@@ -279,7 +288,7 @@ namespace ArtCore.Notepad.Core
                 {
                     Path = t.Str("path"), Remote = t.Str("remote"), Title = t.Str("title"), Language = t.Str("language"), Encoding = t.Str("encoding", "utf-8"), Eol = t.Str("eol", "CrLf"),
                     Backup = t.Str("backup"), Caret = t.Int("caret"), Anchor = t.Int("anchor"), FirstLine = t.Int("firstLine"), Pinned = t.Bool("pinned"), Preview = t.Bool("preview"), Stamp = stamp,
-                    Folds = t.Arr("folds").OfType<double>().Select(d => (int)d).ToList(), Marks = t.Arr("marks").OfType<double>().Select(d => (int)d).ToList(), Breaks = t.Arr("breaks").OfType<double>().Select(d => (int)d).ToList(),
+                    Folds = t.Arr("folds").OfType<double>().Select(d => (int)d).ToList(), Marks = t.Arr("marks").OfType<double>().Select(d => (int)d).ToList(), Breaks = t.Arr("breaks").OfType<double>().Select(d => (int)d).ToList(), BreakNotes = t.Arr("breakNotes").OfType<string>().ToList(),
                 });
             }
             return s;

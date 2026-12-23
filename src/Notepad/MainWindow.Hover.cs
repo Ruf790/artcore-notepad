@@ -320,7 +320,7 @@ namespace ArtCore.Notepad
             var k = _peekAt;
             if (k == null) return;
             _peekAt = null;
-            if (_docs.Contains(k.Doc) && k.Doc.Loaded) With(k.Doc, s => s.Call(M.AnnotationClearAll));
+            FreeUnder(k.Doc, k.Line);
             bool had = _peek.Focused;
             _peek.Visibility = Visibility.Collapsed;
             if (had) _view.FocusEditor();

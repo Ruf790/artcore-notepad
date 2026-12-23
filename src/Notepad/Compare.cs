@@ -36,7 +36,8 @@ namespace ArtCore.Notepad
         IntPtr _hwnd;
         const int Changed = 5, Only = 6, Fill = 7, Word = 13;
 
-        public CompareWindow(Window owner, CompareSide left, CompareSide right)
+        /// <summary>accept = the right side is a proposal: taken as a whole (true = done) or left.</summary>
+        public CompareWindow(Window owner, CompareSide left, CompareSide right, Func<bool>? accept = null)
         {
             _side = new[] { left, right };
             Title = Loc.T("cmp.title", left.Title, right.Title);
@@ -65,6 +66,15 @@ namespace ArtCore.Notepad
             var tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 0, 0) }.InChrome();
             tools.Children.Add(Ui.IconButton(Fa.ArrowUp, Loc.T("cmp.prev") + " (F7)", () => Go(-1)));
             tools.Children.Add(Ui.IconButton(Fa.ArrowDown, Loc.T("cmp.next") + " (F8)", () => Go(1)));
+            if (accept != null)
+            {
+                Accept = () => { if (accept()) Close(); };
+                var yes = Ui.TextButton(Loc.T("cmp.accept"), () => Accept(), true);
+                var no = Ui.TextButton(Loc.T("cmp.reject"), Close);
+                foreach (var b in new[] { yes, no }) { b.Height = 28; b.Margin = new Thickness(8, 0, 0, 0); b.Focusable = false; tools.Children.Add(b); }
+                yes.ToolTip = "Ctrl+Enter";
+                no.ToolTip = "Esc";
+            }
             _count.Margin = new Thickness(10, 0, 14, 0);
             tools.Children.Add(_count);
             tools.Children.Add(_take);
@@ -109,6 +119,8 @@ namespace ArtCore.Notepad
             Closed += (s, e) => { ComponentDispatcher.ThreadFilterMessage -= OnMessage; owner.Activate(); };
         }
 
+        public Action? Accept;
+
         static Button Button(string icon, string key, Action a)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -126,6 +138,7 @@ namespace ArtCore.Notepad
             {
                 int vk = (int)(long)m.wParam;
                 if (vk == 0x1B) { handled = true; Dispatcher.BeginInvoke(new Action(Close)); return; }
+                if (vk == 0x0D && Accept != null && Native.GetKeyState(0x11) < 0) { handled = true; Dispatcher.BeginInvoke(Accept); return; }
                 if (vk == 0x76 || vk == 0x77) { handled = true; Go(vk == 0x76 ? -1 : 1); return; }
             }
             if (m.hwnd != _ed[0].Sci.Handle && m.hwnd != _ed[1].Sci.Handle) return;
@@ -147,8 +160,10 @@ namespace ArtCore.Notepad
                 _sync = true;
                 var a = _ed[i].Sci;
                 var b = _ed[1 - i].Sci;
-                b.Call(M.SetFirstVisibleLine, a.Int(M.GetFirstVisibleLine));
-                b.Call(M.SetXOffset, a.Int(M.GetXOffset));
+                // setting the same offset is reported as a scroll too: without the check both sides answer each other for ever
+                int line = a.Int(M.GetFirstVisibleLine), x = a.Int(M.GetXOffset);
+                if (b.Int(M.GetFirstVisibleLine) != line) b.Call(M.SetFirstVisibleLine, line);
+                if (b.Int(M.GetXOffset) != x) b.Call(M.SetXOffset, x);
                 _sync = false;
             }
             return IntPtr.Zero;

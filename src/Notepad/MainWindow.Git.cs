@@ -39,7 +39,12 @@ namespace ArtCore.Notepad
         public static Task<Answer> Run(string dir, byte[] input, params string[] args) => RunOn("", dir, input, args);
 
         /// <summary>With an index of its own ("" = the one of the repository): what the user has staged stays as it is.</summary>
-        public static Task<Answer> RunOn(string index, string dir, byte[] input, params string[] args) => Task.Run(() =>
+        public static Task<Answer> RunOn(string index, string dir, byte[] input, params string[] args) => Go(index, false, dir, input, args);
+
+        /// <summary>Without any window that asks: what is not known is not found.</summary>
+        public static Task<Answer> Quiet(string dir, string input, params string[] args) => Go("", true, dir, new UTF8Encoding(false).GetBytes(input), new[] { "-c", "credential.interactive=false" }.Concat(args).ToArray());
+
+        static Task<Answer> Go(string index, bool quiet, string dir, byte[] input, string[] args) => Task.Run(() =>
         {
             var psi = new ProcessStartInfo(Exe, string.Join(" ", new[] { "-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "-c", "i18n.logOutputEncoding=utf-8" }.Concat(args).Select(Quote)))
             {
@@ -48,6 +53,7 @@ namespace ArtCore.Notepad
             // a question in a window that nobody sees would hang for ever; the window of Git Credential Manager still works
             psi.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
             psi.EnvironmentVariables["GIT_OPTIONAL_LOCKS"] = "0";
+            if (quiet) { psi.EnvironmentVariables["GCM_INTERACTIVE"] = "never"; psi.EnvironmentVariables["GIT_ASKPASS"] = ""; psi.EnvironmentVariables["SSH_ASKPASS"] = ""; }
             if (index.Length > 0) psi.EnvironmentVariables["GIT_INDEX_FILE"] = index;
             using (var p = Process.Start(psi)!)
             {
@@ -82,6 +88,11 @@ namespace ArtCore.Notepad
             Button more = null!;
             more = Ui.IconButton(Fa.EllipsisVertical, Loc.T("menu.more"), () => GitMore(more), 12, 24, 26);
             top.Children.Add(more.DockTo(Dock.Right));
+            var hub = Ui.IconButton("", Loc.T("cmd.gitHub"), ShowGitHub, 12, 28, 26);
+            var cat = Ui.Icon(FaB.Github, "muted", 14);
+            cat.FontFamily = Ui.Brands;
+            hub.Content = cat;
+            top.Children.Add(hub.DockTo(Dock.Right));
             tool(Fa.ClockRotateLeft, "cmd.gitLog", ShowGitLog);
             tool(Fa.Upload, "git.push", () => { var _ = GitNet("push"); });
             tool(Fa.Download, "git.pull", () => { var _ = GitNet("pull"); });
@@ -99,7 +110,10 @@ namespace ArtCore.Notepad
             _gitForm = new StackPanel { Margin = new Thickness(10, 4, 10, 10) };
             _gitMessage = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 66, VerticalContentAlignment = VerticalAlignment.Top, Padding = new Thickness(6, 5, 6, 5), ToolTip = Loc.T("git.message"), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             _gitMessage.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Control) != 0) { e.Handled = true; var _ = Commit(); } };
-            _gitForm.Children.Add(Ui.Label(Loc.T("git.message"), "muted", 11.5));
+            var mh = new DockPanel();
+            mh.Children.Add(Ui.IconButton(Fa.WandMagicSparkles, Loc.T("ai.commit"), () => { var _ = CommitText(); }, 11, 26, 22).DockTo(Dock.Right));
+            mh.Children.Add(Ui.Label(Loc.T("git.message"), "muted", 11.5));
+            _gitForm.Children.Add(mh);
             _gitForm.Children.Add(_gitMessage);
             var b = Ui.TextButton(Loc.T("git.commit"), () => { var _ = Commit(); }, true);
             b.Margin = new Thickness(0, 8, 0, 0);

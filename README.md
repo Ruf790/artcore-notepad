@@ -28,6 +28,11 @@
 
 ## Возможности
 
+- **Подсказки в коде PHP**: над функцией написано, сколько раз она используется, щелчок открывает все места. В конце строки видно, что значат числа, `true` и `null` в вызове.
+- **Теги HTML парой**: `</div>` появляется сам, переименование одного тега меняет и второй.
+- **Точки останова с условием** и точки, которые не останавливают, а пишут значения в «Вывод»: правый щелчок по номеру строки.
+- **Правка кода моделью на вашем компьютере** `Ctrl+Shift+I`: видно, что было и что предлагается, принять можно целиком или по частям. Она же напишет описание коммита.
+- **GitHub внутри** `Ctrl+Shift+J`: запросы на слияние, что в них изменено, прошла ли сборка, кнопка «Слить».
 - **JavaScript и CSS как PHP**: `F12` из `onclick="…"` к функции в `.js`, из `class="…"` к правилу CSS, `Shift+F12` где используется, подсказки с функциями проекта, список классов CSS, которых нигде нет.
 - **История Git** `Ctrl+Shift+H`: все коммиты с ветками, что изменилось в каждом файле. Отменить последний коммит, вернуть как было до старого, повторить в другой ветке, влить ветку, отложить изменения на потом.
 - **Рефакторинг PHP**: выделенный код в функцию `Ctrl+Alt+M` (параметры и результат программа найдёт сама), выражение в переменную `Ctrl+Alt+V`, заготовка PHPDoc `Ctrl+Alt+J`.
@@ -113,6 +118,7 @@
 | F5, F9 | отладка, точка останова | Shift+Alt+F | привести в порядок |
 | F10, F11 | следующая строка, войти в функцию | Alt+\\, Ctrl+Alt+A | предложение модели, вопрос о коде |
 | Ctrl+Alt+E | почему запрос медленный | Ctrl+Alt+H | запрос к сайту |
+| Ctrl+Shift+I | изменить код моделью | Ctrl+Shift+J | GitHub |
 | Ctrl+Alt+M, V | в функцию, в переменную | Ctrl+Shift+H | история Git |
 | Ctrl+Shift+V | история буфера обмена | Alt+C | пронумеровать |
 | Alt+мышь | выделение столбцом | Ctrl+щелчок | ещё один курсор |
@@ -124,6 +130,8 @@
 ---
 
 ## English
+
+New in 4.0: how often a function is used stands over it, the meaning of values behind a call; HTML tags close and are renamed in pairs; conditional breakpoints and ones that only write values; code changed by a local model with both versions side by side, commit messages by the same model; GitHub pull requests with their changes, builds and the Merge button.
 
 New in 3.9: JavaScript and CSS work like PHP (F12 from onclick to the function, from a class to its rule, usages, unused CSS classes); the whole Git history with branches, undo, revert, cherry-pick, merge and stash; PHP refactoring (extract a function or a variable, a PHPDoc stub); a check for a version of PHP from 7.4 to 8.5; comparison of two folders; numbering, clipboard history, a HEX view and .editorconfig.
 

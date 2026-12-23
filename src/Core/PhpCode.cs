@@ -444,7 +444,7 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
     /// <summary>Where the functions, classes and constants of the folder are declared. Only changed files are read again.</summary>
     public sealed class ProjectIndex
     {
-        readonly Dictionary<string, (long stamp, List<Definition> defs, PhpFileTypes types, List<CssName> css)> _files = new Dictionary<string, (long, List<Definition>, PhpFileTypes, List<CssName>)>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, (long stamp, List<Definition> defs, PhpFileTypes types, List<CssName> css, Dictionary<string, int> uses)> _files = new Dictionary<string, (long, List<Definition>, PhpFileTypes, List<CssName>, Dictionary<string, int>)>(StringComparer.OrdinalIgnoreCase);
         public string Root = "";
         Dictionary<string, List<Definition>> _byName = new Dictionary<string, List<Definition>>(StringComparer.OrdinalIgnoreCase);
         public int Files => _files.Count;
@@ -464,15 +464,19 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                         var i = new FileInfo(f);
                         long stamp = i.LastWriteTimeUtc.Ticks ^ i.Length;
                         if (_files.TryGetValue(f, out var old) && old.stamp == stamp) continue;
-                        if (i.Length > 2 << 20 || f.EndsWith(".min.js", StringComparison.OrdinalIgnoreCase)) { _files[f] = (stamp, new List<Definition>(), new PhpFileTypes(), new List<CssName>()); continue; }
+                        if (i.Length > 2 << 20 || f.EndsWith(".min.js", StringComparison.OrdinalIgnoreCase)) { _files[f] = (stamp, new List<Definition>(), new PhpFileTypes(), new List<CssName>(), NoUses); continue; }
                         var data = TextFile.ReadShared(f);
                         var text = TextFile.Detect(data).Decode(data);
                         bool php = IsPhp(f);
-                        _files[f] = (stamp, CssCode.IsStyle(f) ? new List<Definition>() : Scan(text, f), php ? PhpTypes.Scan(text, f) : new PhpFileTypes(), CssCode.Scan(text, f));
+                        _files[f] = (stamp, CssCode.IsStyle(f) ? new List<Definition>() : Scan(text, f), php ? PhpTypes.Scan(text, f) : new PhpFileTypes(), CssCode.Scan(text, f), php ? PhpUses.Count(text) : NoUses);
                     }
                     catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
                 }
                 foreach (var gone in _files.Keys.Where(k => !seen.Contains(k)).ToList()) _files.Remove(gone);
+                var uses = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var v in _files.Values) foreach (var u in v.uses) uses[u.Key] = (uses.TryGetValue(u.Key, out var n) ? n : 0) + u.Value;
+                _uses = uses;
+                _usesOf = _files.Where(v => v.Value.uses.Count > 0).ToDictionary(v => v.Key, v => v.Value.uses, StringComparer.OrdinalIgnoreCase);
                 _classes = _files.Values.SelectMany(v => v.types.Classes).GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
                 var fn = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 var gl = new Dictionary<string, List<string>>(StringComparer.Ordinal);
@@ -491,6 +495,14 @@ foreach (['mysqli','mysqli_stmt','mysqli_result','PDO','PDOStatement','DateTime'
                 _byName = _files.Values.SelectMany(v => v.defs).GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
             }
         }
+
+        static readonly Dictionary<string, int> NoUses = new Dictionary<string, int>();
+        volatile Dictionary<string, int> _uses = NoUses;
+        volatile Dictionary<string, Dictionary<string, int>> _usesOf = new Dictionary<string, Dictionary<string, int>>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>How many places of the project use it; the text being edited counts as it is now, not as it is on the disk.</summary>
+        public int Uses(string key, string path, Dictionary<string, int> now) =>
+            (_uses.TryGetValue(key, out var n) ? n : 0) - (_usesOf.TryGetValue(path, out var f) && f.TryGetValue(key, out var o) ? o : 0) + (now.TryGetValue(key, out var x) ? x : 0);
 
         Dictionary<string, List<PhpClass>> _classes = new Dictionary<string, List<PhpClass>>(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, string> _functionTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), _globals = new Dictionary<string, string>(StringComparer.Ordinal);

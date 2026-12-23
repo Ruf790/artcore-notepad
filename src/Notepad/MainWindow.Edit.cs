@@ -25,6 +25,7 @@ namespace ArtCore.Notepad
                 case C.SCN_MODIFIED:
                     d.Version++;
                     if (v == _view) { CloseCard(); if (_peekAt != null) Dispatcher.BeginInvoke(new Action(ClosePeek)); }
+                    if (v == _view) TagsModified(d, (int)(long)n.position, (int)(long)n.length, (n.modificationType & C.SC_MOD_INSERTTEXT) != 0, n.modificationType);
                     if (v == _view) MoveFields((int)(long)n.position, (int)(long)n.length, (n.modificationType & C.SC_MOD_INSERTTEXT) != 0);
                     if (v == _view && S.AiAuto && S.AiUrl.Length > 0 && _ready && (n.modificationType & C.SC_MOD_INSERTTEXT) != 0 && (long)n.length < 50) { _aiTimer.Stop(); _aiTimer.Start(); }
                     _backupTimer.Stop(); _backupTimer.Start();
@@ -38,6 +39,7 @@ namespace ArtCore.Notepad
                     {
                         // the outline of a found match goes once the cursor leaves it
                         if (_found != null && (v.Sci.SelStart != _found.Value.a || v.Sci.SelEnd != _found.Value.b)) ClearFound();
+                        TagsMoved(v.Sci, d);
                         Braces(v.Sci);
                         UpdatePosition();
                         CheckFields();
@@ -79,6 +81,7 @@ namespace ArtCore.Notepad
         void OnChar(SciWindow s, Doc d, int ch)
         {
             if (s.Int(M.GetSelections) > 1) return;
+            if ((ch == '>' || ch == '/') && TagTyped(s, d, (char)ch)) return;
             if (S.AutoComplete && S.SqlNames && (ch == ' ' || ch == '.' || ch == '(' || ch == ',') && (d.Lang.Id == "sql" || d.Lang.Id == "php")) SqlNames(false, (char)ch);
             if (ch == '(' || ch == ',') { if (S.AutoBrackets && d.Lang.Lexer.Length > 0) Pair(s, (char)ch); Signature(); return; }
             if (ch == '\n' || ch == '\r' && d.Eol == Eol.Cr)
@@ -212,6 +215,7 @@ namespace ArtCore.Notepad
             UpdateSticky();
             ShowBlame();
             ShowChanges();
+            ShowHints();
             UpdatePreview();
             StartCheck();
             if (_findRow.Visibility == Visibility.Visible) MarkAll();

@@ -179,6 +179,9 @@ namespace ArtCore.Notepad
             Add("phpVersion", Fa.ListCheck, "", AskVersion);
             Add("cssUnused", Fa.Palette, "", () => { var _ = UnusedStyles(); });
             Add("gitLog", Fa.ClockRotateLeft, "Ctrl+Shift+H", ShowGitLog);
+            Add("gitHub", Fa.CodeBranch, "Ctrl+Shift+J", ShowGitHub);
+            Add("aiEdit", Fa.WandMagicSparkles, "Ctrl+Shift+I", () => { var _ = AiEdit(); }, editor: true);
+            Add("breakIf", Fa.CircleQuestion, "", () => { var d = Cur!; int l = Sci.CaretLine; OpenMenu(MenuOf(BreakItems(d, l)), _tabTools, PlacementMode.Bottom); });
             ed("numbersIn", Fa.ListOl, "Alt+C", Numbers);
             ed("clipHistory", Fa.Paste, "Ctrl+Shift+V", ClipMenu);
             Add("hex", Fa.Hashtag, "", HexHere);
@@ -385,10 +388,10 @@ namespace ArtCore.Notepad
             yield return Sub("menu.view", Fa.Eye, () => List("wrap spaces guides numbers minimap phpTint sticky bracketColors blame gitMarks spell - side panel problems output terminal split preview").Concat(new object[] { new Separator(), Sub("lay.title", Fa.TableColumns, LayoutItems) }).Concat(List("classic full zen - zoomIn zoomOut zoom0 - foldAll unfoldAll - welcome")).Concat(new object[] { Sub("theme", Fa.Palette, Themes) }));
             yield return Sub("menu.encoding", Fa.Language, EncodingItems);
             yield return Sub("menu.language", Fa.Code, LanguageItems);
-            yield return Sub("menu.run", Fa.Play, () => List("scratch phpRun - run runStop log logPick - debug debugStop - stepOver stepInto stepOut - breakpoint -").Concat(new object[] { Cmd("terminal"), SubOf(Loc.T("term.new"), ShellItems) }));
+            yield return Sub("menu.run", Fa.Play, () => List("scratch phpRun - run runStop log logPick - debug debugStop - stepOver stepInto stepOut - breakpoint breakIf -").Concat(new object[] { Cmd("terminal"), SubOf(Loc.T("term.new"), ShellItems) }));
             yield return Sub("menu.server", Fa.Server, () => List("deploy ssh logPick http - sqlRun sqlAll sqlExplain - dbBackup dbLoad"));
-            yield return Sub("menu.ai", Fa.WandMagicSparkles, () => List("aiComplete aiAsk aiAuto"));
-            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems), Cmd("folders"), Cmd("gitLog") }.Concat(List("- checkFolder secCheck deadCode cssUnused langCheck")).Concat(new object[] { Sub("cmd.phpVersion", Fa.ListCheck, VersionItems) }).Concat(List("- regex http hex manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
+            yield return Sub("menu.ai", Fa.WandMagicSparkles, () => List("aiEdit aiComplete aiAsk aiAuto"));
+            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems), Cmd("folders"), Cmd("gitLog"), Cmd("gitHub") }.Concat(List("- checkFolder secCheck deadCode cssUnused langCheck")).Concat(new object[] { Sub("cmd.phpVersion", Fa.ListCheck, VersionItems) }).Concat(List("- regex http hex manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
             yield return Sub("menu.own", Fa.PuzzlePiece, OwnItems);
             yield return Sub("menu.macro", Fa.Play, MacroItems);
         }
@@ -479,6 +482,7 @@ namespace ArtCore.Notepad
         void EditorMenu(EditorView v)
         {
             UseView(v);
+            if (BreakMenu(v)) return;
             var l = new List<object>();
             l.AddRange(SpellItems());
             if (FixOf() != null) { l.Add(Cmd("quickFix")); l.Add(new Separator()); }
@@ -499,7 +503,7 @@ namespace ArtCore.Notepad
             if (Cur.Lang.Id == "php" && (Sci.HasSelection || IsScratch(Cur))) l.Add(Cmd("phpRun"));
             if (ColorHere() != null) l.Add(Cmd("color"));
             if (Cur.Lang.Id == "php" && Cur.Path.Length > 0) l.Add(Cmd("breakpoint"));
-            if (S.AiUrl.Length > 0) l.Add(Cmd("aiAsk"));
+            if (S.AiUrl.Length > 0) { l.Add(Cmd("aiEdit")); l.Add(Cmd("aiAsk")); }
             l.AddRange(List("comment duplicate mark"));
             var m = MenuOf(l);
             m.Placement = PlacementMode.MousePoint;

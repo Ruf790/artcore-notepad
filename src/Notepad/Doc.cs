@@ -48,6 +48,14 @@ namespace ArtCore.Notepad
         // the place in the text while the tab is not shown
         public int Caret, Anchor, FirstLine;
         public List<int> Folds = new List<int>(), Marks = new List<int>(), Breaks = new List<int>();
+        /// <summary>For every one of Breaks: "?condition", "!text to write" or "".</summary>
+        public List<string> BreakNotes = new List<string>();
+        /// <summary>The same for the breakpoints in the loaded text, by the handle of the marker.</summary>
+        public readonly Dictionary<int, string> NoteOf = new Dictionary<int, string>();
+
+        /// <summary>What stands under a line (over the function in the next one) and behind a line; for the text of HintsVersion.</summary>
+        public Dictionary<int, string> Lens = new Dictionary<int, string>(), Hints = new Dictionary<int, string>();
+        public int HintsVersion = -1;
 
         // caches for this Version
         public string? Text;
