@@ -1777,6 +1777,7 @@ namespace ArtCore.Notepad
             await Wait(() => w.Line!.Text.Contains("PHP") && !w.Line.Text.Contains("…"), 8000);
             await Idle(300);
             ok("the welcome page", Cur!.Page == "welcome" && w.IsVisible && !_ed1.IsVisible && w.Line!.Text.StartsWith(AppInfo.Version), w.Line!.Text);
+            ok("the first page tells about this version", w.AllText().Contains(Loc.T("wel.news", AppInfo.Version)) && w.AllText().Contains(News.Short), AppInfo.Version);
             await Shot("64-light-welcome");
             var g = Guide.All[0];
             g.Mark(S, g.Steps[0], true); g.Mark(S, g.Steps[1], true);
@@ -1792,6 +1793,7 @@ namespace ArtCore.Notepad
             await Shot("79-light-guide-database");
             if (none) DbSites.Clear();
             w.Go("news");
+            ok("the news begin with this version", w.AllText().Contains(Loc.T("wel.news", AppInfo.Version)) && News.All.SelectMany(v => v.Things).All(t => w.AllText().Contains(Loc.T(t.TextKey))));
             await Shot("66-light-news");
             SetTheme("dark");
             w.Go("");

@@ -1817,7 +1817,6 @@ namespace ArtCore.Notepad.Tests
             // names that are put together in the code
             foreach (var k in new[] { "problems", "output", "terminal", "results", "db", "log" }) A.True(Loc.Both("bot." + k).Length == 2, k);
             foreach (var k in new[] { "terminal", "results", "db", "log" }) A.True(Loc.Both("bot.none." + k).Length == 2, k);
-            foreach (var k in new[] { "scratch", "dead", "strings", "review", "cursors", "piece", "own", "hover", "peek", "changes", "search", "layout", "zen", "tabs", "editors", "panel", "status", "settings", "guides" }) A.True(Loc.Both("news." + k).Length == 2 && Loc.Both("news." + k + "Text").Length == 2, k);
             foreach (var k in new[] { "welcome", "settings" }) A.True(Loc.Both("page." + k).Length == 2, k);
             var first = Guide.All[0];
             first.Mark(s, first.Steps[1], true);
@@ -2513,6 +2512,30 @@ namespace ArtCore.Notepad.Tests
                 A.Eq(-1L, h.Find(HexFile.Pattern("нет"), 0, CancellationToken.None));
             }
             A.Eq("0xDEAD|face", string.Join("|", HexFile.Pattern("0xDEAD").Length == 2 ? "0xDEAD" : "?", Encoding.UTF8.GetString(HexFile.Pattern("face"))));
+        }
+
+        /// <summary>The welcome page stayed at 3.8 up to 4.0.1: now a version without its news does not get through the tests.</summary>
+        [Test] static void NewsOfThisVersion()
+        {
+            A.Eq(News.Minor(AppInfo.Version), News.All[0].Version, "News.All needs an entry for this version");
+            if (!AppInfo.Version.EndsWith(".0")) A.Eq(AppInfo.Version, News.Fixes[0], "News.Fixes needs an entry for this version");
+            A.Eq("4.0", News.Minor("4.0.2"));
+            A.Eq("4.0.2|4.0.1", string.Join("|", News.FixesOf("4.0")));
+            A.True(News.All.Select(v => new Version(v.Version)).SequenceEqual(News.All.Select(v => new Version(v.Version)).OrderByDescending(v => v)), "the newest first");
+
+            var commands = Regex.Matches(File.ReadAllText(Path.Combine(Root, "src/Notepad/MainWindow.Commands.cs")), @"(?<![\w.])(?:Add|ed|sci)\(""(\w+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            var icons = File.ReadAllText(Path.Combine(Root, "src/Notepad/MainWindow.Pages.cs"));
+            var things = News.All.SelectMany(v => v.Things).ToList();
+            A.Eq(things.Count, things.Select(t => t.Id).Distinct().Count());
+            foreach (var t in things)
+            {
+                A.True(Loc.Both(t.TitleKey).Length == 2 && Loc.Both(t.TextKey).Length == 2, t.Id);
+                A.True(t.Command == "" || commands.Contains(t.Command), t.Command);
+                A.True(icons.Contains("[\"" + t.Id + "\"] = Fa."), "icon of " + t.Id);
+            }
+            foreach (var f in News.Fixes) A.True(Loc.Both("fix." + f).Length == 2, f);
+            // no number of a version by hand in the texts of the page
+            foreach (var x in Loc.Both("wel.news")) A.True(x.Contains("{0}") && !Regex.IsMatch(x, @"\d\.\d"), x);
         }
 
         [Test] static void SameVersionEverywhere()
