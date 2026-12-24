@@ -1267,6 +1267,8 @@ namespace ArtCore.Notepad.Core
             Add("set.tags", "Закрывать теги HTML и менять их парой", "Close HTML tags and rename them in pairs");
             Add("lens.none", "не используется", "not used");
             Add("lens.nobody", "«{0}» нигде не используется", "“{0}” is not used anywhere");
+            Add("lens.nobodyHere", "«{0}»: рядом с этим файлом не используется. Чтобы искать по всему проекту, откройте его папку", "“{0}” is not used next to this file. Open the folder of the project to search all of it");
+            Add("lens.here", "(только рядом с этим файлом)", "(next to this file only)");
             Add("dbg.set", "Поставить точку останова", "Set a breakpoint");
             Add("dbg.remove", "Убрать точку останова", "Remove the breakpoint");
             Add("dbg.if", "Останавливаться при условии…", "Stop on a condition…");

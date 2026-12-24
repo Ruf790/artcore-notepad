@@ -74,7 +74,10 @@ namespace ArtCore.Notepad
             return r.OrderBy(p => p.Start).ToList();
         }
 
-        string IndexRoot => S.Folder.Length > 0 && (Cur == null || Cur.Path.Length == 0 || Cur.Path.StartsWith(S.Folder, StringComparison.OrdinalIgnoreCase)) ? S.Folder
+        /// <summary>The text belongs to the open folder: the whole project is known. Otherwise only the folder of the file is looked into.</summary>
+        bool InProject(Doc d) => d.Remote == null && ProjectFolder.Holds(S.Folder, d.Path);
+
+        string IndexRoot => S.Folder.Length > 0 && (Cur == null || Cur.Path.Length == 0 || ProjectFolder.Holds(S.Folder, Cur.Path)) ? S.Folder
                           : Cur?.Path.Length > 0 && Cur.Remote == null ? Path.GetDirectoryName(Cur.Path)! : S.Folder;
 
         Task? _indexing;
