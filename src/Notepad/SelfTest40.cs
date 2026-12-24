@@ -92,6 +92,14 @@ namespace ArtCore.Notepad
             ClosePeek();
             ok("the hints are there after it", Sci.Int(M.AnnotationGetLines, 4) == 1 && Sci.Int(M.AnnotationGetLines, 8) == 0);
 
+            // a file outside the open folder: who else calls it is not known, so nothing is called unused
+            var lone = Path.Combine(v + "_copy", "lone.php");
+            Directory.CreateDirectory(Path.GetDirectoryName(lone)!);
+            File.WriteAllText(lone, "<?php\n\nfunction nobody_here(): void\n{\n}\n\nfunction twice(): void\n{\n}\n\ntwice();\ntwice();\n");
+            var other = Open(lone)!;
+            ok("outside the folder nothing is called unused", await Wait(() => other.Lens.Count > 0, 8000) && other.Lens.Count == 1 && other.Lens[5].Trim() == Loc.Plural("lens.count", 2) + " " + Loc.T("lens.here"), string.Join(" | ", other.Lens.Select(x => x.Key + x.Value)));
+            Show(shop);
+
             // ---------------------------------------------------------- breakpoints
             SetBreak(shop, 8, "?$category == 3");
             SetBreak(shop, 11, "!найдено {count($rows)}");

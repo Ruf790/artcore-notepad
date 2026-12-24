@@ -7,7 +7,7 @@ namespace ArtCore.Notepad.Core
     public static class AppInfo
     {
         public const string Name = "ArtCore Notepad";
-        public const string Version = "4.0.0";
+        public const string Version = "4.0.1";
         public const string Repo = "Ruf790/artcore-notepad";
         public const string RepoUrl = "https://github.com/" + Repo;
         public const string ExeName = "ArtCoreNotepad.exe";

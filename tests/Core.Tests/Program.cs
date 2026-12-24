@@ -2384,6 +2384,15 @@ namespace ArtCore.Notepad.Tests
             A.Eq(6, ix.Uses("f:load", Path.Combine(dir, "b.php"), PhpUses.Count("<?php load(1); load(2); load(3);")));
         }
 
+        [Test] static void FileInTheFolder()
+        {
+            A.True(ProjectFolder.Holds(@"D:\web", @"d:\Web\include\a.php"));
+            A.True(ProjectFolder.Holds(@"D:\web\", @"D:\web\a.php"));
+            A.True(ProjectFolder.Holds(@"D:\", @"D:\a.php"));
+            A.True(!ProjectFolder.Holds(@"D:\web", @"D:\web2\a.php"), "a name that only begins the same");
+            A.True(!ProjectFolder.Holds(@"D:\web", @"D:\a.php") && !ProjectFolder.Holds("", @"D:\a.php") && !ProjectFolder.Holds(@"D:\web", ""));
+        }
+
         [Test] static void NamesOfValues()
         {
             var php = Php;

@@ -42,7 +42,7 @@ namespace ArtCore.Notepad
                 if (Cur != d || !_ready) return;
                 int version = d.Version;
                 string text = TextOf(d), path = d.Path;
-                bool lens = S.Lens, pars = S.ParamHints;
+                bool lens = S.Lens, pars = S.ParamHints, whole = project && InProject(d);
                 var php = Php;
                 var (l, h) = await Task.Run(() =>
                 {
@@ -55,10 +55,10 @@ namespace ArtCore.Notepad
                             var key = PhpUses.KeyOf(x);
                             if (x.Js || key.Length == 0 || x.Line < 2 || x.Name.StartsWith("__") || over.ContainsKey(x.Line - 2)) continue;
                             int n = project ? _index.Uses(key, path, own) : own.TryGetValue(key, out var k) ? k : 0;
-                            // alone in a file nobody knows who else calls it
-                            if (n == 0 && !project) continue;
+                            // a file outside the open folder: nobody knows who else calls it
+                            if (n == 0 && !whole) continue;
                             bool many = x.Class.Length > 0 && _index.Find(x.Name).Where(y => y.Kind == "function" && y.Class.Length > 0).Select(y => y.Class).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
-                            over[x.Line - 2] = n == 0 ? Loc.T("lens.none") : (many ? "≈ " : "") + Loc.Plural("lens.count", n);
+                            over[x.Line - 2] = n == 0 ? Loc.T("lens.none") : (many ? "≈ " : "") + Loc.Plural("lens.count", n) + (whole ? "" : " " + Loc.T("lens.here"));
                         }
                     }
                     return (over, pars ? PhpHints.Find(text, php, project ? _index.Find : (Func<string, List<Definition>>?)null) : new Dictionary<int, string>());
@@ -150,14 +150,14 @@ namespace ArtCore.Notepad
             var errors = new List<string>();
             var root = IndexRoot;
             string here = d.Path.Length > 0 ? d.Path : d.Title, text = TextOf(d), key = PhpUses.KeyOf(x);
-            bool alone = root.Length == 0 || !Directory.Exists(root) || d.Path.Length == 0;
+            bool alone = root.Length == 0 || !Directory.Exists(root) || d.Path.Length == 0, whole = !alone && InProject(d);
             ShowResults(Loc.T("ff.searching"), new List<FileHit>());
             try
             {
                 var hits = await Task.Run(() => (alone ? new[] { (here, text) } : ProjectTexts(root, "*.php;*.inc;*.phtml", open, stop.Token, errors))
                     .SelectMany(f => f.Item2.IndexOf(x.Name, StringComparison.OrdinalIgnoreCase) < 0 ? Enumerable.Empty<FileHit>() : PhpUses.Scan(f.Item2).Where(u => u.Key == key).Select(u => HitAt(f.Item1, f.Item2, u.Start, u.Length)))
                     .OrderBy(q => q.Path, StringComparer.OrdinalIgnoreCase).ThenBy(q => q.Line).ToList());
-                ShowResults(hits.Count == 0 ? Loc.T("lens.nobody", x.Title) : Loc.T("use.found", x.Name, hits.Count, hits.Select(q => q.Path).Distinct().Count()), hits, errors);
+                ShowResults(hits.Count == 0 ? Loc.T(whole ? "lens.nobody" : "lens.nobodyHere", x.Title) : Loc.T("use.found", x.Name, hits.Count, hits.Select(q => q.Path).Distinct().Count()), hits, errors);
             }
             catch (OperationCanceledException) { ShowResults(Loc.T("ff.stopped"), new List<FileHit>()); }
             finally { _ffStop = null; }
