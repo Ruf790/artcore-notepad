@@ -181,7 +181,7 @@ namespace ArtCore.Notepad
         public override void Refresh()
         {
             var p = new StackPanel { MaxWidth = 1000, Margin = new Thickness(36, 34, 36, 24) };
-            if (_at == "news") News(p);
+            if (_at == "news") ShowNews(p);
             else if (Guide.All.FirstOrDefault(g => g.Id == _at) is Guide open) Steps(p, open);
             else First(p);
             _scroll.Content = p;
@@ -206,10 +206,10 @@ namespace ArtCore.Notepad
             var card = new DockPanel();
             card.Children.Add(Picture().DockTo(Dock.Right));
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 20, 0) };
-            var h = Text(Loc.T("wel.news"), "text", 18);
+            var h = Text(Loc.T("wel.news", AppInfo.Version), "text", 18);
             h.FontWeight = FontWeights.SemiBold;
             text.Children.Add(h);
-            var about = Text(Loc.T("wel.newsText"), "muted");
+            var about = Text(News.Short, "muted");
             about.Margin = new Thickness(0, 6, 0, 14);
             text.Children.Add(about);
             var go = Ui.TextButton(Loc.T("wel.newsOpen"), () => Go("news"), true);
@@ -384,10 +384,11 @@ namespace ArtCore.Notepad
             p.Children.Add(b);
         }
 
-        static TextBlock Big(string text)
+        static TextBlock Big(string text, double size = 26, double top = 0)
         {
-            var t = Text(text, "text", 26);
+            var t = Text(text, "text", size);
             t.FontWeight = FontWeights.Bold;
+            t.Margin = new Thickness(0, top, 0, 0);
             return t;
         }
 
@@ -434,39 +435,60 @@ namespace ArtCore.Notepad
             }
         }
 
-        static readonly (string id, string icon, string command)[] NewThings =
+        static readonly Dictionary<string, string> NewsIcons = new Dictionary<string, string>
         {
-            ("lens", Fa.Hashtag, ""), ("tags", Fa.Code, ""), ("breaks", Fa.Bug, ""), ("aiEdit", Fa.WandMagicSparkles, "aiEdit"), ("gitHub", Fa.CodeBranch, "gitHub"),
-            ("scratch", Fa.Code, "scratch"), ("dead", Fa.TrashCan, "deadCode"), ("strings", Fa.Language, ""), ("review", Fa.Check, "secCheck"),
-            ("cursors", Fa.Pen, ""), ("piece", Fa.CodeBranch, ""), ("own", Fa.PuzzlePiece, "ownCommands"),
-            ("hover", Fa.CircleInfo, ""), ("peek", Fa.Eye, ""), ("changes", Fa.CodeBranch, "nextChange"),
-            ("search", Fa.MagnifyingGlass, "quickOpen"), ("layout", Fa.TableColumns, "layout"), ("zen", Fa.Expand, "zen"), ("tabs", Fa.Thumbtack, ""), ("editors", Fa.ListUl, "side"),
-            ("panel", Fa.CircleExclamation, "problems"), ("status", Fa.Keyboard, ""), ("settings", Fa.Sliders, "settings"), ("guides", Fa.GraduationCap, ""),
+            ["lens"] = Fa.Hashtag, ["tags"] = Fa.Code, ["breaks"] = Fa.Bug, ["aiEdit"] = Fa.WandMagicSparkles, ["gitHub"] = Fa.CodeBranch,
+            ["web"] = Fa.Code, ["gitLog"] = Fa.ClockRotateLeft, ["refactor"] = Fa.WandMagicSparkles, ["phpVersion"] = Fa.ListCheck, ["folders"] = Fa.FolderTree, ["small"] = Fa.ListOl,
+            ["scratch"] = Fa.Code, ["dead"] = Fa.TrashCan, ["strings"] = Fa.Language, ["review"] = Fa.Check,
+            ["cursors"] = Fa.Pen, ["piece"] = Fa.CodeBranch, ["own"] = Fa.PuzzlePiece,
+            ["hover"] = Fa.CircleInfo, ["peek"] = Fa.Eye, ["changes"] = Fa.CodeBranch,
+            ["search"] = Fa.MagnifyingGlass, ["layout"] = Fa.TableColumns, ["zen"] = Fa.Expand, ["tabs"] = Fa.Thumbtack, ["editors"] = Fa.ListUl,
+            ["panel"] = Fa.CircleExclamation, ["status"] = Fa.Keyboard, ["settings"] = Fa.Sliders, ["guides"] = Fa.GraduationCap,
         };
 
-        void News(StackPanel p)
+        void ShowNews(StackPanel p)
         {
             Back(p);
-            p.Children.Add(Big(Loc.T("wel.news")));
-            foreach (var (id, icon, command) in NewThings)
+            p.Children.Add(Big(Loc.T("wel.news", AppInfo.Version)));
+            foreach (var v in News.All)
             {
-                var row = new DockPanel { Margin = new Thickness(0, 18, 0, 0) };
-                var i = Ui.Icon(icon, "accent", 17);
-                i.Width = 40;
-                i.VerticalAlignment = VerticalAlignment.Top;
-                i.Margin = new Thickness(0, 3, 0, 0);
-                row.Children.Add(i.DockTo(Dock.Left));
-                if (command.Length > 0) { var b = Ui.TextButton(Loc.T("wel.try"), () => _w.Run(command)); b.VerticalAlignment = VerticalAlignment.Top; b.Margin = new Thickness(20, 0, 0, 0); row.Children.Add(b.DockTo(Dock.Right)); }
-                var t = new StackPanel();
-                var h = Text(Loc.T("news." + id), "text", 14);
-                h.FontWeight = FontWeights.SemiBold;
-                t.Children.Add(h);
-                var x = Text(Loc.T("news." + id + "Text"), "muted", 13);
-                x.Margin = new Thickness(0, 3, 0, 0);
-                t.Children.Add(x);
-                row.Children.Add(t);
-                p.Children.Add(row);
+                if (v != News.All[0]) p.Children.Add(Big(Loc.T("wel.version", v.Version), 20, 34));
+                foreach (var f in News.FixesOf(v.Version)) p.Children.Add(NewsRow(Fa.Wrench, Loc.T("wel.fixed", f), Loc.T("fix." + f), ""));
+                foreach (var t in v.Things) p.Children.Add(NewsRow(NewsIcons.TryGetValue(t.Id, out var icon) ? icon : Fa.Check, Loc.T(t.TitleKey), Loc.T(t.TextKey), t.Command));
             }
+        }
+
+        DockPanel NewsRow(string icon, string title, string text, string command)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 18, 0, 0) };
+            var i = Ui.Icon(icon, "accent", 17);
+            i.Width = 40;
+            i.VerticalAlignment = VerticalAlignment.Top;
+            i.Margin = new Thickness(0, 3, 0, 0);
+            row.Children.Add(i.DockTo(Dock.Left));
+            if (command.Length > 0) { var b = Ui.TextButton(Loc.T("wel.try"), () => _w.Run(command)); b.VerticalAlignment = VerticalAlignment.Top; b.Margin = new Thickness(20, 0, 0, 0); row.Children.Add(b.DockTo(Dock.Right)); }
+            var t = new StackPanel();
+            var h = Text(title, "text", 14);
+            h.FontWeight = FontWeights.SemiBold;
+            t.Children.Add(h);
+            var x = Text(text, "muted", 13);
+            x.Margin = new Thickness(0, 3, 0, 0);
+            t.Children.Add(x);
+            row.Children.Add(t);
+            return row;
+        }
+
+        /// <summary>All the texts on the page now, for the self-test.</summary>
+        internal string AllText()
+        {
+            var b = new System.Text.StringBuilder();
+            void walk(DependencyObject o)
+            {
+                if (o is TextBlock t) b.Append(t.Text).Append('\n');
+                foreach (var c in LogicalTreeHelper.GetChildren(o).OfType<DependencyObject>()) walk(c);
+            }
+            walk(_scroll);
+            return b.ToString();
         }
     }
 }
