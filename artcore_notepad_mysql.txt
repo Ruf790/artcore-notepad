@@ -1,0 +1,28 @@
+**********************
+PowerShell transcript start
+Start time: 20261224151431
+Username: runnervm8z2it\runneradmin
+RunAs User: runnervm8z2it\runneradmin
+Configuration Name: 
+Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\81d3ca7f-e693-4ce3-a372-0705fb4ac7c2.ps1'
+Process ID: 8740
+PSVersion: 7.6.11
+PSEdition: Core
+GitCommitId: 7.6.11
+OS: Microsoft Windows 10.0.26100
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe
+
+MySQL runs
+PS>$global:?
+True
+**********************
+PowerShell transcript end
+End time: 20261224151453
+**********************

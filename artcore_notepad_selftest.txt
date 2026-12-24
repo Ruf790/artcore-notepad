@@ -1,0 +1,757 @@
+OK    the window and the three Scintilla windows
+      ready 3567 ms after the start, screen 1600x900
+OK    folder tree — 13
+OK    the empty first tab gave its place — 4
+OK    encoding
+OK    line ends
+OK    text
+OK    -n22 — 22
+OK    PHP highlighting — 121
+OK    PHP comment — 124
+OK    folding
+OK    functions — 1
+OK    completion words
+OK    minimap shows the same text
+OK    not changed
+OK    the Down key reaches the editor — 22
+OK    the Enter key
+OK    undo: saved state again
+OK    a bracket closes itself
+OK    the closing one is typed over
+OK    a block opens with an indent
+OK    a quote closes itself
+OK    a new text is a changed one
+OK    word completion
+OK    the word is put in — <?php
+$torrents = 1;
+torrents
+OK    sort lines
+OK    upper case
+OK    one undo step
+OK    duplicate, move
+OK    Ctrl+D from the keyboard
+OK    Ctrl+Shift+L from the keyboard
+OK    Tab from the keyboard
+OK    Ctrl+Z from the keyboard
+OK    Ctrl+F opens the find window
+OK    typing goes to the window, Enter finds — cd / cd
+OK    Esc closes the window, back to the text
+OK    Ctrl+F opens the bar
+OK    typing goes to the search field — cd / cd
+OK    Esc closes it, back to the text
+OK    Ctrl+Tab
+OK    comment
+OK    uncomment
+OK    JSON
+OK    three cursors
+OK    find counts — 3
+OK    find next selects
+OK    replace all
+OK    replaced
+OK    regular expression
+OK    the tab shows a change
+OK    the changed line is marked — 8388612
+OK    save
+OK    saved in the same encoding
+OK    the saved line is marked — 4194308
+OK    a character that the encoding has not: asked, not saved
+OK    undo to the saved text
+OK    line ends
+OK    a change on the disk is noticed
+OK    reload
+OK    reloaded = not changed
+OK    session: tabs — 5
+OK    session: the unsaved text
+OK    session: bookmarks
+OK    restored text is an unsaved one
+OK    closing asks about unsaved texts — 3
+      php: C:\tools\php\php.exe 8.5.14
+OK    PHP: a mistake is found —  1    0 / syntax error, unexpected variable "$b"
+Возможно, не хватает «;» в конце строки 3
+OK    it is underlined and marked
+OK    F8 goes there with an explanation
+OK    corrected: the mark goes —  0    0
+OK    the scroll bar is dark (0) — 23
+OK    the scroll bar is dark (1) — 23
+OK    the scroll bar is dark (2) — 23
+OK    JSON: a mistake is found — Здесь ожидалось «,» или «}»
+OK    switched off: no marks
+OK    a snippet: the first field is selected
+OK    Tab goes to the second
+OK    the snippet is filled in
+OK    copies of a field are typed together — <?php
+for ($n = 0; $n < count; $n++) {
+    
+}
+      macro: 2170- , 2314, 2170;, 2300, 2312
+OK    a macro is repeated
+OK    to the end of the text — - a;
+- b;
+- c;
+d
+OK    undone at once
+OK    a colour is shown
+OK    the colour under the cursor
+OK    the parameters of a function
+OK    they stay for the second one
+OK    functions of the installed PHP — 1789
+OK    a misprint in a variable — 3 Переменной $total дают значение, но потом нигде не читают. Лишняя или опечатка? | 4 Переменная $totl нигде в этой функции не получает значения. Опечатка?
+OK    the Markdown preview — 6
+OK    the preview is closed
+OK    the pages for the printer — 1
+OK    coloured HTML
+OK    F12 goes to the declaration — functions.php:3
+OK    and back — details.php
+OK    the whole folder is checked — Проверено файлов: 9. Ошибок: 1, предупреждений: 0
+OK    the version before the save is kept — 2
+OK    comparing — 4
+OK    a difference is taken over — 3
+OK    a folder without git
+OK    new files are listed — 13
+OK    a commit without the unticked file — readme.txt
+OK    changed, moved and Russian names — 2
+OK    the commits of a file — 5
+OK    ftp: the key or certificate is asked about once — 0
+OK    ftp: the list of files
+OK    ftp: opened — index.php
+OK    ftp: saved to the server
+OK    ftp: somebody else's change is not overwritten
+OK    ftp: overwritten when the user says so
+OK    ftp: kept in the session
+OK    ftps: the key or certificate is asked about once — 1
+OK    ftps: the list of files
+OK    ftps: opened — index.php
+OK    ftps: saved to the server
+OK    ftps: somebody else's change is not overwritten
+OK    ftps: overwritten when the user says so
+OK    ftps: kept in the session
+OK    sftp: the key or certificate is asked about once — 1
+OK    sftp: the list of files
+OK    sftp: opened — index.php
+OK    sftp: saved to the server
+OK    sftp: somebody else's change is not overwritten
+OK    sftp: overwritten when the user says so
+OK    sftp: kept in the session
+OK    Ctrl+P opens the list of files — 13
+OK    a file by a few letters
+OK    a function of the text
+OK    a line — 6
+OK    a command typed in the wrong layout — Терминал
+OK    the header of the function stays at the top — 11 function get_torrents(mysqli $db, int $category, int $page): array
+OK    brackets have their colours
+OK    not in strings
+OK    the author of the line — 43 0 22 Тест
+OK    the header is switched off
+OK    Emmet
+OK    Emmet: the fields — <ul>
+    <li class="item1">А</li>
+    <li class="item2">Б</li>
+</ul>
+OK    Emmet for CSS
+OK    format
+OK    the bookmark stays
+OK    one undo step
+OK    rename: the list — 3
+OK    rename: the open text, with undo
+OK    rename: the other file on the disk
+OK    rename a variable — <?php
+function cost_of($item, $count)
+{
+    $total = $item['price'] * $count;
+    return $total;
+}
+
+OK    a terminal
+OK    the shell answers — PS C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\tracker>
+OK    in the folder of the project — PS C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\tracker>
+OK    commands, Russian, colours — PS C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\tracker> Write-Host 'Привет, терминал' -ForegroundColor Green; 6*7
+Привет, терминал
+42
+PS C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\tracker>
+OK    the keyboard goes to the terminal — PS C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\tracker> Write-Host 'Привет, терминал' -ForegroundColor Green; 6*7
+Привет, терминал
+42
+PS C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\tracker> 9-1
+8
+PS C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\tracker>
+OK    a second one, cmd — Microsoft Windows [Version 10.0.26100.34034]
+(c) Microsoft Corporation. All rights reserved.
+
+C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\tracker>
+OK    exit closes its tab — 1
+OK    the panel closes with the last one
+OK    the site starts — 0
+OK    its page
+OK    the address — http://127.0.0.1:8000/v3/page.php
+OK    a breakpoint
+OK    the debugger waits — Жду PHP. Обновите страницу в браузере.
+OK    PHP stops at the breakpoint — Остановлено: page.php, строка 6
+OK    at its line — 5
+OK    the values
+OK    the watched expression — 2
+OK    the calls — 2
+OK    F5 goes on to the next stop — 10
+OK    the page comes to its end
+OK    and the mark goes away
+OK    the end of debugging
+OK    the server is stopped
+OK    the model proposes — $total = 0;
+    foreach ($rows as $r) $total += $r;
+    return $total;
+OK    nothing is in the text yet
+OK    Tab takes it
+OK    Esc refuses it
+OK    a question and its answer
+OK    3.0: nothing is left open — 4
+OK    the list after -> — Store
+OK    a method is put in, the cursor between the brackets
+OK    its parameters are shown
+OK    F12 goes to the method of this class — Store.php 5
+OK    a misspelt word is marked
+OK    right words and code are not
+OK    the right word is proposed — функция, Добавить «функцыя» в словарь
+OK    and put in — // Эта функция возвращает список раздач
+OK    conflicts are seen
+OK    conflicts resolved
+OK    a picture in a tab — 320 × 200  ·  1 201 B  ·  100%  ·  151, 103  ·  #dc143c
+OK    the colour of a pixel
+OK    it cannot be written over
+OK    back to a text
+OK    TODO — 3
+OK    language files — ✕ new  ·  нет перевода: A new string | hi  ·  другие подстановки: {1} ≠ 
+OK    the missing string is added — <?php
+$lang['hi'] = 'Привет!';
+$lang['bye'] = 'Пока';
+$lang['new'] = 'A new string';
+
+OK    a regular expression — 2 2 совпадения C:\tools\php\php.exe
+OK    the log — 1 C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\tracker\v31\error.log
+OK    what is added comes by itself — 4
+OK    a line of the log opens its file — todo.php
+OK    what is to be sent — 8 languages/english/main.php languages/russian/main.php logo.png merge.php Store.php text.php todo.php work.php
+OK    sent — 0
+OK    the second time there is nothing to send — 0
+OK    only the changed file — 1
+OK    the old one is kept here
+OK    the shell of a server — Microsoft Windows [Version 10.0.26100.34034]
+(c) Microsoft Corporation. All rights reserved.
+
+runneradmin@runnervm8z2it C:\Users\runneradmin>
+OK    it answers — Microsoft Windows [Version 10.0.26100.34034]
+(c) Microsoft Corporation. All rights reserved.
+
+runneradmin@runnervm8z2it C:\Users\runneradmin>echo 6*7=%OS%
+6*7=Windows_NT
+
+runneradmin@runnervm8z2it C:\Users\runneradmin>
+OK    SQL from a file — 2 2 строки  ·  0.001 s 0
+OK    the tree of the databases
+OK    its tables
+OK    a table — torrents  ·  1–3  ·  0.000 s
+OK    the commands
+OK    written
+OK    a filter — 1
+OK    a command for the whole table is asked about
+OK    only the query under the cursor runs
+OK    names of the columns while typing
+OK    another project: its own tabs — 1 2
+OK    back: the same tabs
+OK    with the text that was not saved — не сохранено
+OK    the second one too — Store.php
+OK    PHP has its ground
+OK    and it can be taken away
+OK    and back
+OK    a $variable is marked, also far below — 5 of 5 at 941,979,1017,1149,1223
+OK    and a sign — 5
+OK    not one letter — 0
+OK    find next
+OK    the match is outlined
+OK    count
+OK    without wrap it stops at the end — Дальше «$row» нет: достигнут конец документа
+OK    backward — 1223
+OK    the outline goes with the cursor
+OK    extended: \x24 is $
+OK    a regular expression
+OK    find all in the document
+OK    mark all
+OK    with bookmarks
+OK    copy what is marked
+OK    all five
+OK    find in the files of a folder — «$row»: совпадений 9, файлов 2
+OK    closed
+OK    another shortcut
+OK    taken keys are asked about — Ctrl+F сейчас у команды «Найти». Нажмите ещё раз, чтобы забрать.
+OK    and taken the second time — Ctrl+F 
+OK    copying cannot be taken away
+OK    the new keys work
+OK    a line is doubled
+OK    the old ones do not
+OK    kept in the settings — find= duplicate=Ctrl+F
+OK    back again
+OK    dangerous places
+OK    what is wrong in words — user.php 5 1
+OK    the request — GET /announce.php?passkey=0123456789abcdef&info_hash=%01%0E%1B%285BO%5Civ%83%90%9D%AA%B7%C4%D1%DE%EB%F8&peer_id=-UT3550-123456789012&port=51413&compact=1&event=started HTTP/1.1
+Accept: */*
+User-Agent: uTorrent/3.5.5
+Host: 127.0.0.1:59971
+Accept-Encoding: gzip, deflate
+Connection: Close
+
+
+OK    the answer of a tracker is readable — 200 OK   ·   5 ms   ·   70 B   ·   text/plain {
+  complete: 12
+  incomplete: 3
+  interval: 1800
+  peers: (2) 10.0.0.5:6881, 10.0.0.6:51413
+}
+OK    recent requests are encrypted
+OK    a server to search on
+OK    no connection is said in words — Нет связи с 127.0.0.1: No connection could be made because the target machine actively refused it
+OK    only this computer
+OK    a database through SSH — acn_v32 
+OK    the tables in a query — peers,torrents
+OK    the columns of t. — added,category,id,name,size
+OK    the database that was used last — acn_v32 | acn_v32 @ Трекер
+OK    the steps are ticked by what was done — first:find php:debug mysql:dbRun mysql:dbNames
+OK    the names without an open database — t2/acn_v32 added,category,id,name,size
+OK    tables while typing — torrents
+OK    why a query of PHP is slow — 
+OK    the tables to copy — 2
+OK    a copy of the database — True
+OK    what the file will do — Команд: 15, 73,4 KB. Таблиц в файле: 2.
+Будут заменены таблицы, которые сейчас есть в базе: peers, torrents
+
+OK    loaded — Команд: 15, 73,4 KB. Таблиц в файле: 2.
+Будут заменены таблицы, которые сейчас есть в базе: peers, torrents
+Загружено в acn_v32, команд: 15
+Прежнее состояние базы лежит в файле acn_v32 2026-12-24 15-16-30.sql.gz. Чтобы вернуть его, загрузите этот файл так же.
+OK    everything is back, the peers are empty
+OK    the database as it was before is kept — C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_data\backup-db\acn_v32 2026-12-24 15-16-30.sql.gz
+OK    and can be put back
+OK    never read, and calls
+OK    all are warnings — Переменной $user дают значение, но потом нигде не читают. Лишняя или опечатка? | strlen(): передано параметров 2, а нужно 1 | add_peer(): передано параметров 1, а нужно от 2 до 3 | announce(): передано параметров 0, а нужно 1
+OK    the words — add_peer(): передано параметров 1, а нужно от 2 до 3
+OK    both can be turned off — 0
+OK    a .torrent does not open as text
+OK    its announce
+OK    the tree of files — 4
+OK    saved — Сохранено. Info hash тот же: 92b587753a57ee3d596b9100b1d17e4bbd86fdf3
+OK    the info hash is the same — 92b587753a57ee3d596b9100b1d17e4bbd86fdf3 92b587753a57ee3d596b9100b1d17e4bbd86fdf3
+OK    a bad address is not saved — Это не адрес: not an address
+OK    open again: the same window
+OK    closed
+OK    a broken .torrent opens as text
+OK    the field in the title bar — 520 tracker  ·  файлы, команды, строка
+OK    project files — functions.php
+OK    the help of the field — 5
+OK    text in all files — Показать всё в панели, найдено: 2 | echo category_name(1); | function category_name(int $category): string
+OK    the side panel on the right — 1154
+OK    the panel beside the text — 731
+OK    the menu in the title bar — 520
+OK    without the icons, the path and the map
+OK    the panel is hidden
+OK    Ctrl+K waits for the second key
+OK    the Zen mode
+OK    one Esc stays
+OK    Esc Esc leaves
+OK    a click in the tree: a tab for a look
+OK    the next file takes it — 5
+OK    a change keeps it
+OK    a double click keeps it
+OK    one more for a look
+OK    pinned: the first one
+OK    the open editors — 7
+OK    several rows of tabs — 137
+OK    one row again — 35
+OK    problems of the files that are not on the screen — 4
+OK    a click goes to the line — bad.json:2
+OK    the output
+OK    an empty tab says how to fill it
+OK    save as / read again as
+OK    the zoom
+OK    the welcome page — 4.0.2  ·  PHP 8.5.14  ·  база не подключена
+OK    the first page tells about this version — 4.0.2
+OK    a walkthrough
+OK    a step that is a fact
+OK    the database is there: the step is done
+OK    the news begin with this version
+OK    saving a page does nothing
+OK    a page in one half, a text in the other
+OK    the page is closed
+OK    a search in the settings — Font FontSize
+OK    the changed ones — Theme FontSize Lens ParamHints
+OK    reset
+OK    a value for the folder
+OK    another folder: the user's value again — 4
+OK    back: the folder's value — 8
+OK    the folder has none any more
+OK    nothing is left — 4 False
+OK    the pointer on a function: its description — get_torrents(mysqli $db, int $category = 0, int $page = 1): array
+Раздачи одной категории, новые сверху.
+$db  mysqli  соединение с базой
+$category  int  номер категории, 0 = все
+$page  int  страница, с первой
+возвращает  array<int, array>  строки таблицы torrents
+исключение  RuntimeException если база не отвечает
+lib.php:12
+Alt+F12
+код под строкой
+
+OK    the pointer leaves, so does the card
+OK    a method, its class is known — Tracker::announce(string $key): string
+Устарело: вместо него url()
+Адрес для клиента.
+lib.php:23
+Alt+F12
+код под строкой
+
+OK    a class — class Tracker
+lib.php:20
+Alt+F12
+код под строкой
+
+OK    a function of PHP — strlen(string $string): int
+Справка PHP
+
+OK    nothing for a string and a comment
+OK    the declaration under the line — 11
+OK    the text itself is not touched
+OK    it stands inside of the editor — 227 461 / 101 826
+OK    Esc closes it
+OK    F12 goes there — lib.php:11
+OK    and back
+OK    typing closes it
+OK    without git: what is on the disk — 
+Изменено, раньше было  ·  1 из 1
+$n = strlen('abc');
+
+OK    the committed text — 0
+OK    three changes — +3,2 ~7,1 -12,0
+OK    the strip — 7168
+OK    to the next change — 7
+
+
+Изменено, раньше было  ·  2 из 3
+$rows = get_torrents($db, 3);
+
+OK    one place back, the others stay
+OK    all back
+OK    each is one step of Ctrl+Z
+OK    back: b to a/b/c
+OK    back: a/b/c to a/b
+OK    back: x/a to a
+OK    back: a to a/b/
+OK    back: a/b/ to 
+OK    back: c/ to a/b/c/
+OK    after a commit the strip is empty — 0
+OK    two places — 2
+OK    a commit of one place
+OK    only it is in the commit — <?php
+require 'include/lib.php';
+
+$t = new Tracker();
+echo $t->announce('abc');
+$rows = get_torrents($db, 3);
+$n = strlen('abc');
+
+foreach ($rows as $row) {
+    echo $row['id'];
+}
+// конец
+$z=1;
+
+OK    the other place waits, the staged file too —  M page.php A  staged.txt 
+OK    one file in that commit
+OK    the text here has both
+OK    switched off
+OK    a cursor at every such word — 3
+OK    typed at all of them
+OK    cursors one under another, past a short line
+OK    cursors at the ends of the lines
+OK    the examples of own commands — 3
+OK    a letter and taken keys are refused, free ones work — Ctrl+Alt+Shift+F9
+OK    a broken file says so and breaks nothing — Свои команды не прочитаны: JSON, строка 1: Здесь ожидалось имя в кавычках
+OK    the lines became an array
+OK    one step back — до
+один
+два 'три'
+после
+OK    an error does not touch the text — 1
+OK    a command that needs a file says so
+OK    no such program
+OK    a missing translation is a warning — 5 Такой строки перевода нет ни в одном языке: $lang->browse['new_text']
+OK    it can be fixed from its line
+OK    letters that the file cannot hold are refused
+OK    added to both languages
+OK    the open file keeps its encoding — <?php
+$language['browse'] = array
+(
+	'title' => 'Раздачи',
+	'forgotten_text' => 'Никто не показывает',
+	'new_text' => 'Новое',
+);
+?>
+
+OK    the other one is written on the disk
+OK    nothing is missing now
+OK    unused: a string and a class method — dead:file list.php | dead:file page.php | dead:string 'forgotten_text' => 'Nobody shows it',
+OK    the menu of a finding
+OK    a checked finding leaves the list — Файлов: 5.  SQL без защиты: 1  ·  скрыто проверенных: 1
+OK    and stays away the next time — 0
+OK    it can be shown again
+OK    and taken back
+OK    the scratch is a tab
+OK    the scratch runs — 1.5 MB
+string(16) "24.12.2026 15:17"
+
+OK    in the folder of the project, mistakes name the line — C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\code36
+127.0.0.1
+привет
+
+Fatal error: Uncaught Error: Call to undefined function no_such_function() in Черновик:4
+Stack trace:
+#0 {main}
+  thrown in Черновик on line 4
+
+OK    the value of a selected expression — int(6)
+
+OK    a page is not run as a whole
+OK    3.6: nothing is left open — 4
+OK    from a class in the page to its rule — site.css:1
+OK    where the class is used — «.card-title»: мест 1, файлов 240.card-titleC:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\code39\css\site.css2 | C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\code39\index.php15
+OK    from a handler to the function in the script — shop.js:3
+OK    where the function is used — C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\code39\js\shop.js4 | C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\code39\index.php16 | C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\code39\js\shop.js14
+OK    hints with functions of the project
+OK    one class is used nowhere — .old-banner { display: none; }
+OK    a function out of the selected code — <?php
+$name = 'Кружка';
+$price = 100;
+$count = 3;
+
+$sum = orderTotal($price, $count);
+
+echo number_format($sum, 2);
+mysql_query('SELECT 1');
+echo utf8_encode($name);
+?>
+<div class="card"><b class="card-title is-active">x</b></div>
+<button onclick="addToCart(7, 2)">+</button>
+<?php
+
+function orderTotal($price, $count)
+{
+    $sum = $price * $count;
+    if ($sum > 200) {
+        $sum = $sum * 0.9;
+    }
+
+    return $sum;
+}
+
+
+OK    one step back
+OK    a variable out of an expression — <?php
+$name = 'Кружка';
+$price = 100;
+$count = 3;
+
+$sum = $price * $count;
+if ($sum > 200) {
+    $sum = $sum * 0.9;
+}
+
+$text = number_format($sum, 2);
+echo $text;
+mysql_query('SELECT 1');
+echo utf8_encode($name);
+?>
+<div class="card"><b class="card-title is-active">x</b></div>
+<button onclick="addToCart(7, 2)">+</button>
+
+OK    the comment over a function — <?php
+
+/**
+ * 
+ *
+ * @param float $sum
+ * @param int   $percent
+ * @return float
+ */
+function discount(float $sum, int $percent = 10): float
+{
+    return $sum - $sum * $percent / 100;
+}
+
+OK    what PHP 8.2 does not take — php:gonemysql_query('SELECT 1'); | php:oldecho utf8_encode($name);
+OK    numbers before the lines
+OK    numbers in a column
+OK    copied twice, kept once
+OK    with the line ends of the text
+OK    indents of the project
+OK    saved as the project wants
+OK    text found among the bytes — 5000
+OK    an address
+OK    two folders — <.editorconfig <data.bin <index.php !lib.php >new.txt <notes.txt
+OK    copied to the right — >new.txt
+OK    a branch merged
+OK    the whole history — 5 1
+OK    a file before and after
+OK    the last commit undone — Другая страница
+OK    changes put aside — не готово
+OK    and brought back
+OK    a commit taken back by a new one
+OK    a conflict: what to do, and the message is there — MERGE_HEADMerge branch 'other'
+OK    still there after the window was built again — 2
+OK    no commit with conflict marks — 1
+OK    solved and committed — 0
+OK    a merge aborted
+OK    3.9: nothing is left open — 4
+OK    how often a function is used — 4используется в 2 местах | 13используется в 1 месте | 18не используется | 23используется в 2 местах | 25    используется в 2 местах | 30    используется в 1 месте
+OK    they stand in the text
+OK    what the values mean — 36category: 3  ·  page: 1  ·  hidden: true
+OK    a click beside it is a click into the text
+OK    a click shows the places — C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\code40\page.php3 | C:\Users\runneradmin\AppData\Local\Temp\artcore_notepad_selftest_site\code40\shop.php37
+OK    switched off — 11 11
+OK    and on again — 11 11
+OK    a declaration under the line
+OK    the hints are there after it
+OK    outside the folder nothing is called unused — 5используется в 2 местах (только рядом с этим файлом)
+OK    a condition and a note go with their lines — 10?$category == 3 | 13!найдено {count($rows)} | 18
+OK    the menu of a breakpoint
+OK    kept for the next start
+OK    a plain one again, one removed
+OK    a tag closes itself — <?php
+require 'shop.php';
+$new = find_items($db, 7);
+$c = new Cart;
+$c->add(1);
+?>
+<div class="list">
+<ul class="a"></ul>    <p>Текст</p>
+</div>
+
+OK    both ends of a tag get the new name — <?php
+require 'shop.php';
+$new = find_items($db, 7);
+$c = new Cart;
+$c->add(1);
+?>
+<section class="list">
+    <p>Текст</p>
+</section>
+
+OK    one step back takes both — <?php
+require 'shop.php';
+$new = find_items($db, 7);
+$c = new Cart;
+$c->add(1);
+?>
+<sectio class="list">
+    <p>Текст</p>
+</sectio>
+
+OK    and forward — <?php
+require 'shop.php';
+$new = find_items($db, 7);
+$c = new Cart;
+$c->add(1);
+?>
+<section class="list">
+    <p>Текст</p>
+</section>
+
+OK    what comes after the name stays here — <?php
+require 'shop.php';
+$new = find_items($db, 7);
+$c = new Cart;
+$c->add(1);
+?>
+<section id class="list">
+    <p>Текст</p>
+</section>
+
+OK    everything taken back
+OK    PHP is not HTML — <?php
+require 'shop.php';
+$new = find_items($db, 7);
+$c = new Cart;
+if ($a->b>c) $c->add(1);
+?>
+<div class="list">
+    <p>Текст</p>
+</div>
+
+OK    the function around the cursor is sent — {"model":"test","stream":true,"max_tokens":1530,"temperature":0.2,"messages":[{"role":"system","content":"You change code in an editor. You get a piece of a file and what to do with it. Answer only with the whole changed piece that takes its place: no explanations, no Markdown fences. Keep the indentation, the style and everything that is not asked for. Comments and texts stay in their language."},{"role":"user","content":"File: shop.php (PHP)\n<before>\n<?php\r\n\r\n/**\r\n * Товары одной категории\r\n */\r\nfunction find_items(mysqli $db, int $category, int $page = 1, bool $hidden = false): array\r\n{\r\n    $rows = [];\r\n    foreach (read_rows($db, $category) as $row) {\r\n        $rows[] = $row;\r\n    }\r\n    return $rows;\r\n}\r\n\r\nfunction read_rows(mysqli $db, int $category): array\r\n{\r\n    return [];\r\n}\r\n\r\n\n</before>\n<after>\n\r\n\r\nclass Cart\r\n{\r\n    public function add(int $id, int $count = 1): void\r\n    {\r\n        $this->save(true);\r\n    }\r\n\r\n    private function save(bool $now): void\r\n    {\r\n    }\r\n}\r\n\r\n$list = find_items($db, 3, 1, true);\r\n$cart = new Cart();\r\n$cart->add(5, 2);\r\n\n</after>\n<code>\nfunction old_price(int $price): int\r\n{\r\n    return $price;\r\n}\n</code>\n\nTask: меньше нуля не бывает"}],"chat_template_kwargs":{"enable_thinking":false}}
+OK    nothing is written yet
+OK    accepted — <?php
+
+/**
+ * Товары одной категории
+ */
+function find_items(mysqli $db, int $category, int $page = 1, bool $hidden = false): array
+{
+    $rows = [];
+    foreach (read_rows($db, $category) as $row) {
+        $rows[] = $row;
+    }
+    return $rows;
+}
+
+function read_rows(mysqli $db, int $category): array
+{
+    return [];
+}
+
+function old_price(int $price): int
+{
+    if ($price < 0) {
+        return 0;
+    }
+    return $price;
+}
+
+class Cart
+{
+    public function add(int $id, int $count = 1): void
+    {
+        $this->save(true);
+    }
+
+    private function save(bool $now): void
+    {
+    }
+}
+
+$list = find_items($db, 3, 1, true);
+$cart = new Cart();
+$cart->add(5, 2);
+
+OK    one step back
+OK    the message for a commit — Скидка для второй страницы
+OK    the project on GitHub
+OK    two requests, what the first one changes — 2 2 2
+OK    a file before and after — 1
+OK    asked before it is merged
+OK    merged — PUT /repos/ivan/shop/pulls/21/merge HTTP/1.1{"sha":"b82f0cae5bb59bcda70e890f2fb90a6d8bf824f6","merge_method":"squash"}
+OK    4.0: nothing is left open — 4
+OK    find in files — «$category»: совпадений 9, файлов 3
+OK    a result opens its place
+OK    replace in files — Заменено: 1, файлов: 1
+OK    every theme is applied
+OK    split: two texts
+OK    the focused half is the current one
+OK    one window again
+OK    the settings in a tab — 63
+OK    back to the text
+OK    English
+      a file of 28 MB opens in 787 ms
+OK    a big file — 787
+OK    to the end
+      memory 328 MB
+OK    nothing is left open by mistake — 4
+OK    closing asks nothing
+OK    started again — 618 ms
+OK    the unsaved text is back after a restart
+OK    it is still marked as unsaved
+OK    all the tabs are back — 5
+OK    the place in the text too — 607
