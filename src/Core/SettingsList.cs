@@ -59,6 +59,7 @@ namespace ArtCore.Notepad.Core
             check("lay.rows", "TabRows");
             check("set.previewTabs", "PreviewTabs", note: "set.previewTabsNote");
             check("set.openEditors", "OpenEditors");
+            check("set.follow", "FollowFolder", note: "set.followNote");
             check("wel.atStart", "Welcome");
 
             head("set.text");

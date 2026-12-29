@@ -59,6 +59,7 @@
 - **Вкладка-просмотр**: щелчок в дереве открывает файл во временной вкладке, двойной щелчок или правка оставляют её. **Закреплённые вкладки** всегда слева, **открытые редакторы** списком над папкой.
 - **Одна нижняя панель**: проблемы всех открытых файлов, вывод, терминал, результаты поиска, SQL и журнал ошибок.
 - **Строка состояния** отвечает на щелчок: ветка Git, ошибки, база, отступы, кодировка (сохранить в… или открыть заново как…), концы строк, язык, масштаб.
+- **Папка следует за файлом**: файл из Проводника открывает слева папку своего проекта, а имя папки над деревом переключает между недавними папками. Если уже открыта другая копия того же файла (сайт и папка GitHub), программа об этом скажет.
 - **Страница приветствия** с недавними папками и пошаговыми руководствами. **Настройки во вкладке** с поиском, списком изменённого и значениями для одной папки.
 - **Вкладки, которые ничего не теряют**: несохранённые тексты сами возвращаются после перезапуска.
 - **Подсветка и сворачивание** больше чем для 30 языков: PHP с HTML, CSS и JS внутри, SQL, Python, C#, C++, JSON, XML, INI, BAT, PowerShell и другие.
@@ -134,6 +135,8 @@
 ---
 
 ## English
+
+New in 4.2: the folder in the panel follows a file opened from Explorer, its name switches between recent folders, and a second copy of a file that is already open (the site and its GitHub folder) is announced.
 
 New in 4.1: GitHub as a whole. Sign in with the browser, clone a project of yours or any address, publish a folder (it is searched for passwords, keys and database dumps before anything goes out, the history of commits too), make pull requests and talk about them, issues, releases with files and the state of their build.
 

@@ -331,6 +331,7 @@ namespace ArtCore.Notepad
                 {
                     var d = Open(a);
                     if (d != null && line > 0) _view.Sci.GoToLine(line - 1);
+                    if (d != null) FollowFolder(d);
                 }
             }
         }

@@ -620,8 +620,7 @@ namespace ArtCore.Notepad
             _openBox = top;
             p.Children.Add(top);
             _folderName = Ui.Head("");
-            _folderName.Margin = new Thickness(14, 7, 8, 5);
-            _folderHead = new Border { Child = _folderName }.Line(new Thickness(0, 1, 0, 0));
+            _folderHead = BuildFolderHead();
             p.Children.Add(_folderHead);
             ShowOpenEditors();
             return p;

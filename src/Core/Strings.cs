@@ -1064,6 +1064,14 @@ namespace ArtCore.Notepad.Core
             Add("set.themeFilesNote", "Тема это файл JSON с цветами. В папке уже будет пример для правки.", "A theme is a JSON file with colours. The folder already has an example to edit.");
             Add("set.previewTabs", "Открывать файл из дерева для просмотра", "Open files from the tree as a preview");
             Add("set.previewTabsNote", "Один щелчок открывает временную вкладку курсивом, следующий файл её заменит. Двойной щелчок или правка оставляют вкладку.", "One click opens a temporary tab in italics that the next file replaces. A double click or an edit keeps the tab.");
+            Add("set.follow", "Показывать папку открытого файла", "Show the folder of the opened file");
+            Add("set.followNote", "Файл из Проводника лежит в другом проекте: панель слева переходит в его папку. Отдельные файлы, например логи, папку не меняют.", "When a file from Explorer belongs to another project, the panel moves to its folder. Files on their own, such as logs, do not change the folder.");
+            Add("side.now", "Папка слева: {0}", "Folder in the panel: {0}");
+            Add("side.back", "Перейти в папку {0}", "Go to the folder {0}");
+            Add("side.folders", "Другая папка", "Another folder");
+            Add("twin.text", "Это другая копия файла, из папки {0}. Такой же файл уже открыт из папки {1}.", "This is another copy of the file, from the folder {0}. The same file is already open from the folder {1}.");
+            Add("twin.go", "Перейти к нему", "Go to it");
+            Add("twin.compare", "Сравнить", "Compare");
             Add("set.openEditors", "Показывать открытые редакторы над папкой", "Show open editors above the folder");
             Add("set.phpNote", "Проверяет ошибки, даёт список функций и запускает сайт. Пусто: программа ищет его сама.", "Checks for errors, gives the list of functions and runs the site. Empty: the program finds it itself.");
             Add("set.nodeNote", "Проверяет JavaScript. Не обязателен.", "Checks JavaScript. Optional.");
@@ -1413,6 +1421,12 @@ namespace ArtCore.Notepad.Core
             Add("hub.issues", "{0} задача|{0} задачи|{0} задач", "{0} issue|{0} issues");
             Add("hub.releases", "{0} релиз|{0} релиза|{0} релизов", "{0} release|{0} releases");
             Add("hub.downloads", "{0} скачивание|{0} скачивания|{0} скачиваний", "{0} download|{0} downloads");
+            Add("news.follow", "Папка следует за файлом", "The folder follows the file");
+            Add("news.followText", "Открыли файл из Проводника, и слева его проект, а не папка, открытая в прошлый раз. Выключается в настройках.", "Open a file from Explorer and the panel shows its project, not the folder from last time. Can be switched off in the settings.");
+            Add("news.switchFolder", "Другая папка в один щелчок", "Another folder with one click");
+            Add("news.switchFolderText", "Имя папки над деревом открывает список недавних, кнопка рядом возвращает в предыдущую.", "The name of the folder above the tree opens the list of recent ones, the button beside it goes back to the previous one.");
+            Add("news.twins", "Две копии одного файла", "Two copies of one file");
+            Add("news.twinsText", "Файл сайта уже открыт, а вы открываете такой же из папки GitHub? Программа скажет об этом, перейдёт к нужному или сравнит оба.", "The file of the site is open and you open the same one from the GitHub folder? The program tells you, goes to the right one or compares them.");
             Add("news.hubSign", "Вход в GitHub через браузер", "Sign in to GitHub with the browser");
             Add("news.hubSignText", "Как в VS Code: нажали «Войти», подтвердили в браузере, и всё. Ключ хранит Windows.", "As in VS Code: press Sign in, confirm it in the browser, done. Windows keeps the key.");
             Add("news.clone", "Клонирование проекта", "Clone a project");
