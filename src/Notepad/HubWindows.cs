@@ -466,7 +466,8 @@ namespace ArtCore.Notepad
                 if (a.Code != 0) throw new IOException(Loc.T("git.failed", a.Text));
                 await git("commit", "-q", "-m", Loc.T("hub.first"));
             }
-            _made ??= await Task.Run(() => api.CreateRepo(name, _about.Text.Trim(), Private));
+            var about = _about.Text.Trim();
+            _made ??= await Task.Run(() => api.CreateRepo(name, about, Private));
             var remotes = (await git("remote")).Out.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             var remote = remotes.Contains("origin") ? "github" : "origin";
             if (!remotes.Contains(remote)) await git("remote", "add", remote, _made.CloneUrl);
