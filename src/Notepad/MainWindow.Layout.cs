@@ -671,7 +671,7 @@ namespace ArtCore.Notepad
         {
             CenterName();
             if (S.Folder.Length > 0) { S.RecentFolders.RemoveAll(x => Same(x, S.Folder)); Settings.Push(S.RecentFolders, S.Folder, 12); }
-            if (_started && !Same(_gitFolder, S.Folder)) { _gitFolder = S.Folder; var _ = LoadGit(); }
+            if (_started && !Same(_gitFolder, S.Folder)) { _gitFolder = S.Folder; _repo = ""; var _ = LoadGit(); }
             if (!S.EnterFolder(S.Folder)) { RefreshPages(); return; }
             SettingsChanged();
         }

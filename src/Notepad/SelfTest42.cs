@@ -73,6 +73,7 @@ namespace ArtCore.Notepad
                 Open(P("tracker/chat.php"));
                 ok("the panel takes the repository of the file", await Wait(() => Same(_repo, P("tracker")) && _gitList.Items.Count == 1 && _gitForm.IsVisible, 8000) && _sideTitle.Text.Contains("tracker") && Same(S.Folder, P("web")), _repo + " " + _gitList.Items.Count);
                 await Shot("101-light-git-of-the-file");
+                ok("what is published is the folder, not the repository of the file", Same(PublishDir(), P("web")), PublishDir());
                 Show(_docs.First(x => Same(x.Path, P("web/chat.php"))));
                 await Idle();
                 ok("it stays while a file of it is open", Same(_repo, P("tracker")) && _gitList.Items.Count == 1, _repo);
