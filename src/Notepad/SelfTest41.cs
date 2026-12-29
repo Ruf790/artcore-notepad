@@ -101,7 +101,7 @@ namespace ArtCore.Notepad
                 put("site/.gitignore", "cache/\n");
                 Directory.CreateDirectory(P("site/lib"));
                 await git("site/lib", "init", "-q"); put("site/lib/a.php", "<?php\n"); await git("site/lib", "add", "-A"); await git("site/lib", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "x");
-                if (_docs.FirstOrDefault(x => x.Path.Length > 0 && RepoOf(Path.GetDirectoryName(x.Path)!).Length == 0) is Doc plain) Show(plain);
+                NewDoc();      // the open files of the test all lie in repositories, and the panel would show those
                 SetFolder(P("site"));
                 S.SideView = "git";
                 ShowSide();

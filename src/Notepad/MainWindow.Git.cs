@@ -196,8 +196,6 @@ namespace ArtCore.Notepad
             _sideTitle.ToolTip = _repo.Length > 0 ? _repo : null;
         }
 
-        string GitDir => FindRepo() is var r && r.Length > 0 ? r : S.Folder.Length > 0 ? S.Folder : Cur?.Path.Length > 0 && Cur.Remote == null ? Path.GetDirectoryName(Cur.Path)! : "";
-
         /// <summary>The folder with .git above this one, without asking git.</summary>
         static string RepoOf(string dir)
         {
