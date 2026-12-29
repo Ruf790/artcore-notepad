@@ -153,6 +153,8 @@ namespace ArtCore.Notepad
             if (v == "search" && _ffWhere.Items.Count != Sites.Count(x => x.Protocol == "sftp") + 1) FillWhere();
             if (v == "todo" && S.SidePanel && _ready) ShowTodo();
             _sideTitle.Text = Loc.T("side." + v);
+            _sideTitle.ToolTip = null;
+            GitTitle();
             _sideTools.Children.Clear();
             void tool(string icon, string tip, Action a) => _sideTools.Children.Add(Ui.IconButton(icon, tip, a, 11.5, 26, 24));
             if (v == "folder" && folder)

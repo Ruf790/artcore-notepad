@@ -118,17 +118,18 @@ namespace ArtCore.Notepad
         void CloneDialog() => new CloneWindow(this, this).ShowDialog();
 
         /// <summary>The folder that is open, or the project around it; "" = there is none.</summary>
-        string PublishDir() => GitDir.Length == 0 ? "" : RepoOf(GitDir) is var r && r.Length > 0 ? r : S.Folder;
+        string PublishDir() => S.Folder.Length == 0 ? FindRepo() : RepoOf(S.Folder) is var r && r.Length > 0 ? r : S.Folder;
 
         async void PublishDialog()
         {
             if (Git.Exe.Length == 0) { NoGit(); return; }
-            if (GitDir.Length == 0 || PublishDir().Length == 0) PickFolder();
+            if (PublishDir().Length == 0) PickFolder();
             var dir = PublishDir();
             if (dir.Length == 0 || !Directory.Exists(dir)) return;
             if (Path.GetPathRoot(dir) == dir || string.Equals(dir.TrimEnd('\\'), Home, StringComparison.OrdinalIgnoreCase)) { Info(Loc.T("hub.tooWide", dir)); return; }
             await LoadGit();
-            if (await GitHub() is GitHubApi api) { Info(Loc.T("hub.already", api.Owner + "/" + api.Name), (Loc.T("gh.open"), () => Shell("https://github.com/" + api.Owner + "/" + api.Name))); return; }
+            // the panel may show the repository of the open file: that one says nothing about this folder
+            if (Same(_repo, dir) && await GitHub() is GitHubApi api) { Info(Loc.T("hub.already", api.Owner + "/" + api.Name), (Loc.T("gh.open"), () => Shell("https://github.com/" + api.Owner + "/" + api.Name))); return; }
             if (_docs.Any(d => d.IsDirty && d.Path.StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)))
             {
                 if (Msg.Ask(this, Loc.T("git.saveFirst"), Loc.T("cmd.saveAll"), Loc.T("cancel")) != 0) return;
