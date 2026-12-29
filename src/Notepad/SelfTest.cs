@@ -35,7 +35,7 @@ namespace ArtCore.Notepad
         /// <summary>Only the part for the window (--part35): a quick look while working on it.</summary>
         public static bool OnlyWindow;
         /// <summary>Only the part for 3.9 (--part39).</summary>
-        public static bool Only39, Only40;
+        public static bool Only39, Only40, Only41;
 
         public static async void Run(MainWindow w, string? shots, bool quick)
         {
@@ -168,6 +168,7 @@ namespace ArtCore.Notepad
             SetFolder(dir);
             await Idle();
             if (SelfTest.Only39) { Open(P("browse.php")); await Test39(dir); return; }
+            if (SelfTest.Only41) { Open(P("browse.php")); await Test41(dir); return; }
             if (SelfTest.Only40) { Open(P("browse.php")); await Test40(dir); return; }
             if (SelfTest.OnlyWindow) { Open(P("browse.php")); await TestCode(dir); if (Environment.GetEnvironmentVariable("ACN_CODE") == null) await TestWindow(dir); return; }
             ok("folder tree", _tree.Items.Count == 1 && ((TreeViewItem)_tree.Items[0]).Items.Count == 13, ((TreeViewItem)_tree.Items[0]).Items.Count);
@@ -604,6 +605,7 @@ namespace ArtCore.Notepad
             await TestCode(dir);
             await Test39(dir);
             await Test40(dir);
+            await Test41(dir);
             d = _docs.First(x => x.Name == "browse.php");
 
             // ---------------------------------------------------------- in files

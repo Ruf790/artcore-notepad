@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -44,7 +45,38 @@ namespace ArtCore.Notepad
         /// <summary>Without any window that asks: what is not known is not found.</summary>
         public static Task<Answer> Quiet(string dir, string input, params string[] args) => Go("", true, dir, new UTF8Encoding(false).GetBytes(input), new[] { "-c", "credential.interactive=false" }.Concat(args).ToArray());
 
-        static Task<Answer> Go(string index, bool quiet, string dir, byte[] input, string[] args) => Task.Run(() =>
+        /// <summary>A long one: says how far it is, and can be stopped together with everything it has started.</summary>
+        public static Task<Answer> Live(string dir, string input, Action<string>? progress, CancellationToken ct, params string[] args) => Go("", false, dir, new UTF8Encoding(false).GetBytes(input), args, progress, ct);
+
+        /// <summary>Git starts others (the window that signs in, the transport): they end with it.</summary>
+        static void Kill(Process p)
+        {
+            try
+            {
+                if (p.HasExited) return;
+                var k = new ProcessStartInfo("taskkill", "/T /F /PID " + p.Id) { UseShellExecute = false, CreateNoWindow = true };
+                using (var x = Process.Start(k)) x?.WaitForExit(5000);
+                if (!p.HasExited) p.Kill();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception) { }
+        }
+
+        /// <summary>Lines end with a mere carriage return while a number in them grows.</summary>
+        static string ReadLines(StreamReader r, Action<string> line)
+        {
+            var all = new StringBuilder();
+            var now = new StringBuilder();
+            for (int c; (c = r.Read()) >= 0;)
+            {
+                all.Append((char)c);
+                if (c != '\r' && c != '\n') { now.Append((char)c); continue; }
+                if (now.Length > 0) line(now.ToString());
+                now.Clear();
+            }
+            return all.ToString();
+        }
+
+        static Task<Answer> Go(string index, bool quiet, string dir, byte[] input, string[] args, Action<string>? progress = null, CancellationToken ct = default) => Task.Run(() =>
         {
             var psi = new ProcessStartInfo(Exe, string.Join(" ", new[] { "-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "-c", "i18n.logOutputEncoding=utf-8" }.Concat(args).Select(Quote)))
             {
@@ -56,8 +88,9 @@ namespace ArtCore.Notepad
             if (quiet) { psi.EnvironmentVariables["GCM_INTERACTIVE"] = "never"; psi.EnvironmentVariables["GIT_ASKPASS"] = ""; psi.EnvironmentVariables["SSH_ASKPASS"] = ""; }
             if (index.Length > 0) psi.EnvironmentVariables["GIT_INDEX_FILE"] = index;
             using (var p = Process.Start(psi)!)
+            using (ct.Register(() => Kill(p)))
             {
-                var err = p.StandardError.ReadToEndAsync();
+                var err = progress == null ? p.StandardError.ReadToEndAsync() : Task.Run(() => ReadLines(p.StandardError, progress));
                 var feed = Task.Run(() => { try { p.StandardInput.BaseStream.Write(input, 0, input.Length); p.StandardInput.Close(); } catch (IOException) { } });
                 var m = new MemoryStream();
                 p.StandardOutput.BaseStream.CopyTo(m);
@@ -77,7 +110,7 @@ namespace ArtCore.Notepad
         TextBox _gitMessage = null!;
         FrameworkElement _gitPanel = null!;
         StackPanel _gitForm = null!;
-        StackPanel _gitState = null!;
+        StackPanel _gitState = null!, _gitStart = null!;
         readonly HashSet<string> _gitOff = new HashSet<string>();
 
         UIElement BuildGit()
@@ -123,6 +156,8 @@ namespace ArtCore.Notepad
             _gitNote.TextWrapping = TextWrapping.Wrap;
             _gitNote.Margin = new Thickness(14, 6, 12, 6);
             p.Children.Add(_gitNote.DockTo(Dock.Top));
+            _gitStart = GitStart();
+            p.Children.Add(_gitStart.DockTo(Dock.Top));
             _gitList = new ListBox();
             _gitList.PreviewMouseLeftButtonUp += (s, e) => { if (!(e.OriginalSource is DependencyObject o) || Up<CheckBox>(o) != null) return; if (Up<ListBoxItem>(o)?.Tag is GitFile f) CompareGit(f); };
             _gitList.PreviewMouseRightButtonUp += (s, e) => { if (Up<ListBoxItem>(e.OriginalSource as DependencyObject) is ListBoxItem i && i.Tag is GitFile f) { OpenMenu(GitMenu(f), i, PlacementMode.MousePoint); e.Handled = true; } };
@@ -151,6 +186,7 @@ namespace ArtCore.Notepad
             _repo = GitDir.Length > 0 ? RepoOf(GitDir) : "";
             var no = Git.Exe.Length == 0 ? "git.noGit" : _repo.Length == 0 ? "git.noRepo" : "";
             _gitForm.Visibility = no.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+            _gitStart.Visibility = no == "git.noRepo" ? Visibility.Visible : Visibility.Collapsed;
             if (no.Length > 0) { _gitNote.Text = Loc.T(no); _gitNote.Visibility = Visibility.Visible; _gitBranch.Text = ""; _gitList.Items.Clear(); _git = new GitStatus(); GitStatusText(); _gitState.Visibility = Visibility.Collapsed; return; }
             var a = await Git.Run(_repo, "", "status", "--porcelain=v1", "-b", "-z", "--untracked-files=all");
             // a commit, a pull, another branch: the authors of the lines are asked for again

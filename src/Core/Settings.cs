@@ -55,6 +55,8 @@ namespace ArtCore.Notepad.Core
         public string AiWish = "";
         /// <summary>Encrypted by Windows; "" = the key that git uses.</summary>
         public string GitHubKey = "";
+        /// <summary>Where projects were cloned to the last time.</summary>
+        public string CloneDir = "";
         public bool AutoIndent = true;
         public bool HighlightWord = true;
         public bool TrimOnSave;

@@ -32,7 +32,9 @@
 - **Теги HTML парой**: `</div>` появляется сам, переименование одного тега меняет и второй.
 - **Точки останова с условием** и точки, которые не останавливают, а пишут значения в «Вывод»: правый щелчок по номеру строки.
 - **Правка кода моделью на вашем компьютере** `Ctrl+Shift+I`: видно, что было и что предлагается, принять можно целиком или по частям. Она же напишет описание коммита.
-- **GitHub внутри** `Ctrl+Shift+J`: запросы на слияние, что в них изменено, прошла ли сборка, кнопка «Слить».
+- **GitHub внутри** `Ctrl+Shift+J`: вход через браузер, запросы на слияние с обсуждением и кнопкой «Слить», задачи (Issues), релизы. Новый запрос создаётся из вашей ветки, новый релиз с тегом, описанием и файлами, и видно, когда сборка прикрепила к нему установщик.
+- **Клонирование**: список ваших проектов на GitHub с поиском или любой адрес.
+- **Папка на GitHub одной кнопкой**: перед отправкой программа ищет в файлах и в истории коммитов пароли, ключи и дампы базы. По умолчанию проект закрытый.
 - **JavaScript и CSS как PHP**: `F12` из `onclick="…"` к функции в `.js`, из `class="…"` к правилу CSS, `Shift+F12` где используется, подсказки с функциями проекта, список классов CSS, которых нигде нет.
 - **История Git** `Ctrl+Shift+H`: все коммиты с ветками, что изменилось в каждом файле. Отменить последний коммит, вернуть как было до старого, повторить в другой ветке, влить ветку, отложить изменения на потом.
 - **Рефакторинг PHP**: выделенный код в функцию `Ctrl+Alt+M` (параметры и результат программа найдёт сама), выражение в переменную `Ctrl+Alt+V`, заготовка PHPDoc `Ctrl+Alt+J`.
@@ -130,6 +132,8 @@
 ---
 
 ## English
+
+New in 4.1: GitHub as a whole. Sign in with the browser, clone a project of yours or any address, publish a folder (it is searched for passwords, keys and database dumps before anything goes out, the history of commits too), make pull requests and talk about them, issues, releases with files and the state of their build.
 
 New in 4.0: how often a function is used stands over it, the meaning of values behind a call; HTML tags close and are renamed in pairs; conditional breakpoints and ones that only write values; code changed by a local model with both versions side by side, commit messages by the same model; GitHub pull requests with their changes, builds and the Merge button.
 

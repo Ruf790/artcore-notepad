@@ -13,8 +13,8 @@ using ArtCore.Notepad.Core;
 
 namespace ArtCore.Notepad
 {
-    /// <summary>The pull requests of the project: what each one changes, whether its build is green, and the button that merges it.</summary>
-    sealed class GitHubWindow : ToolWindow
+    /// <summary>The project on GitHub. Here the pull requests: what each one changes, whether its build is green, and the button that merges it. Issues and releases are in GitHubPages.cs.</summary>
+    sealed partial class GitHubWindow : ToolWindow
     {
         readonly MainWindow _w;
         readonly GitHubApi _api;
@@ -31,15 +31,24 @@ namespace ArtCore.Notepad
         public List<PullFile> Files = new List<PullFile>();
         public List<PullCheck> Checks = new List<PullCheck>();
 
-        public GitHubWindow(MainWindow w, GitHubApi api) : base(w, "GitHub  ·  " + api.Owner + "/" + api.Name, 1180, 740)
+        public GitHubWindow(MainWindow w, GitHubApi api, string page = "pulls") : base(w, "GitHub  ·  " + api.Owner + "/" + api.Name, 1180, 740)
         {
             _w = w;
             _api = api;
-            var kind = Ui.Toggle(Loc.T("gh.closed"), Loc.T("gh.closedTip"), false, on => { _closed = on; var _ = Load(); }, 130, 28);
-            Tools.Children.Add(kind.InChrome());
+            _page = page;
+            _tabs.Margin = new Thickness(0, 0, 12, 0);
+            Tools.Children.Add(_tabs.InChrome());
+            _new = Ui.TextButton("", () => { var _ = New(); }, true);
+            _new.Height = 28;
+            _new.Margin = new Thickness(0, 0, 10, 0);
+            Tools.Children.Add(_new.InChrome());
+            _kind = Ui.Toggle(Loc.T("gh.closed"), Loc.T("gh.closedTip"), false, on => { _closed = on; var _ = Load(); }, 100, 28);
+            Tools.Children.Add(_kind.InChrome());
             Tools.Children.Add(Ui.IconButton(Fa.Rotate, Loc.T("tree.refresh") + " (F5)", () => { var _ = Load(); }, 12).InChrome());
-            Tools.Children.Add(Ui.IconButton(Fa.Globe, Loc.T("gh.site"), () => _w.Shell("https://github.com/" + api.Owner + "/" + api.Name + "/pulls"), 12).InChrome());
-            Tools.Children.Add(Ui.IconButton(Fa.Key, Loc.T("gh.key"), () => { if (_w.AskGitHubKey(this) is string k) { _api.Token = k; var _ = Load(); } }, 12).InChrome());
+            Tools.Children.Add(Ui.IconButton(Fa.Globe, Loc.T("gh.site"), () => _w.Shell("https://github.com/" + api.Owner + "/" + api.Name + "/" + _page), 12).InChrome());
+            Button me = null!;
+            me = Ui.IconButton(Fa.User, Loc.T("hub.account"), () => { var _ = _w.AccountMenu(this, me, k => { _api.Token = k; var __ = Load(); }); }, 12);
+            Tools.Children.Add(me.InChrome());
             _state.Margin = new Thickness(18, 5, 16, 6);
             _state.TextWrapping = TextWrapping.Wrap;
             Root.Children.Add(new Border { Child = _state }.Bg("chrome").DockTo(Dock.Bottom));
@@ -47,35 +56,46 @@ namespace ArtCore.Notepad
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 260 });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.7, GridUnitType.Star), MinWidth = 320 });
-            List.SelectionChanged += (s, e) => { if ((List.SelectedItem as ListBoxItem)?.Tag is PullRequest p) { var _ = Pick(p); } };
+            List.SelectionChanged += (s, e) => { Chosen((List.SelectedItem as ListBoxItem)?.Tag); };
             g.Children.Add(List.At(0, 0));
             g.Children.Add(new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, Focusable = false }.Bg("border").At(0, 1));
             var right = new DockPanel().Bg("panel");
-            right.Children.Add(new ScrollViewer { Content = _head, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }.DockTo(Dock.Top));
+            _headScroll = new ScrollViewer { Content = _head, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+            right.Children.Add(_headScroll.DockTo(Dock.Top));
+            _what.HorizontalAlignment = HorizontalAlignment.Left;
+            _what.Margin = new Thickness(18, 2, 18, 8);
+            right.Children.Add(_what.DockTo(Dock.Top));
+            _talk = new HubTalk(w, api) { Changed = () => { var _ = Load(); }, Counted = n => { _said = n; What(); } };
             FileList.PreviewMouseLeftButtonUp += (s, e) => { if (MainWindow.Up<ListBoxItem>(e.OriginalSource as DependencyObject)?.Tag is PullFile f) { var _ = Show(f); } };
-            right.Children.Add(FileList);
+            var rest = new Grid();
+            rest.Children.Add(FileList);
+            rest.Children.Add(_talk);
+            right.Children.Add(rest);
             g.Children.Add(right.At(0, 2));
             Root.Children.Add(g);
             PreviewKeyDown += (s, e) => { if (e.Key == Key.F5) { e.Handled = true; var _ = Load(); } };
-            _again.Tick += (s, e) => { _again.Stop(); if (Now != null) { var _ = Look(Now, _run); } };
+            _again.Tick += (s, e) => { _again.Stop(); if (Now != null) { var _ = Look(Now, _run); } else if (NowRelease != null) { var _ = LookAt(NowRelease, _run); } };
             Closed += (s, e) => { _again.Stop(); _run++; };
-            Loaded += (s, e) => { var _ = Load(); };
+            Tabs();
+            Loaded += (s, e) => { if (_run == 0) { var _ = Load(); } };
         }
 
-        static string When(DateTime t)
+        internal static string When(DateTime t)
         {
             var d = DateTime.UtcNow - t;
             return d.TotalMinutes < 60 ? Loc.Plural("gh.minutes", Math.Max(1, (int)d.TotalMinutes)) : d.TotalHours < 24 ? Loc.Plural("gh.hours", (int)d.TotalHours) : t.ToLocalTime().ToString("d", Loc.Culture);
         }
 
-        static TextBlock Mark(string state)
+        internal static TextBlock Mark(string state)
         {
             var i = Ui.Icon(state == "ok" ? Fa.CircleCheck : state == "bad" ? Fa.CircleXmark : state == "run" ? Fa.Clock : Fa.Circle, state == "ok" ? "saved" : state == "bad" ? "error" : state == "run" ? "changed" : "muted", 13);
             i.ToolTip = state.Length > 0 ? Loc.T("gh.check." + state) : null;
             return i;
         }
 
-        public async Task Load()
+        public Task Load() => _page == "issues" ? LoadIssues() : _page == "releases" ? LoadReleases() : LoadPulls();
+
+        async Task LoadPulls()
         {
             int run = ++_run;
             _again.Stop();
@@ -96,6 +116,7 @@ namespace ArtCore.Notepad
             // the marks of the others, one after another: the list is there at once
             foreach (var p in All.Where(p => p.State == "open").Take(15).ToList())
             {
+                if (_page != "pulls") return;
                 if (run != _run && Now != p) { if (!All.Contains(p)) return; }
                 try { p.Checks = GitHubApi.Together(await Task.Run(() => _api.Checks(p.HeadSha))); } catch (IOException) { return; }
                 Remark(p);
@@ -123,7 +144,7 @@ namespace ArtCore.Notepad
             return new ListBoxItem { Content = d, Tag = p, Padding = new Thickness(8, 7, 8, 7), ToolTip = p.Title };
         }
 
-        void Clear() { Now = null; _head.Children.Clear(); FileList.Items.Clear(); Files = new List<PullFile>(); }
+        void Clear() { Now = null; NowIssue = null; NowRelease = null; _said = -1; What(); _head.Children.Clear(); FileList.Items.Clear(); Files = new List<PullFile>(); }
 
         async Task Pick(PullRequest p)
         {
@@ -180,6 +201,10 @@ namespace ArtCore.Notepad
                 body.SetResourceReference(ForegroundProperty, "c.text");
                 _head.Children.Add(body);
             }
+            _said = -1;
+            _talking = false;
+            What();
+            var talk = _talk.Load(p.Number, true, p.Merged ? "merged" : p.State);
             var look = Look(p, run);
             try
             {
@@ -187,9 +212,11 @@ namespace ArtCore.Notepad
                 if (run != _run) return;
                 Files = files;
                 foreach (var f in files) FileList.Items.Add(FileRow(f));
+                What();
             }
             catch (IOException ex) { if (run == _run) _state.Text = ex.Message; }
             await look;
+            await talk;
         }
 
         ListBoxItem FileRow(PullFile f)
@@ -287,18 +314,23 @@ namespace ArtCore.Notepad
     {
         GitHubWindow? _gitHub;
 
-        internal async void ShowGitHub()
+        internal async void ShowGitHub() => await OpenGitHub("pulls");
+
+        async Task OpenGitHub(string page)
         {
             await LoadGit();
-            if (_repo.Length == 0 || Git.Exe.Length == 0) { Info(Loc.T(Git.Exe.Length == 0 ? "git.noGit" : "git.noRepo")); return; }
             if (_gitHub != null) { _gitHub.Activate(); return; }
-            var api = await GitHub();
-            if (api == null) { Info(Loc.T("gh.notHere")); return; }
+            if (Git.Exe.Length == 0) { NoGit(); return; }
+            var api = _repo.Length == 0 ? null : await GitHub();
+            if (api == null) { Info(Loc.T(_repo.Length == 0 ? "git.noRepo" : "gh.notHere"), (Loc.T("cmd.publish"), PublishDialog), (Loc.T("cmd.clone"), CloneDialog)); return; }
             if (_gitHub != null) return;
-            _gitHub = new GitHubWindow(this, api);
+            _gitHub = new GitHubWindow(this, api, page);
             _gitHub.Closed += (s, e) => _gitHub = null;
             _gitHub.Show();
         }
+
+        /// <summary>The remote that is on GitHub: "origin" mostly.</summary>
+        string _hubRemote = "origin";
 
         /// <summary>The project on GitHub and the key for it: the own one from the settings, otherwise the one that git signs in with when it pushes.</summary>
         async Task<GitHubApi?> GitHub()
@@ -309,9 +341,8 @@ namespace ArtCore.Notepad
                 var url = (await Git.Run(_repo, "", "remote", "get-url", r)).Out.Trim();
                 var x = GitHubApi.Repo(url);
                 if (x == null) continue;
-                var key = ServerLink.Open(S.GitHubKey);
-                if (key.Length == 0) key = await GitKey();
-                return new GitHubApi { Owner = x.Value.owner, Name = x.Value.name, Token = key };
+                _hubRemote = r;
+                return new GitHubApi { Owner = x.Value.owner, Name = x.Value.name, Token = await HubKey() };
             }
             return null;
         }
@@ -319,7 +350,7 @@ namespace ArtCore.Notepad
         async Task<string> GitKey()
         {
             // never a window with a question: only what is known already
-            var a = await Git.Quiet(_repo, "protocol=https\nhost=github.com\n\n", "credential", "fill");
+            var a = await Git.Quiet(_repo.Length > 0 ? _repo : Home, "protocol=https\nhost=github.com\n\n", "credential", "fill");
             return a.Code == 0 ? GitHubApi.TokenOf(a.Out) : "";
         }
 
@@ -330,6 +361,17 @@ namespace ArtCore.Notepad
             if (w.Key == null) return null;
             S.GitHubKey = ServerLink.Hide(w.Key);
             return w.Key;
+        }
+
+        /// <summary>"src/a.php:12" of a comment, as it is in the folder now.</summary>
+        internal void OpenInRepo(string place)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(place, @"^(.*?)(?::(\d+))?$");
+            var path = Path.GetFullPath(Path.Combine(_repo, m.Groups[1].Value.Replace('/', '\\')));
+            // the name comes from outside: nothing beyond the project is opened
+            if (!path.StartsWith(_repo.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) { Say(Loc.T("open.gone", m.Groups[1].Value)); return; }
+            OpenAtLine(path, m.Groups[2].Success ? int.Parse(m.Groups[2].Value) : 0);
+            Activate();
         }
 
         /// <summary>A file of a commit, if git has that commit here.</summary>

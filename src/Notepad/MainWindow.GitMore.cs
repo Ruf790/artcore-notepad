@@ -140,7 +140,7 @@ namespace ArtCore.Notepad
             var others = await OtherBranches();
             var aside = await Stashes();
             bool busy = BusyNow().Length > 0;
-            var l = new List<object> { Cmd("gitLog"), new Separator() };
+            var l = new List<object> { Cmd("gitLog"), HubMenu(), new Separator() };
             l.Add(Item(Loc.T("git.stash"), Fa.Download, () => { var n = InputWindow.Ask(this, Loc.T("git.stashName"), DateTime.Now.ToString("g", Loc.Culture)); if (n != null) { var _ = Stash(n); } }, null, !busy && _git.Files.Count > 0));
             var back = SubOf(Loc.T("git.stashes", aside.Count), () => aside.Select(x => (object)SubOf(x.Text + "   " + x.Time.ToLocalTime().ToString("g", Loc.Culture), () => new object[]
             {

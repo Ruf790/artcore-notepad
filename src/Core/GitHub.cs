@@ -39,8 +39,8 @@ namespace ArtCore.Notepad.Core
     /// <summary>One check of a commit: "ok", "bad", "run", "skip".</summary>
     public sealed class PullCheck { public string Name = "", State = "", Url = ""; }
 
-    /// <summary>GitHub as far as pull requests need it.</summary>
-    public sealed class GitHubApi
+    /// <summary>GitHub as far as pull requests need it; the rest is in GitHubMore.cs.</summary>
+    public sealed partial class GitHubApi
     {
         public string Token = "", Owner = "", Name = "";
         /// <summary>The self-test has its own.</summary>
@@ -89,7 +89,7 @@ namespace ArtCore.Notepad.Core
                 int code = (int)h.StatusCode;
                 if (code == 401) throw new IOException(Loc.T("gh.badKey"), ex);
                 string m = "";
-                try { m = Json.ParseObject(t).Str("message"); } catch (FormatException) { }
+                try { m = MessageOf(Json.ParseObject(t)); } catch (FormatException) { }
                 if (code == 404) throw new IOException(Loc.T(Token.Length > 0 ? "gh.notFound" : "gh.needKey"), ex);
                 if (code == 403 && m.IndexOf("rate limit", StringComparison.OrdinalIgnoreCase) >= 0) throw new IOException(Loc.T("gh.limit"), ex);
                 throw new IOException(m.Length > 0 ? m : code + " " + h.StatusDescription, ex);
