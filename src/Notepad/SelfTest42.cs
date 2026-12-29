@@ -18,14 +18,19 @@ namespace ArtCore.Notepad
             var was = S.Folder;
             var view = S.SideView;
             var v = Path.Combine(Path.GetTempPath(), "artcore_notepad_selftest_site", "code42");
-            if (Directory.Exists(v)) Directory.Delete(v, true);
+            if (Directory.Exists(v)) { foreach (var f in Directory.GetFiles(v, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(v, true); }
             string P(string n) => Path.Combine(v, n.Replace('/', '\\'));
             void put(string n, string t) { Directory.CreateDirectory(Path.GetDirectoryName(P(n))!); File.WriteAllText(P(n), t); }
             put("web/.htaccess", "Options -Indexes\n");
             put("web/chat.php", "<?php\necho 'site';\n");
             put("web/include/init.php", "<?php\n");
-            put("tracker/.git/HEAD", "ref: refs/heads/main\n");
+            if (Git.Exe.Length == 0) put("tracker/.git/HEAD", "ref: refs/heads/main\n");
             put("tracker/chat.php", "<?php\necho 'copy';\n");
+            if (Git.Exe.Length > 0)
+            {
+                foreach (var a in new[] { new[] { "init", "-q" }, new[] { "add", "." }, new[] { "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "first" } }) await Git.Run(P("tracker"), "", a);
+                put("tracker/chat.php", "<?php\necho 'copy';\n// changed\n");
+            }
             put("logs/php_error_log", "[29-Dec-2026] PHP Notice\n");
             _infos.Children.Clear();
             S.FollowFolder = true;
@@ -57,6 +62,23 @@ namespace ArtCore.Notepad
             buttons[2].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             await Idle();
             ok("the button leads to the other copy", Same(Cur!.Path, P("web/chat.php")) && _infos.Children.Count == 0, Cur.Path);
+
+            if (Git.Exe.Length > 0)
+            {
+                // the folder of the site has no Git, its copy in the other tab has
+                foreach (var x in _docs.Where(x => ProjectFolder.Holds(P("tracker"), x.Path)).ToList()) CloseDoc(x);
+                SetFolder(P("web"));
+                S.SideView = "git"; ShowSide();
+                ok("a folder without Git is called by its name", await Wait(() => _repo == "" && _gitNote.IsVisible && _gitNote.Text.Contains("web"), 5000), _gitNote.Text);
+                Open(P("tracker/chat.php"));
+                ok("the panel takes the repository of the file", await Wait(() => Same(_repo, P("tracker")) && _gitList.Items.Count == 1 && _gitForm.IsVisible, 8000) && _sideTitle.Text.Contains("tracker") && Same(S.Folder, P("web")), _repo + " " + _gitList.Items.Count);
+                await Shot("101-light-git-of-the-file");
+                Show(_docs.First(x => Same(x.Path, P("web/chat.php"))));
+                await Idle();
+                ok("it stays while a file of it is open", Same(_repo, P("tracker")) && _gitList.Items.Count == 1, _repo);
+                SetFolder(P("tracker"));
+                _infos.Children.Clear();
+            }
 
             S.FollowFolder = false;
             FromOutside(new System.Collections.Generic.List<string> { P("web/chat.php") });

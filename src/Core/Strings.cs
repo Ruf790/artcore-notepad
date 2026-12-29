@@ -388,6 +388,7 @@ namespace ArtCore.Notepad.Core
             Add("hist.unsaved", "Сначала сохраните файл", "Save the file first");
             Add("git.noGit", "Git не найден. Установите Git for Windows, и здесь появятся изменения.", "Git is not found. Install Git for Windows to see the changes here.");
             Add("git.noRepo", "Эта папка не под Git", "This folder is not under Git");
+            Add("git.noRepoIn", "Папка {0} не под Git", "The folder {0} is not under Git");
             Add("git.clean", "Изменений нет", "No changes");
             Add("git.branches", "Сменить ветку", "Switch branch");
             Add("git.newBranch", "Новая ветка…", "New branch…");
@@ -1427,6 +1428,8 @@ namespace ArtCore.Notepad.Core
             Add("news.switchFolderText", "Имя папки над деревом открывает список недавних, кнопка рядом возвращает в предыдущую.", "The name of the folder above the tree opens the list of recent ones, the button beside it goes back to the previous one.");
             Add("news.twins", "Две копии одного файла", "Two copies of one file");
             Add("news.twinsText", "Файл сайта уже открыт, а вы открываете такой же из папки GitHub? Программа скажет об этом, перейдёт к нужному или сравнит оба.", "The file of the site is open and you open the same one from the GitHub folder? The program tells you, goes to the right one or compares them.");
+            Add("news.gitFile", "Git открытого файла", "Git of the open file");
+            Add("news.gitFileText", "Папка слева не под Git, а файл из репозитория? Панель Git показывает его репозиторий, имя видно в заголовке.", "The folder is not under Git but the file is from a repository? The Git panel shows that repository, its name is in the title.");
             Add("news.hubSign", "Вход в GitHub через браузер", "Sign in to GitHub with the browser");
             Add("news.hubSignText", "Как в VS Code: нажали «Войти», подтвердили в браузере, и всё. Ключ хранит Windows.", "As in VS Code: press Sign in, confirm it in the browser, done. Windows keeps the key.");
             Add("news.clone", "Клонирование проекта", "Clone a project");

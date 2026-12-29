@@ -171,7 +171,32 @@ namespace ArtCore.Notepad
             return d as T;
         }
 
-        string GitDir => S.Folder.Length > 0 ? S.Folder : Cur?.Path.Length > 0 && Cur.Remote == null ? Path.GetDirectoryName(Cur.Path)! : "";
+        /// <summary>The repository that the panel shows: of the folder; when that one has none, of the open file.
+        /// It stays while a file of it is open, so that a look at another tab does not take the changes away.</summary>
+        string FindRepo()
+        {
+            var r = S.Folder.Length > 0 ? RepoOf(S.Folder) : "";
+            if (r.Length > 0) return r;
+            if (Cur != null && Cur.Remote == null && Cur.Path.Length > 0 && RepoOf(Path.GetDirectoryName(Cur.Path)!) is var c && c.Length > 0) return c;
+            return _repo.Length > 0 && Directory.Exists(_repo) && _docs.Any(d => d.Remote == null && ProjectFolder.Holds(_repo, d.Path)) ? _repo : "";
+        }
+
+        /// <summary>Another tab: its repository, when the folder has none.</summary>
+        void GitFollows()
+        {
+            if (!_started || Git.Exe.Length == 0 || Same(FindRepo(), _repo)) return;
+            var _ = LoadGit();
+        }
+
+        /// <summary>"Git  ·  artcore-tracker": with two copies of a project it matters which one it is.</summary>
+        void GitTitle()
+        {
+            if (S.SideView != "git") return;
+            _sideTitle.Text = Loc.T("side.git") + (_repo.Length > 0 ? "  ·  " + FolderTitle(_repo) : "");
+            _sideTitle.ToolTip = _repo.Length > 0 ? _repo : null;
+        }
+
+        string GitDir => FindRepo() is var r && r.Length > 0 ? r : S.Folder.Length > 0 ? S.Folder : Cur?.Path.Length > 0 && Cur.Remote == null ? Path.GetDirectoryName(Cur.Path)! : "";
 
         /// <summary>The folder with .git above this one, without asking git.</summary>
         static string RepoOf(string dir)
@@ -183,12 +208,14 @@ namespace ArtCore.Notepad
 
         public async Task LoadGit()
         {
-            _repo = GitDir.Length > 0 ? RepoOf(GitDir) : "";
+            var repo = _repo = FindRepo();
+            GitTitle();
             var no = Git.Exe.Length == 0 ? "git.noGit" : _repo.Length == 0 ? "git.noRepo" : "";
             _gitForm.Visibility = no.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
             _gitStart.Visibility = no == "git.noRepo" ? Visibility.Visible : Visibility.Collapsed;
-            if (no.Length > 0) { _gitNote.Text = Loc.T(no); _gitNote.Visibility = Visibility.Visible; _gitBranch.Text = ""; _gitList.Items.Clear(); _git = new GitStatus(); GitStatusText(); _gitState.Visibility = Visibility.Collapsed; return; }
+            if (no.Length > 0) { _gitNote.Text = no == "git.noRepo" && S.Folder.Length > 0 ? Loc.T("git.noRepoIn", FolderTitle(S.Folder)) : Loc.T(no); _gitNote.Visibility = Visibility.Visible; _gitBranch.Text = ""; _gitList.Items.Clear(); _git = new GitStatus(); GitStatusText(); _gitState.Visibility = Visibility.Collapsed; return; }
             var a = await Git.Run(_repo, "", "status", "--porcelain=v1", "-b", "-z", "--untracked-files=all");
+            if (repo != _repo) return;      // another one was asked for meanwhile
             // a commit, a pull, another branch: the authors of the lines are asked for again
             _noRepo.Clear();
             foreach (var x in _docs) x.BlameVersion = -1;

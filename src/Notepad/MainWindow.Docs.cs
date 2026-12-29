@@ -153,6 +153,7 @@ namespace ArtCore.Notepad
                 ShowOutline();
                 ShowMarks();
                 ShowHistory();
+                GitFollows();
                 UpdatePreview();
                 MarkColors(d);
                 MarkBrackets(d);
