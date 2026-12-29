@@ -469,6 +469,7 @@ namespace ArtCore.Notepad
             if (empty != null) Remove(empty, false);
             if (last != null && last != empty) Remove(last, true);
             S.AddRecent(path);
+            TwinNote(d);
             _view.FocusEditor();
             return d;
         }
@@ -521,7 +522,7 @@ namespace ArtCore.Notepad
             var dlg = new OpenFileDialog { Multiselect = true, Filter = Loc.T("files.all") + "|*.*|" + Languages.Filter(), CheckFileExists = true };
             var dir = Cur?.Path.Length > 0 ? System.IO.Path.GetDirectoryName(Cur.Path) : S.Folder;
             if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) dlg.InitialDirectory = dir;
-            if (dlg.ShowDialog(this) == true) foreach (var f in dlg.FileNames) Open(f);
+            if (dlg.ShowDialog(this) == true) foreach (var f in dlg.FileNames) if (Open(f) is Doc d) FollowFolder(d);
         }
 
         // ------------------------------------------------------------------ save

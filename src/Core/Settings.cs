@@ -24,6 +24,8 @@ namespace ArtCore.Notepad.Core
         /// <summary>A click in the tree opens a file in a tab that the next one takes.</summary>
         public bool PreviewTabs = true;
         public bool OpenEditors = true;
+        /// <summary>A file from Explorer brings its own folder into the panel.</summary>
+        public bool FollowFolder = true;
         /// <summary>The welcome page at the start when no file is open.</summary>
         public bool Welcome = true;
         /// <summary>Finished steps of the walkthroughs, "guide:step".</summary>

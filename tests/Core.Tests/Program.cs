@@ -2392,6 +2392,23 @@ namespace ArtCore.Notepad.Tests
             A.True(!ProjectFolder.Holds(@"D:\web", @"D:\a.php") && !ProjectFolder.Holds("", @"D:\a.php") && !ProjectFolder.Holds(@"D:\web", ""));
         }
 
+        [Test] static void FolderOfAFile()
+        {
+            var there = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"D:\GitHub\tracker\.git", @"D:\web\.htaccess", @"D:\web\include\.htaccess", @"C:\Users\me\package.json", @"D:\.git" };
+            string of(string p, params string[] known) => ProjectFolder.Of(p, known, there.Contains, @"C:\Users\me");
+            A.Eq(@"D:\GitHub\tracker", of(@"D:\GitHub\tracker\include\a.php", @"D:\GitHub"), "the repository, not the folder over it");
+            A.Eq(@"D:\web", of(@"D:\web\include\a.php"), "the highest one with a sign");
+            A.Eq(@"D:\web", of(@"D:\web\chat.php", @"D:\"), "a whole drive is no project");
+            A.Eq(@"E:\old", of(@"E:\old\x\a.php", @"D:\web", @"E:\old\"), "open before");
+            A.Eq("", of(@"C:\Users\me\Downloads\a.txt"), "a file on its own");
+            A.Eq("", of(@"C:\xampp\php\logs\php_error_log", @"D:\web"));
+            A.Eq("", of(@"D:\a.php"));
+            A.Eq("", of(""));
+            A.True(ProjectFolder.Twins(@"D:\web", @"D:\web\include\a.php", @"D:\GitHub\tracker", @"d:\github\tracker\Include\a.php"));
+            A.True(!ProjectFolder.Twins(@"D:\web", @"D:\web\a.php", @"D:\GitHub\tracker", @"D:\GitHub\tracker\include\a.php"), "another place");
+            A.True(!ProjectFolder.Twins(@"D:\web", @"D:\web\a.php", @"D:\web\", @"D:\web\a.php") && !ProjectFolder.Twins("", @"D:\a.php", @"D:\web", @"D:\web\a.php"));
+        }
+
         [Test] static void NamesOfValues()
         {
             var php = Php;

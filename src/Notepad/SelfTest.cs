@@ -606,6 +606,7 @@ namespace ArtCore.Notepad
             await Test39(dir);
             await Test40(dir);
             await Test41(dir);
+            await Test42(dir);
             d = _docs.First(x => x.Name == "browse.php");
 
             // ---------------------------------------------------------- in files

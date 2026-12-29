@@ -134,8 +134,9 @@ namespace ArtCore.Notepad
             Visibility vis(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
             bool folder = S.Folder.Length > 0;
             _openBox.Visibility = vis(v == "folder" && S.OpenEditors);
-            _folderHead.Visibility = vis(v == "folder" && folder && S.OpenEditors);
+            _folderHead.Visibility = vis(v == "folder" && folder);
             _folderName.Text = (Path.GetFileName(S.Folder.TrimEnd('\\')) is var fn && fn.Length > 0 ? fn : S.Folder).ToUpper();
+            ShowOtherFolder();
             _tree.Visibility = vis(v == "folder" && folder);
             _noFolder.Visibility = vis(v == "folder" && !folder);
             _findFiles.Visibility = vis(v == "search");
