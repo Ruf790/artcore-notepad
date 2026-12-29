@@ -405,7 +405,7 @@ namespace ArtCore.Notepad
                 row.Children.Add(i.DockTo(Dock.Left));
                 var t = new StackPanel { Cursor = Cursors.Hand };
                 t.Children.Add(Ui.Label(g.Key, "text", 12.5));
-                t.Children.Add(Ui.Label(string.Join("  ·  ", g.Take(4).Select(f => Loc.T("hub.kind." + f.Kind) + (f.Line > 0 ? " " + Loc.T("check.line", f.Line) : "") + (f.Shown.Length > 0 ? " " + f.Shown : "") + (f.Commit.Length > 0 ? " (" + f.Commit.Substring(0, 7) + ")" : ""))) + (g.Count() > 4 ? "  …" : ""), "muted", 11.5));
+                t.Children.Add(Ui.Label(string.Join("  ·  ", g.Take(4).Select(f => Loc.T("hub.kind." + f.Kind) + (f.Line > 0 ? ", " + Loc.T("check.line", f.Line) : "") + (f.Shown.Length > 0 ? ": " + f.Shown : "") + (f.Commit.Length > 0 ? " (" + f.Commit.Substring(0, 7) + ")" : ""))) + (g.Count() > 4 ? "  …" : ""), "muted", 11.5));
                 t.MouseLeftButtonUp += (s, e) =>
                 {
                     var p = Path.Combine(_dir, g.Key.Replace('/', '\\'));

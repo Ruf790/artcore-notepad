@@ -37,6 +37,7 @@ namespace ArtCore.Notepad
             _api = api;
             _page = page;
             _tabs.Margin = new Thickness(0, 0, 12, 0);
+            _tabs.VerticalAlignment = VerticalAlignment.Center;
             Tools.Children.Add(_tabs.InChrome());
             _new = Ui.TextButton("", () => { var _ = New(); }, true);
             _new.Height = 28;
