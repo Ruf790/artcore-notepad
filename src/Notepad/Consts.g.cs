@@ -482,6 +482,7 @@ namespace ArtCore.Notepad
         public const string TurnDown = "\uf3be";
         public const string UpRightFromSquare = "\uf35d";
         public const string Upload = "\uf093";
+        public const string User = "\uf007";
         public const string WandMagicSparkles = "\ue2ca";
         public const string WindowRestore = "\uf2d2";
         public const string Wrench = "\uf0ad";

@@ -2488,6 +2488,148 @@ namespace ArtCore.Notepad.Tests
             finally { GitHubApi.Server = was; l.Stop(); }
         }
 
+        [Test] static void GitHubMore()
+        {
+            A.Eq("my-shop", GitHubApi.RepoName(" my shop! "));
+            A.Eq("a.b_c", GitHubApi.RepoName(".a.b_c."));
+            A.Eq("", GitHubApi.RepoName("Магазин"));
+            string a(string s) => GitHubApi.CloneAddress(s);
+            A.Eq("https://github.com/Ruf790/artcore-notepad.git", a("Ruf790/artcore-notepad"));
+            A.Eq("https://github.com/a/b.git", a("https://github.com/a/b/tree/main/src"));
+            A.Eq("https://github.com/a/b.git", a(" https://github.com/a/b.git "));
+            A.Eq("git@github.com:a/b.git", a("git@github.com:a/b.git"));
+            A.Eq("https://gitlab.com/x/y", a("https://gitlab.com/x/y"));
+            // nothing that runs a program or is taken for an option
+            foreach (var x in new[] { "", "ext::sh -c whoami", "--upload-pack=x", "-a/b", "file:///c:/x", "C:\\x", "ssh://-oProxyCommand=x/y", "a b/c" }) A.Eq("", a(x), x);
+            A.Eq("b|c|y", string.Join("|", GitHubApi.FolderOf("https://github.com/a/b.git"), GitHubApi.FolderOf("git@h:c.git"), GitHubApi.FolderOf("https://h/x/y/")));
+            A.Eq("", GitHubApi.FolderOf("https://h/.."));
+            A.Eq("1.0.1|v1.4.10|2.0.0-rc2|1.0.0|build-010", string.Join("|", new[] { "1.0.0", "v1.4.9", "2.0.0-rc1", "", "build-009" }.Select(GitHubApi.NextTag)));
+            A.True(new[] { "1.0", "v1.0-rc1", "claude/x-1" }.All(GitHubApi.GoodRef));
+            foreach (var x in new[] { "", "-a", "a b", "a..b", "a.lock", "/a", "a/", "a~1", "a:b", "@{x", "a.", "a/.b" }) A.True(!GitHubApi.GoodRef(x), x);
+
+            var l = new System.Net.HttpListener();
+            l.Prefixes.Add("http://127.0.0.1:18891/");
+            l.Start();
+            var seen = new List<string>();
+            new Thread(() =>
+            {
+                try
+                {
+                    while (true)
+                    {
+                        var c = l.GetContext();
+                        var u = c.Request.HttpMethod + " " + c.Request.Url!.PathAndQuery;
+                        var body = new StreamReader(c.Request.InputStream).ReadToEnd();
+                        lock (seen) seen.Add(u + " " + body);
+                        int code = 200;
+                        string t;
+                        if (u == "GET /user") t = "{\"login\":\"ivan\",\"id\":3000000000,\"name\":null}";
+                        else if (u.StartsWith("GET /user/repos")) t = u.EndsWith("page=1") ? "[" + string.Join(",", Enumerable.Range(0, 100).Select(i => "{\"name\":\"r" + i + "\",\"full_name\":\"ivan/r" + i + "\",\"private\":true,\"description\":null}")) + "]" : "[{\"name\":\"last\",\"full_name\":\"ivan/last\"}]";
+                        else if (u == "POST /user/repos") { if (body.Contains("\"taken\"")) { code = 422; t = "{\"message\":\"Repository creation failed.\",\"errors\":[{\"resource\":\"Repository\",\"code\":\"custom\",\"field\":\"name\",\"message\":\"name already exists on this account\"}]}"; } else t = "{\"name\":\"shop\",\"clone_url\":\"https://github.com/ivan/shop.git\"}"; }
+                        else if (u.StartsWith("GET /repos/o/n/issues?")) t = "[{\"number\":5,\"title\":\"Не ищет\",\"user\":{\"login\":\"p\"},\"comments\":2,\"labels\":[{\"name\":\"bug\"}],\"state\":\"open\"},{\"number\":6,\"title\":\"PR\",\"pull_request\":{}}]";
+                        else if (u.Contains("/issues/7/comments") && u.StartsWith("GET")) t = "[{\"user\":{\"login\":\"b\"},\"body\":\"второй\",\"created_at\":\"2026-12-02T10:00:00Z\"}]";
+                        else if (u.Contains("/pulls/7/reviews")) t = "[{\"user\":{\"login\":\"a\"},\"body\":\"\",\"state\":\"APPROVED\",\"submitted_at\":\"2026-12-03T10:00:00Z\"},{\"user\":{\"login\":\"a\"},\"body\":\"\",\"state\":\"COMMENTED\",\"submitted_at\":\"2026-12-01T10:00:00Z\"}]";
+                        else if (u.Contains("/pulls/7/comments")) t = "[{\"user\":{\"login\":\"a\"},\"body\":\"первый\",\"path\":\"x.php\",\"line\":null,\"original_line\":9,\"created_at\":\"2026-12-01T10:00:00Z\"}]";
+                        else if (u.Contains("/git/ref/tags/1.0")) t = "{\"ref\":\"refs/tags/1.0\"}";
+                        else if (u.Contains("/assets")) t = "{}";
+                        else if (u.Contains("/generate-notes")) t = "{\"body\":\"* PR 1\"}";
+                        else if (u.Contains("/releases")) { var one = "{\"id\":77,\"tag_name\":\"1.1\",\"name\":\"1.1\",\"draft\":true,\"upload_url\":\"http://127.0.0.1:18891/repos/o/n/releases/77/assets{?name,label}\",\"assets\":[{\"name\":\"a.exe\",\"size\":3000000000,\"download_count\":4}]}"; t = u.StartsWith("GET") && !u.Contains("/77") ? "[" + one + "]" : one; }
+                        else if (u.StartsWith("POST") || u.StartsWith("PATCH")) t = "{\"number\":8,\"head\":{\"ref\":\"sale\"}}";
+                        else { code = 404; t = "{\"message\":\"Not Found\"}"; }
+                        c.Response.StatusCode = code;
+                        var b = Encoding.UTF8.GetBytes(t);
+                        c.Response.OutputStream.Write(b, 0, b.Length);
+                        c.Response.Close();
+                    }
+                }
+                catch (Exception) { }
+            }) { IsBackground = true }.Start();
+            string last() { lock (seen) return seen[seen.Count - 1]; }
+            var was = GitHubApi.Server;
+            GitHubApi.Server = "http://127.0.0.1:18891";
+            try
+            {
+                var g = new GitHubApi { Owner = "o", Name = "n", Token = "key" };
+                A.Eq("ivan 3000000000 ", g.Me().Login + " " + g.Me().Id + " " + g.Me().Name);
+                var r = g.Repos();
+                A.True(r.Count == 101 && r[0].Private && r[0].About == "" && r[100].FullName == "ivan/last", r.Count + "");
+                A.Eq("https://github.com/ivan/shop.git", g.CreateRepo("shop", "о", true).CloneUrl);
+                A.True(last().Contains("\"private\":true"), last());
+                try { g.CreateRepo("taken", "", true); A.True(false); } catch (IOException ex) { A.Eq("name already exists on this account", ex.Message); }
+                var i = g.Issues(false).Single();
+                A.Eq("5 Не ищет p 2 bug", i.Number + " " + i.Title + " " + i.Author + " " + i.Notes + " " + i.Labels[0]);
+                A.Eq("line x.php:9 первый; второй;ok  ", string.Join(";", g.Talk(7, true).Select(n => n.Kind + " " + n.Place + (n.Place == "" ? "" : " ") + n.Text + (n.Kind == "ok" ? " " : ""))));
+                A.Eq("sale", g.CreatePull("T", "sale", "main", "B", true).Head);
+                A.True(last().StartsWith("POST /repos/o/n/pulls {") && last().Contains("\"draft\":true") && last().Contains("\"base\":\"main\""), last());
+                g.SetOpen(7, false);
+                A.True(last().StartsWith("PATCH /repos/o/n/issues/7") && last().Contains("closed"), last());
+                g.Say(7, "да");
+                A.True(last().StartsWith("POST /repos/o/n/issues/7/comments") && last().Contains("да"), last());
+                A.True(g.HasTag("1.0") && !g.HasTag("2.0"));
+                A.Eq("* PR 1", g.NotesFor("1.1", "main", "1.0"));
+                var rel = g.Releases().Single();
+                A.True(rel.Draft && rel.Id == 77 && rel.Files[0].Size == 3000000000 && rel.Files[0].Downloads == 4);
+                g.PublishDraft(77);
+                A.True(last().StartsWith("PATCH /repos/o/n/releases/77") && last().Contains("\"draft\":false"), last());
+                var f = Path.Combine(_tmp, "файл 1.zip");
+                File.WriteAllText(f, "содержимое");
+                double part = 0;
+                g.Upload(rel, f, x => part = x, CancellationToken.None);
+                A.True(part == 1 && last().Contains("/77/assets?name=" + Uri.EscapeDataString("файл 1.zip")) && last().EndsWith("содержимое"), last());
+                int n0 = seen.Count;
+                try { g.Upload(new Release { UploadUrl = "https://uploads.github.com.evil.com/x{?name}" }, f, null, CancellationToken.None); A.True(false); } catch (IOException) { }
+                A.Eq(n0, seen.Count, "the key does not go anywhere else");
+            }
+            finally { GitHubApi.Server = was; l.Stop(); }
+        }
+
+        [Test] static void PasswordsBeforePublishing()
+        {
+            string at(string path, string text) => string.Join(" ", Secrets.InText(path, text).Select(s => s.Line + s.Kind));
+            var key = "ghp_" + new string('a', 20) + "1234567890123456";
+            A.Eq("2password", at("include/config.php", "<?php\n$config['database']['password'] = 'qwerty';\n$config['database']['table'] = 'mybb';"));
+            A.Eq("1password", at("a.php", "define('DB_PASSWORD', 'se7en!x');"));
+            A.Eq("1password 2token", at(".env", "DB_PASSWORD=letmein\nAPP_KEY_SECRET=abc123def\nDEBUG=true\nPASSWORD_MIN=8"));
+            A.Eq("1token", at("a.js", "fetch(u, {headers: {a: '" + key + "'}})"));
+            A.Eq("1private", at("k.pem", "-----BEGIN " + "RSA PRIVATE KEY-----\nMII"));
+            A.Eq("1password", at("a.php", "$u = 'https://user:s3cretX@host.com/x.git';"));
+            A.Eq("1token", at("bot.py", "BOT_TOKEN = '123456789:AA" + "Hdqwertyuiopasdfghjklzxcvbnm12345'"));
+            // names of fields, rules, examples, translations, code
+            foreach (var (p, t) in new[]
+            {
+                ("a.php", "$password = $_POST['password'];"), ("a.php", "'password' => 'required|min:8',"), ("a.php", "$token = md5($x);"), ("form.html", "<input type=\"password\" name=\"password2\">"),
+                ("a.php", "$pass = 'password';"), ("lang/ru/user.lang.php", "$l['password'] = 'Password1';"), ("a.php", "$lang['password'] = 'Введите пароль 1';"), ("config.php", "$config['password'] = 'changeme';"),
+                ("config.php", "$config['password'] = '';"), ("a.js", "const token = \"${x}1\";"), ("a.css", "--token: \"\\f007\";"), ("a.php", "$bypass = 'abc12345';"), ("a.php", "$compass = 'n0rth-west';"), ("a.md", "https://user:<password1>@host/x"),
+                (".env.example", "PASSWORD=your_password1"),
+            }) A.Eq("", at(p, t), p + ": " + t);
+            A.Eq("0dump", at("db.sql", string.Concat(Enumerable.Repeat("INSERT INTO `users` VALUES (1);\n", 6))));
+            A.Eq("", at("install.sql", "CREATE TABLE x (id INT);"));
+            A.Eq("env private dump  ", string.Join(" ", new[] { "a/.env", "id_rsa", "b.sql.gz", ".env.example", "id_rsa.pub" }.Select(x => Secrets.InName(x)?.Kind ?? "")));
+            var one = Secrets.InText("c.php", "$db_pass = 'qwerty123456';")[0];
+            A.True(!one.Shown.Contains("123456"), "never shown in full");
+            A.Eq("/a/my\\ file\\[1\\].php", Secrets.Ignore("a\\my file[1].php"));
+
+            // what older commits brought in and later ones took away
+            if (Checks.Find("git", "").Length == 0) return;
+            var d = Path.Combine(_tmp, "secrets");
+            Directory.CreateDirectory(d);
+            string git(string a)
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo("git", a) { WorkingDirectory = d, RedirectStandardOutput = true, UseShellExecute = false };
+                using (var p = System.Diagnostics.Process.Start(psi)!) { var o = p.StandardOutput.ReadToEnd(); p.WaitForExit(); return o; }
+            }
+            git("init -q"); git("config user.email t@example.com"); git("config user.name t");
+            File.WriteAllText(Path.Combine(d, "my config.php"), "<?php\n\n$db_password = 'tr0ub4dor';\n");
+            File.WriteAllText(Path.Combine(d, ".env"), "X=1\n");
+            git("add -A"); git("commit -q -m one");
+            File.WriteAllText(Path.Combine(d, "my config.php"), "<?php\n\n$db_password = getenv('P');\n");
+            File.Delete(Path.Combine(d, ".env"));
+            git("add -A"); git("commit -q -m two");
+            var log = Secrets.InLog(git(string.Join(" ", Secrets.LogArguments.Select(x => "\"" + x + "\""))));
+            A.Eq(".env env 0, my config.php password 3", string.Join(", ", log.Select(s => s.Path + " " + s.Kind + " " + s.Line).OrderBy(x => x, StringComparer.Ordinal)));
+            A.True(log.All(s => s.Commit.Length == 40));
+        }
+
         [Test] static void NumbersAndBytes()
         {
             string n(string f, int s, int c, bool al = false) => string.Join(" ", Numbering.Make(f, s, c, al));

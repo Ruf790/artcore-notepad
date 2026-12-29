@@ -180,6 +180,12 @@ namespace ArtCore.Notepad
             Add("cssUnused", Fa.Palette, "", () => { var _ = UnusedStyles(); });
             Add("gitLog", Fa.ClockRotateLeft, "Ctrl+Shift+H", ShowGitLog);
             Add("gitHub", Fa.CodeBranch, "Ctrl+Shift+J", ShowGitHub);
+            Add("hubSign", Fa.User, "", SignHere);
+            Add("clone", Fa.Download, "", CloneDialog);
+            Add("publish", Fa.CloudArrowUp, "", PublishDialog);
+            Add("newPull", Fa.CodeMerge, "", () => Begin("pulls"));
+            Add("newIssue", Fa.CircleExclamation, "", () => Begin("issues"));
+            Add("newRelease", Fa.Rocket, "", () => Begin("releases"));
             Add("aiEdit", Fa.WandMagicSparkles, "Ctrl+Shift+I", () => { var _ = AiEdit(); }, editor: true);
             Add("breakIf", Fa.CircleQuestion, "", () => { var d = Cur!; int l = Sci.CaretLine; OpenMenu(MenuOf(BreakItems(d, l)), _tabTools, PlacementMode.Bottom); });
             ed("numbersIn", Fa.ListOl, "Alt+C", Numbers);
@@ -391,10 +397,12 @@ namespace ArtCore.Notepad
             yield return Sub("menu.run", Fa.Play, () => List("scratch phpRun - run runStop log logPick - debug debugStop - stepOver stepInto stepOut - breakpoint breakIf -").Concat(new object[] { Cmd("terminal"), SubOf(Loc.T("term.new"), ShellItems) }));
             yield return Sub("menu.server", Fa.Server, () => List("deploy ssh logPick http - sqlRun sqlAll sqlExplain - dbBackup dbLoad"));
             yield return Sub("menu.ai", Fa.WandMagicSparkles, () => List("aiEdit aiComplete aiAsk aiAuto"));
-            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems), Cmd("folders"), Cmd("gitLog"), Cmd("gitHub") }.Concat(List("- checkFolder secCheck deadCode cssUnused langCheck")).Concat(new object[] { Sub("cmd.phpVersion", Fa.ListCheck, VersionItems) }).Concat(List("- regex http hex manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
+            yield return Sub("menu.tools", Fa.Wrench, () => new object[] { Sub("cmd.compare", Fa.CodeCompare, CompareItems), Cmd("folders"), Cmd("gitLog"), HubMenu() }.Concat(List("- checkFolder secCheck deadCode cssUnused langCheck")).Concat(new object[] { Sub("cmd.phpVersion", Fa.ListCheck, VersionItems) }).Concat(List("- regex http hex manual - jsonFormat - base64 unbase64 url unurl html unhtml - md5 sha1 sha256")));
             yield return Sub("menu.own", Fa.PuzzlePiece, OwnItems);
             yield return Sub("menu.macro", Fa.Play, MacroItems);
         }
+
+        MenuItem HubMenu() => SubOf("GitHub", () => List("gitHub - newPull newIssue newRelease - clone publish - hubSign"), Fa.CodeBranch);
 
         IEnumerable<object> Recent()
         {

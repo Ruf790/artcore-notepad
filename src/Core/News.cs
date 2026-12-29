@@ -28,6 +28,7 @@ namespace ArtCore.Notepad.Core
         /// <summary>The newest one first.</summary>
         public static readonly List<News> All = new List<News>
         {
+            Of("4.1", ("hubSign", "hubSign"), ("clone", "clone"), ("publish", "publish"), ("newPull", "newPull"), ("issues", "newIssue"), ("release", "newRelease")),
             Of("4.0", ("lens", ""), ("tags", ""), ("breaks", ""), ("aiEdit", "aiEdit"), ("gitHub", "gitHub")),
             Of("3.9", ("web", ""), ("gitLog", "gitLog"), ("refactor", ""), ("phpVersion", "phpVersion"), ("folders", "folders"), ("small", "")),
             Of("3.8", ("scratch", "scratch"), ("dead", "deadCode"), ("strings", ""), ("review", "secCheck")),

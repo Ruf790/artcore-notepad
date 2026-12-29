@@ -251,6 +251,7 @@ namespace ArtCore.Notepad
             act("wel.new", Fa.FileCirclePlus, "new");
             act("wel.open", Fa.FolderOpen, "open");
             act("wel.folder", Fa.FolderTree, "openFolder");
+            act("wel.clone", Fa.Download, "clone");
             act("wel.server", Fa.Server, "serverAdd");
             act("wel.db", Fa.Database, "dbAdd");
 
@@ -437,6 +438,7 @@ namespace ArtCore.Notepad
 
         static readonly Dictionary<string, string> NewsIcons = new Dictionary<string, string>
         {
+            ["hubSign"] = Fa.User, ["clone"] = Fa.Download, ["publish"] = Fa.CloudArrowUp, ["newPull"] = Fa.CodeMerge, ["issues"] = Fa.CircleExclamation, ["release"] = Fa.Rocket,
             ["lens"] = Fa.Hashtag, ["tags"] = Fa.Code, ["breaks"] = Fa.Bug, ["aiEdit"] = Fa.WandMagicSparkles, ["gitHub"] = Fa.CodeBranch,
             ["web"] = Fa.Code, ["gitLog"] = Fa.ClockRotateLeft, ["refactor"] = Fa.WandMagicSparkles, ["phpVersion"] = Fa.ListCheck, ["folders"] = Fa.FolderTree, ["small"] = Fa.ListOl,
             ["scratch"] = Fa.Code, ["dead"] = Fa.TrashCan, ["strings"] = Fa.Language, ["review"] = Fa.Check,
